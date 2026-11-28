@@ -2317,7 +2317,21 @@
     "leaveHint": "Remover você mesmo desta campanha. O mestre mantém a campanha e suas anotações.",
     "leaveConfirm": "Sair de \"{{name}}\"? Você perderá o acesso aos recursos, wiki e agenda. O mestre pode convidá-lo novamente.",
     "actionsMenu": "Ações da campanha",
-    "openGmScreen": "Escudo do mestre"
+    "openGmScreen": "Escudo do mestre",
+    "sources": {
+      "label": "Fontes",
+      "every": "todos os livros",
+      "restricted": "limitadas",
+      "edit": "Alterar",
+      "title": "Fontes desta mesa",
+      "hint": "Às personagens desta campanha só são oferecidos os livros marcados, uma lista por tipo de entrada. Um livro importado depois fica de fora até o marcares. Os conjuntos de regras da própria campanha contam sempre, e o que já está numa ficha fica.",
+      "none": "Nenhuma ficha instalada indica de onde vêm as suas entradas.",
+      "all": "Todas",
+      "clear": "Nenhuma",
+      "noSource": "sem fonte",
+      "admitAll": "Admitir todos os livros",
+      "saveFailed": "Não foi possível guardar as fontes."
+    }
   },
   "campaignEditor": {
     "titleNew": "Nova campanha",
@@ -4131,7 +4145,9 @@
     "updateFrom": "Você tem a v{{version}}",
     "giveToPlayer": "Dar a um jogador…",
     "giveToPlayerHelp": "Entregue este personagem a um jogador da sua mesa. Você pode continuar editando até que ele desative isso.",
-    "confirmGive": "Dar {{name}} para {{player}}? Ele passa a ser o personagem dessa pessoa. Você pode continuar editando até que ela desative isso."
+    "confirmGive": "Dar {{name}} para {{player}}? Ele passa a ser o personagem dessa pessoa. Você pode continuar editando até que ela desative isso.",
+    "outOfSource": "fora da fonte",
+    "outOfSourceHint": "De um livro que esta campanha não admite: fica e conta, mas já não é oferecido."
   },
   "contentPacks": {
     "title": "Pacotes de conteúdo",

@@ -2977,6 +2977,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GM: the books the campaign's characters build from, with the catalog's */
+        get: operations["get_campaign_sources_api_campaigns__campaign_id__sources_get"];
+        /** GM: set the books the campaign admits, or null to admit every book */
+        put: operations["set_campaign_sources_api_campaigns__campaign_id__sources_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/wiki": {
         parameters: {
             query?: never;
@@ -10432,6 +10450,20 @@ export interface components {
             /** Visibility */
             visibility?: string | null;
         };
+        /** CampaignSourcesOut */
+        CampaignSourcesOut: {
+            /** Restricted */
+            restricted: boolean;
+            /** Sheets */
+            sheets: components["schemas"]["SourceSheetOut"][];
+        };
+        /** CampaignSourcesUpdate */
+        CampaignSourcesUpdate: {
+            /** Lists */
+            lists?: {
+                [key: string]: string[];
+            } | null;
+        };
         /** CampaignUpdate */
         CampaignUpdate: {
             /** Description */
@@ -15812,6 +15844,11 @@ export interface components {
              * @default
              */
             name?: string;
+            /**
+             * Out Of Source
+             * @default false
+             */
+            out_of_source?: boolean;
             /** Source */
             source?: string | null;
         };
@@ -17842,6 +17879,35 @@ export interface components {
             source_credentials?: {
                 [key: string]: components["schemas"]["SourceCredentialInfo"];
             };
+        };
+        /** SourceGroupOut */
+        SourceGroupOut: {
+            /** Content Types */
+            content_types: string[];
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Allowed */
+            allowed: boolean;
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+        };
+        /** SourceSheetOut */
+        SourceSheetOut: {
+            /** Groups */
+            groups: components["schemas"]["SourceGroupOut"][];
+            /** Name */
+            name: string;
+            /** Schema Id */
+            schema_id: string;
         };
         /** StandingRow */
         StandingRow: {
@@ -27382,6 +27448,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SheetSourcesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_campaign_sources_api_campaigns__campaign_id__sources_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignSourcesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_campaign_sources_api_campaigns__campaign_id__sources_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignSourcesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignSourcesOut"];
                 };
             };
             /** @description Validation Error */

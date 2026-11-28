@@ -2317,7 +2317,21 @@
     "leaveHint": "Remove yourself from this campaign. The GM keeps the campaign and its notes.",
     "leaveConfirm": "Leave \"{{name}}\"? You will lose access to its resources, wiki, and schedule. The GM can invite you back.",
     "actionsMenu": "Campaign actions",
-    "openGmScreen": "GM screen"
+    "openGmScreen": "GM screen",
+    "sources": {
+      "label": "Sources",
+      "every": "every book",
+      "restricted": "limited",
+      "edit": "Change",
+      "title": "Sources the table builds from",
+      "hint": "Characters at this table are offered only the ticked books, one list per kind of entry. A book imported later stays out until you tick it. The campaign's own rulesets are always in, and anything already on a sheet stays.",
+      "none": "No installed sheet declares where its entries come from.",
+      "all": "All",
+      "clear": "None",
+      "noSource": "no source",
+      "admitAll": "Admit every book",
+      "saveFailed": "The sources could not be saved."
+    }
   },
   "campaignEditor": {
     "titleNew": "New Campaign",
@@ -4131,7 +4145,9 @@
     "updateFrom": "You have v{{version}}",
     "giveToPlayer": "Give to player…",
     "giveToPlayerHelp": "Hand this character to a player at your table. You can keep editing it until they switch that off.",
-    "confirmGive": "Give {{name}} to {{player}}? It becomes their character. You can keep editing it until they switch that off."
+    "confirmGive": "Give {{name}} to {{player}}? It becomes their character. You can keep editing it until they switch that off.",
+    "outOfSource": "out of source",
+    "outOfSourceHint": "From a book this campaign does not admit: it stays and counts, but is no longer offered."
   },
   "contentPacks": {
     "title": "Content packs",

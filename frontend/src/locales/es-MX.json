@@ -2317,7 +2317,21 @@
     "leaveHint": "Quitarte de esta campaña. El DJ conserva la campaña y sus notas.",
     "leaveConfirm": "¿Salir de \"{{name}}\"? Perderás el acceso a sus recursos, wiki y horario. El DJ puede volver a invitarte.",
     "actionsMenu": "Acciones de campaña",
-    "openGmScreen": "Pantalla del DJ"
+    "openGmScreen": "Pantalla del DJ",
+    "sources": {
+      "label": "Fuentes",
+      "every": "todos los libros",
+      "restricted": "limitadas",
+      "edit": "Cambiar",
+      "title": "Fuentes de esta mesa",
+      "hint": "A los personajes de esta campaña solo se les ofrecen los libros marcados, una lista por tipo de entrada. Un libro importado después queda fuera hasta que lo marques. Los conjuntos de reglas propios de la campaña siempre cuentan, y lo que ya está en una hoja se queda.",
+      "none": "Ninguna hoja instalada indica de dónde vienen sus entradas.",
+      "all": "Todas",
+      "clear": "Ninguna",
+      "noSource": "sin fuente",
+      "admitAll": "Admitir todos los libros",
+      "saveFailed": "No se pudieron guardar las fuentes."
+    }
   },
   "campaignEditor": {
     "titleNew": "Nueva campaña",
@@ -4131,7 +4145,9 @@
     "updateFrom": "Tienes la v{{version}}",
     "giveToPlayer": "Dar a un jugador…",
     "giveToPlayerHelp": "Entrega este personaje a un jugador de tu mesa. Puedes seguir editándolo hasta que lo desactive.",
-    "confirmGive": "¿Dar {{name}} a {{player}}? Pasará a ser su personaje. Puedes seguir editándolo hasta que lo desactive."
+    "confirmGive": "¿Dar {{name}} a {{player}}? Pasará a ser su personaje. Puedes seguir editándolo hasta que lo desactive.",
+    "outOfSource": "fuera de fuente",
+    "outOfSourceHint": "De un libro que esta campaña no admite: se queda y cuenta, pero ya no se ofrece."
   },
   "contentPacks": {
     "title": "Paquetes de contenido",

@@ -2317,7 +2317,21 @@
     "leaveHint": "Rimuoviti da questa campagna. Il GM conserva la campagna e le sue note.",
     "leaveConfirm": "Lasciare \"{{name}}\"? Perderai l'accesso alle sue risorse, alla wiki e alla programmazione. Il GM potrà invitarti di nuovo.",
     "actionsMenu": "Azioni campagna",
-    "openGmScreen": "Schermo del GM"
+    "openGmScreen": "Schermo del GM",
+    "sources": {
+      "label": "Fonti",
+      "every": "tutte",
+      "restricted": "limitate",
+      "edit": "Modifica",
+      "title": "Fonti ammesse al tavolo",
+      "hint": "Ai personaggi di questa campagna si offrono solo le fonti spuntate, una lista per tipo di voce. Una fonte importata dopo resta esclusa finché non la spunti. I ruleset della campagna sono sempre ammessi e ciò che è già su una scheda resta.",
+      "none": "Nessuna scheda installata dichiara la fonte delle sue voci.",
+      "all": "Tutte",
+      "clear": "Nessuna",
+      "noSource": "senza fonte",
+      "admitAll": "Ammetti tutte le fonti",
+      "saveFailed": "Impossibile salvare le fonti."
+    }
   },
   "campaignEditor": {
     "titleNew": "Nuova campagna",
@@ -4131,7 +4145,9 @@
     "updateFrom": "Hai la v{{version}}",
     "giveToPlayer": "Dai a un giocatore…",
     "giveToPlayerHelp": "Affida questo personaggio a un giocatore del tuo tavolo. Puoi continuare a modificarlo finché non lo disattiva.",
-    "confirmGive": "Dare {{name}} a {{player}}? Diventerà il suo personaggio. Puoi continuare a modificarlo finché non lo disattiva."
+    "confirmGive": "Dare {{name}} a {{player}}? Diventerà il suo personaggio. Puoi continuare a modificarlo finché non lo disattiva.",
+    "outOfSource": "fuori fonte",
+    "outOfSourceHint": "Da una fonte che questa campagna non ammette: resta e conta, ma non viene più offerta."
   },
   "contentPacks": {
     "title": "Pacchetti di contenuti",

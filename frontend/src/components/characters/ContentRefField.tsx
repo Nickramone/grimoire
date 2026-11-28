@@ -72,11 +72,13 @@ export default function ContentRefField({
         : null
   const inline = !!ref?._inline
   const entry = (!inline && ref?._ref ? entries[ref._ref] : null) as
-    { name?: string } | null | undefined
+    { name?: string; _out_of_source?: boolean } | null | undefined
   // A reference whose entry is not installed still shows what was chosen: the
   // id is what the player picked, and hiding it would look like data loss.
   const display = inline ? ref!.name || t('characters.customEntry') : entry?.name || ref?._ref || ''
   const missing = !inline && !!ref?._ref && !entry
+  // Picked from a book the campaign no longer admits: kept, and said so.
+  const outOfSource = !inline && !!entry?._out_of_source
   // What the detail window shows: the catalog entry, or the values a custom
   // entry was given. A reference to an entry that is not installed has none.
   const detail = (inline ? ref : entry) as Record<string, unknown> | null | undefined
@@ -234,6 +236,14 @@ export default function ContentRefField({
               {missing ? (
                 <span style={{ color: 'var(--warning)', fontSize: 11, whiteSpace: 'nowrap' }}>
                   {t('characters.entryMissing')}
+                </span>
+              ) : null}
+              {outOfSource ? (
+                <span
+                  style={{ color: 'var(--warning)', fontSize: 11, whiteSpace: 'nowrap' }}
+                  title={t('characters.outOfSourceHint')}
+                >
+                  {t('characters.outOfSource')}
                 </span>
               ) : null}
               {readOnly ? null : <LuSearch size={13} style={{ flexShrink: 0, opacity: 0.6 }} />}

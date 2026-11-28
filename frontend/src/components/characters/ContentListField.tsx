@@ -294,6 +294,7 @@ export default function ContentListField({
             {rows.map((row, index) => {
               const entry = (row?._ref ? entries[row._ref] : null) as EntryValues | null | undefined
               const missing = !!row?._ref && !entry
+              const outOfSource = !!entry?._out_of_source
               const expanded = open.has(index)
               const detail = entry || (row?._inline ? row : null)
               return (
@@ -365,6 +366,14 @@ export default function ContentListField({
                                 style={{ color: 'var(--warning)', fontSize: 11, marginLeft: 6 }}
                               >
                                 {t('characters.entryMissing')}
+                              </span>
+                            ) : null}
+                            {outOfSource ? (
+                              <span
+                                style={{ color: 'var(--warning)', fontSize: 11, marginLeft: 6 }}
+                                title={t('characters.outOfSourceHint')}
+                              >
+                                {t('characters.outOfSource')}
                               </span>
                             ) : null}
                           </span>

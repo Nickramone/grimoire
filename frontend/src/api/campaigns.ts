@@ -62,6 +62,11 @@ export const campaigns = {
     client.get('/campaigns/{campaign_id}/house-rules', { path: campaign(id) }),
   setHouseRules: (id: Id, on: boolean) =>
     client.put('/campaigns/{campaign_id}/house-rules', { path: campaign(id), body: { on } }),
+  // The books the campaign's characters build from (Nickramone fork): the GM's
+  // lists among the catalog's books, or null lists to admit every book.
+  sources: (id: Id) => client.get('/campaigns/{campaign_id}/sources', { path: campaign(id) }),
+  setSources: (id: Id, lists: Record<string, string[]> | null) =>
+    client.put('/campaigns/{campaign_id}/sources', { path: campaign(id), body: { lists } }),
 
   // Members
   invite: (id: Id, userId: string) =>

@@ -69,7 +69,9 @@ export type PickChoice = {
 /** How the catalog resolves entry ids, keyed by id. */
 export type ResolvedRefs = Record<
   string,
-  Pick<Schema<'ResolvedEntry'>, 'content_type' | 'source' | 'missing'>
+  Pick<Schema<'ResolvedEntry'>, 'content_type' | 'source' | 'missing'> & {
+    out_of_source?: boolean
+  }
 >
 
 interface PlanPickArgs {
@@ -207,7 +209,8 @@ function currentList(data: Values | null | undefined, patch: Values, target: str
  * content type, otherwise a freeform entry named `name` (or the id) with the
  * `carried` values. `perEntry`, in the same order as `pairs`, sets a content
  * list's per-entry fields on each entry it adds - the quantity of each item
- * in a pack. Returns the new list, or null for any other field.
+ * in a pack. An entry from a book the campaign does not admit is left out.
+ * Returns the new list, or null for any other field.
  */
 export function grantInto({
   definition,
@@ -242,6 +245,9 @@ export function grantInto({
     const values = perEntry[index] || {}
     const own = Object.keys(values).length ? { _per: values } : {}
     const found = id ? resolved[id] : null
+    // From a book the character's campaign does not admit: not given at all,
+    // neither as a reference nor by name (Nickramone fork).
+    if (found?.out_of_source) continue
     // A reference only when the catalog really has this id *as this type* -
     // resolve does not filter by type, and a feat and a spell may share an
     // id. Otherwise the name, so the player still sees what they were given
