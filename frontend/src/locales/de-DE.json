@@ -2317,7 +2317,21 @@
     "leaveHint": "Dich selbst aus dieser Kampagne entfernen. Die Kampagne und ihre Notizen bleiben beim Spielleiter.",
     "leaveConfirm": "\"{{name}}\" verlassen? Du verlierst den Zugriff auf Ressourcen, Wiki und Zeitplan. Der Spielleiter kann dich erneut einladen.",
     "actionsMenu": "Kampagnenaktionen",
-    "openGmScreen": "SL-Schirm"
+    "openGmScreen": "SL-Schirm",
+    "sources": {
+      "label": "Quellen",
+      "every": "alle Bücher",
+      "restricted": "eingeschränkt",
+      "edit": "Ändern",
+      "title": "Quellen dieses Tisches",
+      "hint": "Charakteren dieser Kampagne werden nur die angehakten Bücher angeboten, eine Liste je Eintragsart. Ein später importiertes Buch bleibt draußen, bis du es anhakst. Die eigenen Regelwerke der Kampagne gelten immer, und was schon auf einem Bogen steht, bleibt.",
+      "none": "Kein installierter Bogen gibt an, woher seine Einträge stammen.",
+      "all": "Alle",
+      "clear": "Keine",
+      "noSource": "ohne Quelle",
+      "admitAll": "Alle Bücher zulassen",
+      "saveFailed": "Die Quellen konnten nicht gespeichert werden."
+    }
   },
   "campaignEditor": {
     "titleNew": "Neue Kampagne",
@@ -4138,7 +4152,9 @@
     "updateFrom": "Du hast v{{version}}",
     "giveToPlayer": "An Spieler übergeben…",
     "giveToPlayerHelp": "Übergib diesen Charakter an einen Spieler deiner Runde. Du kannst ihn weiter bearbeiten, bis er das abschaltet.",
-    "confirmGive": "{{name}} an {{player}} übergeben? Der Charakter gehört dann ihnen. Du kannst ihn weiter bearbeiten, bis sie das abschalten."
+    "confirmGive": "{{name}} an {{player}} übergeben? Der Charakter gehört dann ihnen. Du kannst ihn weiter bearbeiten, bis sie das abschalten.",
+    "outOfSource": "außerhalb der Quellen",
+    "outOfSourceHint": "Aus einem Buch, das diese Kampagne nicht zulässt: bleibt und zählt, wird aber nicht mehr angeboten."
   },
   "contentPacks": {
     "title": "Inhaltspakete",

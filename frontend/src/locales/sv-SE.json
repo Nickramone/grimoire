@@ -2317,7 +2317,21 @@
     "leaveHint": "Ta bort dig själv från den här kampanjen. Spelledaren behåller kampanjen och dess anteckningar.",
     "leaveConfirm": "Lämna \"{{name}}\"? Du förlorar åtkomst till dess resurser, wiki och schema. Spelledaren kan bjuda in dig igen.",
     "actionsMenu": "Kampanjåtgärder",
-    "openGmScreen": "SL-skärm"
+    "openGmScreen": "SL-skärm",
+    "sources": {
+      "label": "Källor",
+      "every": "alla böcker",
+      "restricted": "begränsade",
+      "edit": "Ändra",
+      "title": "Källor för det här bordet",
+      "hint": "Rollpersoner i den här kampanjen erbjuds bara de markerade böckerna, en lista per typ av post. En bok som importeras senare hålls utanför tills du markerar den. Kampanjens egna regeluppsättningar gäller alltid, och det som redan står på ett formulär stannar.",
+      "none": "Inget installerat formulär anger var dess poster kommer ifrån.",
+      "all": "Alla",
+      "clear": "Inga",
+      "noSource": "utan källa",
+      "admitAll": "Tillåt alla böcker",
+      "saveFailed": "Källorna kunde inte sparas."
+    }
   },
   "campaignEditor": {
     "titleNew": "Ny kampanj",
@@ -4138,7 +4152,9 @@
     "updateFrom": "Du har v{{version}}",
     "giveToPlayer": "Ge till spelare…",
     "giveToPlayerHelp": "Lämna över den här rollpersonen till en spelare vid ditt bord. Du kan fortsätta redigera den tills de stänger av det.",
-    "confirmGive": "Ge {{name}} till {{player}}? Rollpersonen blir deras. Du kan fortsätta redigera den tills de stänger av det."
+    "confirmGive": "Ge {{name}} till {{player}}? Rollpersonen blir deras. Du kan fortsätta redigera den tills de stänger av det.",
+    "outOfSource": "utanför källorna",
+    "outOfSourceHint": "Från en bok som kampanjen inte tillåter: stannar och räknas, men erbjuds inte längre."
   },
   "rulesets": {
     "title": "Regeluppsättningar",

@@ -88,6 +88,25 @@ describe('planPick — grants', () => {
     expect(patch.feats).toEqual([{ _inline: true, name: 'Magic Initiate (Cleric)' }])
   })
 
+  it('grants nothing from a book the campaign does not admit', async () => {
+    // Neither a reference nor a named entry (Nickramone fork).
+    const { patch } = await planPick({
+      document: DOCUMENT,
+      data: {},
+      field: 'background',
+      entry: ACOLYTE,
+      lookup: async (ids: string[]) =>
+        Object.fromEntries(
+          ids.map((id) => [
+            id,
+            { content_type: 'feat', source: 'srd', missing: false, out_of_source: true },
+          ])
+        ),
+    })
+    expect(patch.feats).toEqual([])
+    expect(patch.skills).toEqual(['Insight', 'Religion'])
+  })
+
   it('falls back to the name when there is no catalog to ask', async () => {
     const { patch } = await planPick({
       document: DOCUMENT,

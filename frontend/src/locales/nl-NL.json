@@ -2317,7 +2317,21 @@
     "leaveHint": "Jezelf uit deze campagne verwijderen. De SL houdt de campagne en de notities.",
     "leaveConfirm": "\"{{name}}\" verlaten? Je verliest toegang tot de bronnen, wiki en planning. De SL kan je opnieuw uitnodigen.",
     "actionsMenu": "Campagneacties",
-    "openGmScreen": "GM-scherm"
+    "openGmScreen": "GM-scherm",
+    "sources": {
+      "label": "Bronnen",
+      "every": "alle boeken",
+      "restricted": "beperkt",
+      "edit": "Wijzigen",
+      "title": "Bronnen van deze tafel",
+      "hint": "Personages in deze campagne krijgen alleen de aangevinkte boeken aangeboden, één lijst per soort item. Een later geïmporteerd boek blijft buiten tot je het aanvinkt. De eigen regelsets van de campagne tellen altijd, en wat al op een blad staat blijft.",
+      "none": "Geen geïnstalleerd blad geeft aan waar zijn items vandaan komen.",
+      "all": "Alle",
+      "clear": "Geen",
+      "noSource": "zonder bron",
+      "admitAll": "Alle boeken toelaten",
+      "saveFailed": "De bronnen konden niet worden opgeslagen."
+    }
   },
   "campaignEditor": {
     "titleNew": "Nieuwe campagne",
@@ -4138,7 +4152,9 @@
     "updateFrom": "Je hebt v{{version}}",
     "giveToPlayer": "Aan speler geven…",
     "giveToPlayerHelp": "Geef dit personage aan een speler aan je tafel. Je kunt het blijven bewerken tot zij dat uitzetten.",
-    "confirmGive": "{{name}} aan {{player}} geven? Het wordt hun personage. Je kunt het blijven bewerken tot zij dat uitzetten."
+    "confirmGive": "{{name}} aan {{player}} geven? Het wordt hun personage. Je kunt het blijven bewerken tot zij dat uitzetten.",
+    "outOfSource": "buiten de bronnen",
+    "outOfSourceHint": "Uit een boek dat deze campagne niet toelaat: blijft en telt, maar wordt niet meer aangeboden."
   },
   "contentPacks": {
     "title": "Inhoudspakketten",
