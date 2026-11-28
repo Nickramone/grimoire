@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from ...auth import CurrentUser, get_current_user, require_admin
 from ...config import get_db
 from ...models import ContentEntry, ContentPack, Ruleset, RulesetEntry
+from ...services.characters import campaign_sources
 from ...services.characters import house_rules
 from ...services.characters import packs as pack_service
 from ...services.characters import rulesets as rs
@@ -231,14 +232,20 @@ def browse_content(
             status_code=404, detail=f"This schema declares no content type {content_type!r}"
         )
 
+    scope = _character_scope(db, current_user.id, character_id)
     entries = _catalog_rows(
         db,
         current_user.id,
         schema_id,
         content_type,
         include_rulesets=include_rulesets,
-        scope=_character_scope(db, current_user.id, character_id),
+        scope=scope,
     )
+    # Picking for a character at a table: only the books it admits.
+    if scope is not None:
+        entries = campaign_sources.admitted_rows(
+            entries, scope.sources, content_types, content_type, scope.campaign_id
+        )
 
     # Facets describe the whole catalog, not the current page, so they are built
     # before filtering — otherwise choosing one value would empty every other
@@ -342,6 +349,21 @@ def resolve_entries(
         return {"entries": {}}
 
     capped = wanted[: helpers.MAX_PAGE_SIZE]
+    scope = _character_scope(db, current_user.id, character_id)
+    # With a character at a table that limits its books, each entry says
+    # whether its book is admitted (Nickramone fork).
+    allowed = scope.sources if scope is not None else None
+    content_types = {}
+    if allowed is not None:
+        document = user_schema_document(db, current_user.id, schema_id) or {}
+        content_types = document.get("content_types") or {}
+
+    def out(row, own: bool = False) -> bool:
+        data = row.data if isinstance(row.data, dict) else {}
+        return not campaign_sources.admits(
+            allowed, content_types, row.content_type, data, own_ruleset=own
+        )
+
     rows = (
         db.query(ContentEntry)
         .filter(ContentEntry.schema_id == schema_id)
@@ -356,13 +378,13 @@ def resolve_entries(
             "content_type": row.content_type,
             "data": row.data if isinstance(row.data, dict) else {},
             "missing": False,
+            "out_of_source": out(row),
         }
         for row in rows
     }
 
     # Ruleset entries resolve too, or a sheet built on a table's own spell
     # would show it as missing. Readable rulesets only, by the shared filter.
-    scope = _character_scope(db, current_user.id, character_id)
     ruleset_rows = (
         db.query(RulesetEntry, Ruleset)
         .join(Ruleset, Ruleset.id == RulesetEntry.ruleset_id)
@@ -372,6 +394,11 @@ def resolve_entries(
         .filter(house_rules.ruleset_scope(scope))
         .all()
     )
+    ours = {
+        ruleset.id
+        for _, ruleset in ruleset_rows
+        if scope is not None and scope.campaign_id and ruleset.campaign_id == scope.campaign_id
+    }
     house_rules.merge_resolved(
         found,
         ruleset_rows,
@@ -382,6 +409,7 @@ def resolve_entries(
             "content_type": row.content_type,
             "data": row.data if isinstance(row.data, dict) else {},
             "missing": False,
+            "out_of_source": out(row, row.ruleset_id in ours),
         },
         scope,
     )

@@ -107,6 +107,7 @@ from .guests import (
 from .wiki_io import export_wiki, import_wiki
 from .wiki_pins import create_pin, delete_pin, update_pin
 from .house_rules import HouseRulesOut, get_house_rules, set_house_rules
+from .sources import CampaignSourcesOut, get_campaign_sources, set_campaign_sources
 from .wiki_annotations import (
     create_annotation,
     delete_annotation,
@@ -912,6 +913,20 @@ router.add_api_route(
     methods=["PUT"],
     summary="GM: switch the campaign's house rules on or off",
     response_model=HouseRulesOut,
+)
+router.add_api_route(
+    "/{campaign_id}/sources",
+    get_campaign_sources,
+    methods=["GET"],
+    summary="GM: the books the campaign's characters build from, with the catalog's",
+    response_model=CampaignSourcesOut,
+)
+router.add_api_route(
+    "/{campaign_id}/sources",
+    set_campaign_sources,
+    methods=["PUT"],
+    summary="GM: set the books the campaign admits, or null to admit every book",
+    response_model=CampaignSourcesOut,
 )
 router.add_api_route(
     "/{campaign_id}/wiki/{page_id}/annotations",

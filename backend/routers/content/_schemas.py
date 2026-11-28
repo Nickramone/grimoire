@@ -94,6 +94,9 @@ class ResolvedEntry(BaseModel):
     content_type: str = ""
     data: dict[str, Any] = Field(default_factory=dict)
     missing: bool = False
+    #: From a book the character's campaign does not admit (Nickramone fork):
+    #: a sheet keeps it, a grant does not make it.
+    out_of_source: bool = False
 
 
 class ResolveResponse(BaseModel):

@@ -11,6 +11,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from ...models import CharacterSchema, ContentEntry, Ruleset, RulesetEntry
+from . import campaign_sources as cs
 from . import house_rules as hr
 from . import rulesets as rs
 from .schema import SchemaError, validate_schema
@@ -92,8 +93,16 @@ def resolved_entries(
         return {}
 
     schema_id = document.get("id") or ""
+    # An entry from a book the table does not admit still resolves - it stays
+    # on the sheet and counts - and reads as out of source.
+    allowed = scope.sources if scope is not None else None
+    content_types = document.get("content_types") or {}
+
+    def mark(row: Any, own: bool = False) -> dict:
+        return cs.marked(row.data, allowed, content_types, row.content_type, own_ruleset=own)
+
     resolved = {
-        row.entry_id: (row.data if isinstance(row.data, dict) else {})
+        row.entry_id: mark(row)
         for row in db.query(ContentEntry)
         .filter(ContentEntry.schema_id == schema_id)
         .filter(ContentEntry.entry_id.in_(wanted))
@@ -112,6 +121,11 @@ def resolved_entries(
         .filter(hr.ruleset_scope(scope))
         .all()
     )
+    ours = {
+        ruleset.id
+        for _, ruleset in rows
+        if scope is not None and scope.campaign_id and ruleset.campaign_id == scope.campaign_id
+    }
     return hr.merge_resolved(
-        resolved, rows, lambda row: row.data if isinstance(row.data, dict) else {}, scope
+        resolved, rows, lambda row: mark(row, row.ruleset_id in ours), scope
     )
