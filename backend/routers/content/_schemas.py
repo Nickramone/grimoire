@@ -94,7 +94,55 @@ class ResolvedEntry(BaseModel):
     content_type: str = ""
     data: dict[str, Any] = Field(default_factory=dict)
     missing: bool = False
+    #: From a book the character's campaign does not admit (Nickramone fork):
+    #: a sheet keeps it, a grant does not make it.
+    out_of_source: bool = False
 
 
 class ResolveResponse(BaseModel):
     entries: dict[str, ResolvedEntry]
+
+
+class CompendiumSystem(BaseModel):
+    """A library system linked to a compendium schema."""
+
+    id: str
+    name: str = ""
+
+
+class CompendiumSchema(BaseModel):
+    """A game system with compendium content the caller can read."""
+
+    schema_id: str
+    name: str = ""
+    entry_count: int = 0
+    # The library systems (editions) whose compendium this schema is.
+    systems: list[CompendiumSystem] = Field(default_factory=list)
+    # A bestiary (monsters only) is browsed on its own page, not the compendium.
+    bestiary: bool = False
+
+
+class CompendiumResponse(BaseModel):
+    """The compendium: every readable catalog entry of one schema, across types.
+
+    ``content_types`` carries each type's chrome with the number of entries the
+    caller can see, so one request builds the category chips and the list.
+    ``filters_available`` is filled only when the request names a content type,
+    because facets are declared per type.
+    """
+
+    schemas: list[CompendiumSchema]
+    schema_id: Optional[str] = None
+    content_types: list[ContentTypeSummary] = Field(default_factory=list)
+    entries: list[CatalogEntry] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    page_size: int = 0
+    filters_available: dict[str, list[FilterOption]] = Field(default_factory=dict)
+
+
+class CompendiumEntryResponse(BaseModel):
+    """One compendium entry and the type that describes its fields."""
+
+    entry: CatalogEntry
+    content_type: ContentTypeSummary
