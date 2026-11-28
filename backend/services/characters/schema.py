@@ -1326,6 +1326,26 @@ def _validate_layout(layout: Any, known: set[str], images: frozenset = frozenset
 MAX_CONTENT_TYPES = 50
 
 
+def _check_source_groups(content_types: dict) -> None:
+    """A content type's ``source_group`` names another type that declares its
+    own ``source_field``, and is declared only beside a ``source_field``: the
+    campaign keeps one list for the group, read by every type in it."""
+    for name, definition in content_types.items():
+        group = definition.get("source_group")
+        if group is None:
+            continue
+        what = f"Content type {name!r}"
+        if "source_field" not in definition:
+            raise SchemaError(f"{what} has a source_group but no source_field")
+        target = content_types.get(group) if isinstance(group, str) else None
+        if group == name or not isinstance(target, dict) or "source_field" not in target:
+            raise SchemaError(
+                f"{what} source_group {group!r} is not another content type with a source_field"
+            )
+        if "source_group" in target:
+            raise SchemaError(f"{what} source_group {group!r} is itself in a group")
+
+
 def _validate_content_type(name: str, definition: Any) -> None:
     """Check one `content_types` entry.
 
@@ -1369,6 +1389,12 @@ def _validate_content_type(name: str, definition: Any) -> None:
                 f"{what} {key!r} names unknown "
                 f"{'fields' if len(unknown) > 1 else 'field'}: {', '.join(map(str, unknown))}"
             )
+
+    # Where an entry's book is written, for the sources a campaign admits
+    # (Nickramone fork, ``services.characters.campaign_sources``).
+    source = definition.get("source_field")
+    if source is not None and (not isinstance(source, str) or source not in fields):
+        raise SchemaError(f"{what} source_field {source!r} is not one of its fields")
 
     display = definition.get("compact_display")
     if display is not None:
@@ -1584,6 +1610,7 @@ def validate_schema(document: Any, *, scope: str = "gc-sheet") -> dict:
         raise SchemaError(f"Schema has more than {MAX_CONTENT_TYPES} content types")
     for type_name, type_definition in content_types.items():
         _validate_content_type(type_name, type_definition)
+    _check_source_groups(content_types)
 
     _check_content_pickers(fields, content_types)
 

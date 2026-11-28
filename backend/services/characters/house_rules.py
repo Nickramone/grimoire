@@ -19,13 +19,14 @@ in no campaign, plays without house rules.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
 from sqlalchemy import or_, true
 from sqlalchemy.orm import Session
 
 from ...models import AppSetting, Ruleset
+from . import campaign_sources
 
 __all__ = [
     "SETTING_KEY",
@@ -131,11 +132,17 @@ def without_derived(document: Optional[dict], submitted: Any) -> dict:
 class CharacterScope:
     campaign_id: Optional[str]
     house_rules: bool
+    #: The sources the campaign admits, None for all (``campaign_sources``).
+    sources: Optional[campaign_sources.Allowed] = field(default=None, compare=False, hash=False)
 
 
 def scope_for(db: Session, character: Any) -> CharacterScope:
     campaign_id = getattr(character, "campaign_id", None) or None
-    return CharacterScope(campaign_id=campaign_id, house_rules=house_rules_on(db, campaign_id))
+    return CharacterScope(
+        campaign_id=campaign_id,
+        house_rules=house_rules_on(db, campaign_id),
+        sources=campaign_sources.allowed_for(db, campaign_id),
+    )
 
 
 def ruleset_scope(scope: Optional[CharacterScope]) -> Any:
