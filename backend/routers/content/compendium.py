@@ -191,9 +191,7 @@ def browse_compendium(
         entries = [
             entry
             for entry in entries
-            if helpers.matches_text(
-                entry, search, definitions[entry.content_type].get("search_fields") or []
-            )
+            if helpers.matches_text(entry, search, definitions[entry.content_type])
         ]
         entries.sort(key=lambda e: (not _name_match(e, search), (e.name or "").lower()))
     elif content_type in rows_by_type:
@@ -290,9 +288,8 @@ def search_compendium(
         schema_id = schema["schema_id"]
         document = compendium_schema_document(db, user_id, schema_id) or {}
         for name, definition in sorted((document.get("content_types") or {}).items()):
-            fields = definition.get("search_fields") or []
             for row in _catalog_rows(db, user_id, schema_id, name, include_rulesets=True):
-                if helpers.matches_text(row, query, fields):
+                if helpers.matches_text(row, query, definition):
                     hits.append((not _name_match(row, query), (row.name or "").lower(),
                                  row, definition, schema))
     hits.sort(key=lambda hit: (hit[0], hit[1]))

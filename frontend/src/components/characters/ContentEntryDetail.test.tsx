@@ -67,8 +67,13 @@ describe('ContentEntryDetail', () => {
         }}
       />
     )
-    const cell = (label: string) =>
-      screen.getByText(label).closest<HTMLElement>('.gc-field')!.parentElement!
+    // The fork draws a text area through EntryMarkdown, not a .gc-field: the
+    // cell is the ancestor that spans the row.
+    const cell = (label: string) => {
+      let el: HTMLElement | null = screen.getByText(label)
+      while (el && !el.style.gridColumn) el = el.parentElement
+      return el!
+    }
     expect(cell('Plain').style.whiteSpace).toBe('pre-wrap')
     expect(cell('Attacks').style.whiteSpace).toBe('')
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
