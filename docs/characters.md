@@ -196,6 +196,9 @@ A sheet can also carry buttons, and ask you a few questions at once.
 - **A prompt** is a window of questions whose answers the sheet writes down: a
   level gained asks for hit points, then an ability increase or a feat picked
   from the catalog. A pick can open one, and so can a button or a box you tick.
+  A sheet can also open one by itself when you open a character - a new
+  character's first level, say. That one opens only for the character's own
+  player, and put off, it opens again the next time for as long as it applies.
   A short prompt shows everything on one page; a long one can come a page at a
   time, with **Back** and **Next**. Next waits until the page is answered, and
   Back keeps what you answered.
@@ -224,6 +227,22 @@ set these off.
 
 Which buttons and prompts exist is up to the sheet; a sheet without any works
 as before.
+
+A sheet can show more than you type in, too. Browsing the catalog, each entry
+can carry a note beside its name for what you pick it by - a weapon's mastery,
+a spell's school. A list can have columns the sheet fills in for you, such as
+what each level gave, shown but not typed into; the rest of the row is still
+yours. And longer text, such as notes or a feature's description, can be laid
+out with lists, emphasis, tables and links.
+
+What you note against a catalog entry can depend on the entry. An **Attuned**
+box can show only on the magic items that need attunement, and stop letting
+you tick another once you're at the limit - the ones already ticked can still
+be let go. A sheet can also draw a line of its own for each entry you hold,
+such as an attack for each magic weapon you have equipped, worked out from the
+weapon and your character. An entry you add can start with its notes already
+filled in from the entry, such as a wand's charges; you can change them
+afterwards like anything else.
 
 Some sheets let you put a list in your own order - your attacks, say, with
 your favourite weapon first. Drag a row by the handle beside it, or focus the

@@ -17,8 +17,10 @@ This page is the full reference. For the shape at a glance, see the
 - [The armory - wargame books](#the-armory---wargame-books), with [factions](#factions)
 - [Book metadata from OPF files](#book-metadata-from-opf-files)
 - [Maps](#maps---organize-by-creator-or-collection), [tokens](#tokens---organize-by-type), [audio](#audio---organize-by-category-or-creator), [3D models](#3d-models---organize-by-creature-set-or-creator)
+- [Maps, tokens and audio kept with your books](#maps-tokens-and-audio-kept-with-your-books)
 - [Tagging with tags.json](#tagging-with-tagsjson)
 - [Ignoring files with .grimoireignore](#ignoring-files-with-grimoireignore)
+- [Symbolic links - keeping your own layout](#symbolic-links---keeping-your-own-layout)
 
 ---
 
@@ -130,7 +132,7 @@ Some books don't belong to a single game system - reference material, zines, art
 | `One-Shot RPGs` | One-page / small RPGs | `books/One-Shot RPGs/` |
 | `Micro RPGs` | One-page / small RPGs | `books/Micro RPGs/` |
 
-For the **system-agnostic** collections, subfolders directly under the root become **custom category headings** - whatever you name them is what appears in the UI. There is no keyword matching; the folder name is used as-is (slugified).
+For the **system-agnostic** collections, subfolders directly under the root become **custom category headings** - whatever you name them is what appears in the UI. There is no keyword matching; the folder name is used as-is (slugified). The one exception is a folder named after a standard category - `Core`, `Supplements`, `Adventures`, `Character Sheets`, `Maps`, `Handouts`, `Homebrew`, `Starter Sets` or `Magazines`, singular or plural - which files its books under that standard category, as the same folder would in any other system. A longer name that merely contains one, such as `Dungeon Maps` or `OSR Zines`, is still a heading of its own.
 
 ```
 books/
@@ -552,6 +554,54 @@ audio/
 
 The folder name is shown as a group header in the audio library. Supported formats: `.mp3`, `.ogg`, `.opus`, `.flac`, `.wav`, `.m4a`, `.m4b`, `.aac`. Duration and embedded title/artist/album tags are read on scan. For artwork, Grimoire uses a `cover.*` or `folder.*` image in the track's folder if present, otherwise falls back to embedded album art.
 
+## Maps, tokens and audio kept with your books
+
+Adventures and supplements often ship their maps, tokens and soundtrack beside the book,
+and a large library is not going to be reorganised to move them out. Turn on
+**Settings → Library → Files & folders → Book-Folder Media in the Galleries** (or pin it
+with the `BOOK_FOLDER_MEDIA_IN_GALLERIES` env var) and those folders feed the Maps, Tokens
+and Audio galleries too, as of the next scan:
+
+```
+books/
+└── D&D 5e/
+    ├── Maps/                  # → Maps gallery
+    │   └── Dungeons/          #   (and everything beneath it)
+    ├── Adventures/
+    │   └── Curse of Strahd/
+    │       ├── Battle Maps/   # → Maps gallery
+    │       └── Soundtrack/    # → Audio gallery
+    └── Extras/
+        ├── .tokens-container  # → Tokens gallery, though the name doesn't say so
+        └── goblin.png
+```
+
+- **Which folders.** Any folder inside a game system (or below one of its category
+  folders) whose name says so: a map word as for the [map category](#books---one-folder-per-game-system)
+  (`Maps`, `Battlemaps`, `Dungeon Maps`), `Tokens`, or `Audio`, `Music`, `Soundtrack`,
+  `Sound`, `Ambience`, `SFX`. A folder whose name doesn't say can carry an empty
+  `.maps-container`, `.tokens-container` or `.audio-container` file instead. A folder's
+  subfolders count too, and the closest one wins, so `Maps/Ambience/` is audio. The
+  system's own folder never counts. The armory works the same way.
+- **Nothing moves.** The files stay where they are, and an image or PDF stays a book on
+  its shelf as well. Audio, animated maps and Universal VTT files, which the shelf does not
+  list, appear only in the gallery.
+- **Where they show.** A gallery names these folders by their whole path, so they sit
+  under a **books** (or **armory**) folder at the top of the gallery, never merged with a
+  `maps/` folder of the same name. They carry an **In books** or **In armory** badge, and
+  an item's detail panel links to its shelf. Rename, move or delete them from the shelf or
+  the [file manager](file-management.md); a move there carries the gallery item along. A
+  gallery's own folder that happens to be called `Books` or `Armory` (`maps/Armory/Keep/`)
+  is shown with its collection in front - `maps/Armory/Keep` - so it is never taken for a
+  shelf.
+- **Access follows the shelf.** A file hidden from someone on its shelf - by the system's,
+  the category's or a folder's [access restriction](users-and-permissions.md#restricting-books), or the book's own
+  level - is hidden from them in the gallery too, and is linked into a campaign as GM-only.
+  So is explicit content: a file from an [explicit system](#marking-a-system-as-explicit),
+  or beside an explicit book, is hidden from anyone with explicit content turned off.
+- **Turning it off** removes these items from the galleries at the next scan, with their
+  gallery tags and favourites. The files and their shelf are untouched.
+
 ## 3D Models - organize by creature, set, or creator
 
 ```
@@ -691,5 +741,33 @@ ignore/                 # skip an entire folder
 ```
 
 The full gitignore dialect is supported (`!` negation, `**` for arbitrary depth, anchoring with `/`), and rules apply to every collection: `books/`, `maps/`, `tokens/`, `audio/`, and `models/`. Changes take effect on the next scan. Adding a rule that matches an already-indexed file hides it (marked missing) on the next rescan; remove the rule and rescan to bring it back. A `tags.json` inside an ignored folder is skipped along with the folder.
+
+---
+
+## Symbolic links - keeping your own layout
+
+If your books already live in a layout you prefer, you don't have to move them. Build Grimoire's layout out of symbolic links that point at your folders, and Grimoire follows them:
+
+```
+library/
+└── books/
+    ├── Pathfinder 2e  -> /mnt/rpg/Paizo/Pathfinder Second Edition
+    └── Mork Borg/
+        ├── core/
+        │   └── Mork Borg.pdf
+        └── adventures  -> /mnt/rpg/Third Party/Mork Borg Adventures
+```
+
+A link can stand in for a system folder, a category folder, or any folder below one, and links in `maps/`, `tokens/`, `audio/` and `models/` work the same way. Linked folders are scanned, show up in the file manager, are included in folder downloads, and are watched for changes like any other folder. `.grimoireignore` rules above a link apply inside it too.
+
+**Grimoire only reads a linked folder.** It never moves, renames, deletes or uploads anything inside one, and it doesn't move, rename or delete the link itself - or a folder that holds one, which would carry the link along with it - so the layout you chose stays as it is. In the file manager a link is marked **Link** (hover it to see where it points), and its menu offers only what reads: browsing, downloading, rescanning, and **Delete** to remove its entries from the index, which leaves the files alone. Changing a book's category doesn't move a book in a linked folder, and [writing metadata back out](#writing-metadata-back-out) skips those books.
+
+A few things to know:
+
+- **Docker:** a link is followed *inside the container*, so wherever it points has to be mounted into the container too, at the path the link names. A link to `/mnt/rpg/...` on the host needs `- /mnt/rpg:/mnt/rpg:ro` alongside the library volume. A link whose target isn't there is marked **Broken link** in the file manager. Relative links that stay inside the library need nothing extra.
+- **Loops are skipped.** A link that leads back to a folder above it (to `books/`, say) is left out of the scan with a warning in the log, rather than walked forever.
+- **The same folder linked twice shows up twice.** Two links to one folder - or a link to another folder in the library - list its books once under each path, as two copies would.
+- **Links are yours to manage.** Create, rename and remove them on the host. Grimoire never makes one, and won't write a cover or metadata file onto a name that is a link.
+- **Changes are noticed under one path.** When two links point at the same folder, a change there is rescanned under the first one; the other catches up at the next full scan. A link added while Grimoire is running is watched from then on, but one you remove or point elsewhere stays watched until Grimoire restarts.
 
 ---

@@ -18,6 +18,8 @@
 // content installed at all works exactly as it did before.
 
 import type { Schema } from '../../api'
+import { startEntryRow } from './entryRows'
+import type { EntryListDefinition, SheetValues } from './entryRows'
 
 export const GRANTED_KEY = '_granted'
 
@@ -66,12 +68,13 @@ export type PickChoice = {
   label: string
 }
 
-/** How the catalog resolves entry ids, keyed by id. */
+/** How the catalog resolves entry ids, keyed by id: with the entry itself, when it sends it. */
 export type ResolvedRefs = Record<
   string,
-  Pick<Schema<'ResolvedEntry'>, 'content_type' | 'source' | 'missing'> & {
-    out_of_source?: boolean
-  }
+  Pick<Schema<'ResolvedEntry'>, 'content_type' | 'source' | 'missing'> &
+    Partial<Pick<Schema<'ResolvedEntry'>, 'data' | 'name'>> & {
+      out_of_source?: boolean
+    }
 >
 
 interface PlanPickArgs {
@@ -83,6 +86,9 @@ interface PlanPickArgs {
   source?: string
   entry?: Values | null
   lookup?: (ids: string[]) => Promise<ResolvedRefs | null | undefined>
+  // The sheet, for the per-entry `default_from` of an entry granted into a
+  // content list; worked out only when one needs it.
+  sheet?: SheetValues
 }
 
 /**
@@ -226,6 +232,10 @@ function currentList(data: Values | null | undefined, patch: Values, target: str
  * list's per-entry fields on each entry it adds - the quantity of each item
  * in a pack. An entry from a book the campaign does not admit is left out.
  * Returns the new list, or null for any other field.
+ *
+ * A row added to a content list starts its per-entry fields as one added by
+ * hand does, its `default_from` read against `sheet` (or nothing but the row,
+ * without one); the ones `perEntry` sets are kept.
  */
 export function grantInto({
   definition,
@@ -235,6 +245,7 @@ export function grantInto({
   perEntry = [],
   resolved = {},
   record,
+  sheet,
 }: {
   definition: PickField
   list: unknown[]
@@ -243,6 +254,7 @@ export function grantInto({
   perEntry?: Values[]
   resolved?: ResolvedRefs
   record: (key: string) => void
+  sheet?: SheetValues
 }): unknown[] | null {
   if (definition.type === 'multiselect') {
     // A multiselect with no options takes any value, as a prompt's `add` does.
@@ -255,6 +267,8 @@ export function grantInto({
     return list
   }
   if (definition.type !== 'content_list') return null
+  const start = (item: Values, entry: Values | null): Values =>
+    startEntryRow(definition as EntryListDefinition, item, entry, sheet ?? {})
   for (const [index, [id, name]] of pairs.entries()) {
     // Per-entry values ride in `_per`, as a row picked by hand keeps them: the
     // server keeps nothing else on a reference.
@@ -270,13 +284,17 @@ export function grantInto({
     // even without the content installed.
     if (found && !found.missing && found.content_type === definition.content_type) {
       if (!list.some((item) => matchesKey(item, id))) {
-        list.push(found.source ? { _ref: id, _source: found.source, ...own } : { _ref: id, ...own })
+        const item = found.source
+          ? { _ref: id, _source: found.source, ...own }
+          : { _ref: id, ...own }
+        const entry = found.data ? { ...found.data, name: found.name } : null
+        list.push(start(item, entry))
         record(id)
       }
     } else if (name || id) {
       const label = name || id
       if (!list.some((item) => matchesKey(item, label))) {
-        list.push({ _inline: true, ...carried, ...own, name: label })
+        list.push(start({ _inline: true, ...carried, ...own, name: label }, null))
         record(label)
       }
     }
@@ -306,6 +324,7 @@ export async function planPick({
   source = field,
   entry,
   lookup,
+  sheet,
 }: PlanPickArgs): Promise<{ patch: Values; choices: PickChoice[]; prompts: string[] }> {
   const fields = document?.fields || {}
   const rules: PickRule[] = Array.isArray(fields[field]?.on_pick)
@@ -403,6 +422,7 @@ export async function planPick({
           perEntry,
           resolved,
           record: (key) => record(target, key),
+          sheet,
         })
         if (list) patch[target] = list
         continue

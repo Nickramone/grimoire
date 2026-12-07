@@ -20,18 +20,23 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from ... import library_links
 from ...config import THUMB_DIR, logger
 from ...services import library_fs  # package namespace, for patch-sensitive calls
 from ...indexer.categories import slugify
 from ...indexer.factions import link_folder_factions
 from ...models.game_types import GAME_TYPE_WARGAME
 from ...models.library import Book
+from ...models.media import Audio, AudioFolder, GenericMap, MapFolder, Token, TokenFolder
 from ...sql_paths import path_at_or_under, path_under
+from ..browse.paths import own_gallery_key
 from ..filename_rules.folders import relink_rules
 from .. import folder_access
 from .constants import COLLECTIONS, FOLDER_MODELS, _THUMB_SECTIONS, LibraryFSError
 from .paths import (
     MAX_SEGMENT_BYTES,
+    assert_holds_no_link,
+    assert_not_linked,
     assert_writable,
     collection_of,
     in_book_section,
@@ -45,10 +50,19 @@ from .paths import (
 from .placement import BookPlacement, category_folder_for, read_book_placement
 from .wargame_placement import wargame_category_folder_for
 
+# Gallery rows, and their folder-tag tables, that can be read from a book
+# folder (issue #1008) - moved along with the books when that folder moves.
+_SHELF_GALLERY_MODELS = (GenericMap, Token, Audio)
+_SHELF_GALLERY_FOLDERS = (MapFolder, TokenFolder, AudioFolder)
+
 # A rename the filesystem refused for want of write access: a read-only mount,
 # or (when the up-front ``os.access`` check was fooled, as by some NAS ACLs) a
 # permission the container's user doesn't have.
 _CANNOT_WRITE = (errno.EROFS, errno.EACCES, errno.EPERM)
+
+def _under_link(path: Path) -> bool:
+    return library_links.first_link(path, library_root()) is not None
+
 
 def relocate_book_for_category(db: Session, book: Any, category: str) -> Optional[str]:
     """Move a book into the folder matching its new category, best-effort.
@@ -64,6 +78,9 @@ def relocate_book_for_category(db: Session, book: Any, category: str) -> Optiona
     a move they never asked for. Every failure path returns None and leaves the
     file where it is.
 
+    A book whose folders already read as ``category`` stays put, however deep it
+    sits below the category folder.
+
     Returns the new library-relative path when the file moved, else None.
     """
     filepath = getattr(book, "filepath", "") or ""
@@ -74,19 +91,26 @@ def relocate_book_for_category(db: Session, book: Any, category: str) -> Optiona
         return None
 
     # A read-only library must degrade silently: this is the documented
-    # behaviour, not a failure to report.
-    if not os.access(src.parent, os.W_OK | os.X_OK):
+    # behaviour, not a failure to report. A book in a linked folder is in the
+    # same position (issue #978): Grimoire reads through links, never writes.
+    if not os.access(src.parent, os.W_OK | os.X_OK) or _under_link(src):
         return None
 
     # A wargame book's folders name its factions too, so it moves within its
     # innermost faction rather than to the system's folder for the category.
     if is_armory(src):
         dest_dir = wargame_category_folder_for(db, src, category)
+    elif read_book_placement(db, src).category == category:
+        # Already somewhere the scanner reads as ``category``: a book in
+        # ``Maps/Some Series/`` is a map where it stands. Moving it to the
+        # category folder itself would only flatten it out of its series
+        # folder (issue #1013).
+        return None
     else:
         dest_dir = category_folder_for(db, src, category)
     if dest_dir is None or dest_dir == src.parent:
         return None
-    if not os.access(dest_dir, os.W_OK | os.X_OK):
+    if not os.access(dest_dir, os.W_OK | os.X_OK) or _under_link(dest_dir):
         return None
 
     try:
@@ -366,8 +390,29 @@ def _relink(db: Session, model: Any, record: Any, dest: Path) -> None:
         record.category = placement.category
         if was_wargame or placement.game_type == GAME_TYPE_WARGAME:
             _relink_factions(db, record, placement)
+    elif model in _SHELF_GALLERY_MODELS:
+        _relink_source(db, record, dest)
 
     _fix_caches(model, record, old_path, str(dest))
+
+
+def _relink_source(db: Session, record: Any, dest: Path) -> None:
+    """Point a moved gallery row at the shelf it now sits on (issue #1008).
+
+    Its access follows that shelf, so a track moved from an open system into a
+    restricted one must answer to the restricted one straight away, not at the
+    next scan. Into the gallery's own folder it has no shelf at all. A
+    destination no rescan has registered a system for keeps the old system,
+    as a moved book does.
+    """
+    if not in_book_section(dest):
+        record.source_system_id = None
+        record.source_category = None
+        return
+    placement = read_book_placement(db, dest)
+    if placement.system is not None:
+        record.source_system_id = placement.system.id
+    record.source_category = placement.category
 
 
 def _relink_factions(db: Session, book: Any, placement: BookPlacement) -> None:
@@ -460,7 +505,10 @@ def _dest_for(dest_dir: Path, name: str, *, on_conflict: str) -> Path:
     """
     _check_name_length(name)
     target = dest_dir / name
-    if not target.exists():
+    # ``lexists``: a broken link reports that nothing exists, and replacing
+    # onto it would destroy the link - the admin's, pointing at a folder not
+    # mounted right now (issue #978).
+    if not os.path.lexists(target):
         return target
     if on_conflict == "skip":
         raise LibraryFSError(f"A file named '{name}' already exists there", code="conflict")
@@ -469,7 +517,7 @@ def _dest_for(dest_dir: Path, name: str, *, on_conflict: str) -> Path:
         candidate_name = f"{stem} ({i}){suffix}"
         _check_name_length(candidate_name)
         candidate = dest_dir / candidate_name
-        if not candidate.exists():
+        if not os.path.lexists(candidate):
             return candidate
     raise LibraryFSError(f"Could not find a free name for '{name}'", code="conflict")
 
@@ -525,6 +573,8 @@ def _move_one(
     if src.parent == dest_dir:
         raise LibraryFSError("Already in that folder", code="noop")
 
+    assert_not_linked(src)
+    assert_holds_no_link(src)
     assert_writable(src.parent)
     dest = _dest_for(dest_dir, src.name, on_conflict=on_conflict)
 
@@ -608,13 +658,19 @@ def _records_under(db: Session, path: Path) -> list[tuple[Any, Any, str]]:
     if not section:
         return []
     model = COLLECTIONS[section]
-    if path.is_dir():
-        # Forward-slashed to match how ``to_relative`` stores it, on every OS.
-        prefix = to_relative(path) + "/"
-        rows = db.query(model).filter(path_under(model.relative_path, prefix)).all()
-    else:
-        rows = db.query(model).filter(model.relative_path == to_relative(path)).all()
-    return [(model, r, r.filepath) for r in rows]
+    # A book folder's files may also be gallery rows (issue #1008): those are
+    # relinked with the books, so the gallery keeps their tags and favourites.
+    models = [model, *(_SHELF_GALLERY_MODELS if model is Book else [])]
+    found: list[tuple[Any, Any, str]] = []
+    for each in models:
+        if path.is_dir():
+            # Forward-slashed to match how ``to_relative`` stores it, on every OS.
+            prefix = to_relative(path) + "/"
+            rows = db.query(each).filter(path_under(each.relative_path, prefix)).all()
+        else:
+            rows = db.query(each).filter(each.relative_path == to_relative(path)).all()
+        found += [(each, r, r.filepath) for r in rows]
+    return found
 
 
 def _folder_rel(path: Path) -> tuple[str, str]:
@@ -622,11 +678,17 @@ def _folder_rel(path: Path) -> tuple[str, str]:
 
     Media folder rows store their path relative to the *collection* dir
     (``Battlemaps/Swamps``, not ``maps/Battlemaps/Swamps``), so the section head
-    has to come off before the row can be matched.
+    has to come off before the row can be matched - unless the folder is named
+    like a book shelf, see ``browse.paths.own_gallery_key``.
     """
     section = collection_of(path) or ""
     rel = to_relative(path)
-    return section, rel.split("/", 1)[1] if "/" in rel else ""
+    rel = rel.split("/", 1)[1] if "/" in rel else ""
+    if section and not in_book_section(path):
+        # An own gallery folder named like a shelf is keyed with its collection
+        # in front (issue #1008, ``browse.paths.own_gallery_key``).
+        rel = own_gallery_key(section, rel)
+    return section, rel
 
 
 def _relink_folders(db: Session, src: Path, dest: Path) -> int:
@@ -655,10 +717,22 @@ def _relink_folders(db: Session, src: Path, dest: Path) -> int:
 
     section, src_rel = _folder_rel(src)
     _, dest_rel = _folder_rel(dest)
+    changed = 0
+    if COLLECTIONS.get(section) is Book:
+        # A book shelf folder read into a gallery is tagged there under its
+        # whole path (issue #1008), so those tag rows travel by that path.
+        for gallery_folder_model in _SHELF_GALLERY_FOLDERS:
+            changed += _move_folder_rows(
+                db, gallery_folder_model, to_relative(src), to_relative(dest)
+            )
     folder_model = FOLDER_MODELS.get(section)
     if folder_model is None or not src_rel:
-        return 0
+        return changed
+    return changed + _move_folder_rows(db, folder_model, src_rel, dest_rel)
 
+
+def _move_folder_rows(db: Session, folder_model: Any, src_rel: str, dest_rel: str) -> int:
+    """Re-path one folder table's rows at or under ``src_rel`` onto ``dest_rel``."""
     # The folder itself plus everything beneath it: a rename moves the whole
     # subtree, so a tagged child folder has to travel too.
     rows = (
@@ -711,6 +785,8 @@ def rename_path(db: Session, target: str, new_name: str) -> dict:
     if "/" in clean or "\\" in clean or "\x00" in clean:
         raise LibraryFSError("Name cannot contain a path separator", code="invalid")
 
+    assert_not_linked(src)
+    assert_holds_no_link(src)
     assert_writable(src.parent)
     dest = src.parent / clean
     if dest == src:
@@ -719,7 +795,10 @@ def rename_path(db: Session, target: str, new_name: str) -> dict:
     # case-insensitive filesystem finds the source itself at the destination.
     # That is not a clash, and it is exactly what renaming onto a naming
     # pattern produces.
-    if dest.exists() and not os.path.samefile(src, dest):
+    # ``lexists`` so a broken link in the way counts as taken (issue #978).
+    if os.path.lexists(dest) and not (
+        not dest.is_symlink() and dest.exists() and os.path.samefile(src, dest)
+    ):
         raise LibraryFSError(f"'{clean}' already exists", code="conflict")
 
     # Both captured before the rename: afterwards ``src`` is gone, and treating a

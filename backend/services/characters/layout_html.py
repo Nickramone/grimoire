@@ -105,13 +105,12 @@ _TAG_ATTRS: dict[str, frozenset] = {
     ),
     "g-computed": frozenset({"name", "label", "format", "variant", "visible_if"}),
     "g-label": frozenset({"name", "text"}),
+    # `markdown` (boolean) draws a text value as Markdown, text only.
     # `formula` shows an expression's value instead of a named one - a row's
     # own figure inside a <g-repeat>, which no computed value can name.
-    # `markdown` draws the value as rich text: an entry's description.
-    "g-value": frozenset({"name", "format", "formula", "markdown"}),
-    # `over` is a `list` or a `content_list`; `where` a condition in which `row`
-    # names one row (an entry with its per-entry values on top), choosing the
-    # rows drawn.
+    "g-value": frozenset({"name", "format", "markdown", "formula"}),
+    # `over` is a `list` or a `content_list`; `where` a condition on `row`
+    # choosing the rows drawn.
     "g-repeat": frozenset({"over", "as", "where"}),
     "g-if": frozenset({"test"}),
     "g-section": frozenset({"title", "name", "visible_if"}),

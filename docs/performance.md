@@ -37,7 +37,8 @@ Scanned books are also processed **page by page**, and progress is saved as it g
 - **Disable OCR:** set `OCR_ENABLED=false`. Scanned image-only PDFs are then left unindexed, the same as on the slim image.
 - **Slim image:** the `-slim` tags (e.g. `hunterreadca/grimoire:v1.5.0-slim`, `:slim`) omit Tesseract for a smaller image. OCR is automatically disabled there.
 - **Upgrading to OCR:** if you enable OCR later (or switch from a slim image), any books that were previously skipped as image-only are automatically queued for OCR on the next scan.
-- **Additional languages:** set `OCR_LANGUAGES` to a `+`-joined list of Tesseract language codes (e.g. `eng+deu+fra`). The extra languages' data files must be present in the image - mount a directory of `.traineddata` files (or point `TESSDATA_PREFIX` at one) to add languages without rebuilding.
+- **Additional languages:** set `OCR_LANGUAGES` to a `+`-joined list of Tesseract language codes (e.g. `eng+deu+fra`). The extra languages' data files must be present in the image - mount a directory of `.traineddata` files (or point `TESSDATA_PREFIX` at one) to add languages without rebuilding. A comma, semicolon or space between codes is read as `+`. When OCR starts, the log names any language in `OCR_LANGUAGES` that has no data file installed.
+- **Pages OCR can't read:** a page Tesseract fails on is skipped and counted, like one that runs past `OCR_PAGE_TIMEOUT`, and keeps any text it already had; the log says why, once per book for an error that repeats. A book none of whose languages are installed is left queued and read on the next run once the language data is added. A book whose every sampled page fails - usually a PDF that can't be rendered at all - is tried again on the next run, but only three runs in a row: after that it is badged **OCR failed** and left out of the queue, rather than costing a sample of page renders on every scan. Any pages that carry their own text stay searchable. **Re-OCR…** tries it again, and so does restarting with a different `OCR_LANGUAGES`. A book whose pages all read but held no text at all is logged as having none, not as searchable - usually a scan too coarse to read, which **Re-OCR…** at a higher DPI may fix.
 - **Each book's own language:** before a book is OCR'd, Grimoire looks up its language - the book's **Language** field first, then `dc:language` in its `.opf` sidecar, then the PDF's own language setting (`/Lang`). That language is read first, followed by `OCR_LANGUAGES`, so a German book in a library set to `eng` is read with `deu+eng`. This only works when the language's data file is installed; if it isn't, the book is read with `OCR_LANGUAGES` and the log names the language file that would have helped. To read a book again after correcting its language, use **Re-OCR…**.
 
 ### Speeding up OCR
@@ -153,6 +154,27 @@ Raise it to `2` when all of these hold:
 - The host has 4 or more CPU cores and ~200 MB of RAM to spare.
 
 More workers than CPU cores never helps. With more than one worker, set `VALKEY_URL` too: otherwise each worker keeps its own page cache, sign-in rate limits and scan progress, and the scan status can look stuck while the other worker runs the scan. **Stop** still reaches the startup scan whichever worker runs it, but a rescan started from the app can be stopped only through the worker running it. Grimoire does not scale workers on its own - a new worker takes seconds and 125-190 MB to start, so it would arrive after a burst had passed.
+
+## Memory after a backup or a large upload
+
+`docker stats` and most dashboards count more than the memory Grimoire itself is using. Linux keeps files that were recently read or written in memory (the system's file cache) until something else needs the room, and charges them to the container that touched them. It is given back the moment anything on the host asks for memory, so it cannot cause an out-of-memory kill by itself, but it can make Grimoire look several gigabytes larger than it is. This is the operating system's cache, not Grimoire's own cache of rendered pages described under [Caching](#caching).
+
+- **Backups** release what they touched as they run: the archive, and each file of 4 MB or more copied into it. Smaller files - covers, portraits, branding - stay cached, since Grimoire serves them on every page. On SQLite the database stays cached too: the backup reads all of it, but Grimoire reads it all the time, so a large database still shows up in the figure after a backup.
+- **Uploads** are not released, because the scan reads each new file again straight away to index it. After uploading several gigabytes, expect the figure to stay up until the system reclaims it.
+
+To see what the figure is made of, compare what the processes hold with what is cache. On cgroup v2 hosts (most current Docker and Podman installs) the two are `anon` and `file`:
+
+```bash
+docker exec grimoire grep -E "^(anon|file) " /sys/fs/cgroup/memory.stat
+```
+
+On older cgroup v1 hosts, including some NAS systems, the file is `/sys/fs/cgroup/memory/memory.stat` and the two are `rss` and `cache`:
+
+```bash
+docker exec grimoire grep -E "^(rss|cache) " /sys/fs/cgroup/memory/memory.stat
+```
+
+To keep the cache bounded, give the container a memory limit (`mem_limit: 2g` in Compose, `--memory 2g` on the command line). The system then reclaims the cache at that ceiling instead of letting it grow into free memory.
 
 ## Caching
 

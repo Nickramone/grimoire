@@ -64,9 +64,54 @@ def ocr_available() -> bool:
         _available = _probe_tesseract()
         if _available:
             logger.info(f"Text recognition for scanned books is on (languages: {config.OCR_LANGUAGES}).")
+            _check_languages()
         else:
             logger.info("Text recognition for scanned books is off - Tesseract isn't installed.")
     return _available
+
+
+def _check_languages() -> None:
+    """Log an error for each ``OCR_LANGUAGES`` entry Tesseract has no data for.
+
+    Tesseract drops a language it can't load and reads with the rest, and with
+    none left it reads nothing at all. Either way nothing else would say so,
+    since a page it failed on looks just like a blank one (issue #1010).
+    Silent when the installed list can't be had: there is nothing to check
+    against.
+    """
+    installed = installed_languages()
+    if not installed:
+        return
+    configured = [c for c in config.OCR_LANGUAGES.split("+") if c]
+    missing = [c for c in configured if c not in installed]
+    if not missing:
+        return
+    usable = [c for c in configured if c in installed]
+    have = "+".join(sorted(installed - {"osd"})) or "none"
+    it = "it" if len(missing) == 1 else "them"
+    if usable:
+        logger.error(
+            f"OCR_LANGUAGES names {'+'.join(missing)}, but Tesseract has no language data "
+            f"for {it}, so scanned books are read with {'+'.join(usable)} only. Installed: "
+            f"{have}. Add the missing traineddata, or take it out of OCR_LANGUAGES."
+        )
+    else:
+        logger.error(
+            f"Tesseract has no language data for any of OCR_LANGUAGES ({config.OCR_LANGUAGES}), "
+            f"so scanned books can't be read. Installed: {have}. Codes are joined with +, "
+            f"e.g. eng+deu."
+        )
+
+
+def languages_usable(languages: str) -> bool:
+    """Whether Tesseract can load at least one of the ``+``-joined ``languages``.
+
+    It reads with whichever of them it can load and fails outright only when
+    there are none. True when the installed list can't be had: Tesseract is
+    left to try, as it always was.
+    """
+    installed = installed_languages()
+    return not installed or any(c in installed for c in languages.split("+") if c)
 
 
 def reset_availability_cache() -> None:
@@ -132,12 +177,55 @@ def requeue_image_only_books(session: Session) -> int:
     return count
 
 
+def requeue_failed_books(session: Session) -> int:
+    """Put back in the OCR queue books given up on under different languages.
+
+    A book is taken out of the queue (``index_error = 'ocr-failed'``) after
+    several runs in a row in which every page sampled from it failed, and
+    records the languages those runs used. Called on startup: when the
+    languages it would be read with now differ - ``OCR_LANGUAGES`` changed, or
+    the book's own language did - it is a new attempt, so it is queued again
+    with its count cleared. Returns the number queued; 0 when OCR is unavailable.
+    """
+    if not ocr_available():
+        return 0
+
+    from sqlalchemy import text as _sql_text
+
+    from .indexer import OCR_FAILED, clear_ocr_failures, ocr_language
+    from .models import Book
+
+    count = 0
+    for book in session.query(Book).filter(
+        Book.index_error == OCR_FAILED, Book.mime_type == "application/pdf"
+    ):
+        if ocr_language.book_languages(book) == book.ocr_failed_languages:
+            continue
+        # The text layer it kept goes: the OCR pass reads every page again,
+        # keeping a page's own text wherever it has some.
+        session.execute(_sql_text("DELETE FROM book_pages WHERE book_id = :bid"), {"bid": book.id})
+        book.ocr_pending = True
+        book.ocr_pages_done = 0
+        book.ocr_pages_skipped = 0
+        book.indexed = False
+        book.index_error = ""
+        clear_ocr_failures(book)
+        count += 1
+    if count:
+        session.commit()
+        logger.info(
+            f"Queued {count} scanned book(s) OCR had given up on to read again with the "
+            f"new languages."
+        )
+    return count
+
+
 def _ocr_task(image: Image.Image, result: list, exc: list) -> None:
     """Worker executed in a daemon thread by ocr_image."""
     try:
         import pytesseract
 
-        result[0] = pytesseract.image_to_string(image, lang=config.OCR_LANGUAGES)
+        result[0] = pytesseract.image_to_string(image, lang=effective_languages())
     except Exception as e:
         exc[0] = e
 

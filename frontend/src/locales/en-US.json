@@ -577,6 +577,12 @@
     "nsfw": "NSFW",
     "indexed": "Indexed",
     "missing": "Missing",
+    "link": "Link",
+    "brokenLink": "Broken link",
+    "linkTarget": "Points to {{target}}",
+    "linkReadOnly": "A link to a folder kept elsewhere. Grimoire shows what is in it but never moves, renames or deletes it - change it on the host instead.",
+    "linkedReadOnly": "This is inside a linked folder, which Grimoire only reads. Moving, renaming, deleting and uploading are not available here.",
+    "brokenLinkHint": "Nothing is there. If Grimoire runs in Docker, the folder this points to has to be mounted into the container too, at the path the link names.",
     "unreadableName": "This name isn't valid UTF-8, usually because it was created on Windows and copied to a Linux share. Grimoire can't open or change it, and library scans skip it. Rename it on the share itself, then rescan.",
     "itemCount": "{{count}} item",
     "itemCount_other": "{{count}} items",
@@ -1793,6 +1799,13 @@
       "perSystemHint": "To disable inference for a single system only, place an empty file named .no-auto-category at that system's folder root.",
       "envLocked": "This setting is locked by the DISABLE_FOLDER_CATEGORY_INFERENCE environment variable (currently {{value}}) and cannot be changed here."
     },
+    "bookFolderMedia": {
+      "title": "Book-Folder Media in the Galleries",
+      "description": "Adventures and supplements often ship their maps, tokens and soundtrack beside the book. Turn this on to show those files in the Maps, Tokens and Audio galleries too, without moving them out of books/ or armory/. They stay on their shelf, and keep its access restrictions.",
+      "enable": "Show maps, tokens and audio from book folders in the galleries",
+      "hint": "A folder counts when its name says so (Maps, Battlemaps, Tokens, Soundtrack, Music, Ambience...) or when it holds an empty .maps-container, .tokens-container or .audio-container file, and its subfolders count too. Takes effect at the next library scan.",
+      "envLocked": "This setting is locked by the BOOK_FOLDER_MEDIA_IN_GALLERIES environment variable (currently {{value}}) and cannot be changed here."
+    },
     "categoryAccess": {
       "title": "Category Restrictions",
       "description": "Restrict whole categories across the library. This sets the default for every book in the category — an individual book or system can still override it in either direction.",
@@ -2084,6 +2097,8 @@
       "coversWritten_other": "{{count}} covers",
       "skippedForeign_one": "{{count}} skipped (not written by Grimoire)",
       "skippedForeign_other": "{{count}} skipped (not written by Grimoire)",
+      "skippedLinked_one": "{{count}} skipped (in a linked folder)",
+      "skippedLinked_other": "{{count}} skipped (in a linked folder)",
       "failed_one": "{{count}} failed",
       "failed_other": "{{count}} failed",
       "loadFailed": "Could not load sidecar settings.",
@@ -2756,6 +2771,9 @@
     "licensePlaceholder": "e.g. OGL 1.0a",
     "createParentSystem": "Create parent system \"{{name}}\"",
     "fetchMetadata": "Fetch metadata",
+    "deleteSystem": "Delete system",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteMessage": "This removes the system with its description, cover, tags and links. It holds no books. If its folder is still in the library, the next scan adds it back as a new system.",
     "loadMoreCovers_one": "Show 1 more",
     "loadMoreCovers_other": "Show {{count}} more",
     "uploadCover": "Cover image",
@@ -2845,6 +2863,8 @@
     "indexedTitle": "Full-text indexed",
     "imageOnly": "Image Only",
     "imageOnlyTitle": "This PDF contains only scanned images - no text layer to search",
+    "ocrFailed": "OCR failed",
+    "ocrFailedTitle": "Text recognition failed on every page sampled from this book, three runs in a row, so it is no longer retried. Re-OCR it to try again.",
     "ocrIndexed": "OCR",
     "ocrIndexedTitle": "Full-text indexed via OCR (scanned pages)",
     "ocrPartial": "OCR {{read}}/{{total}}",
@@ -5220,5 +5240,15 @@
     "title": "Bestiary",
     "searchPlaceholder": "Search monsters…",
     "empty": "The bestiary is empty: import your monsters as a personal ruleset of a monsters-only schema."
+  },
+  "media": {
+    "shelf": {
+      "books": "In books",
+      "armory": "In armory",
+      "booksHint": "Lives in a book folder under books/, not in this gallery's own folder. Rename, move or delete it from its shelf.",
+      "armoryHint": "Lives in a book folder under armory/, not in this gallery's own folder. Rename, move or delete it from its shelf.",
+      "label": "Book shelf",
+      "open": "Open the shelf"
+    }
   }
 }

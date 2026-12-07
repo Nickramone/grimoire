@@ -12,6 +12,8 @@ import { ghostBtn, iconBtn, fieldLabel } from './characterStyles'
 import { evaluate, withRowComputed } from './expressions'
 import { catalogDefaults, catalogFilters, catalogNote } from './catalogFilters'
 import PendingMarks from './PendingMarks'
+import { startEntryRow } from './entryRows'
+import type { EntryListDefinition } from './entryRows'
 
 type EntryValues = Record<string, unknown>
 
@@ -47,7 +49,9 @@ export interface ContentListChangeMeta {
  * Each row stores `{_ref, _source}` plus the character's own `_per` notes
  * (prepared, equipped, uses remaining), which are ordinary fields the schema
  * declares as `per_entry_fields` and which render through `FieldRenderer` like
- * anything else.
+ * anything else. A per-entry field's `visible_if` and `disabled_if` read the
+ * row (the entry with those notes on top) as `row` beside the character: an
+ * "attuned" box only on items that need attunement.
  *
  * `allow_freeform` adds an `_inline` row: something the player types rather
  * than picks. That is the escape hatch that keeps the catalog optional — a
@@ -82,6 +86,10 @@ export default function ContentListField({
       : column
   )
 
+  // What a per-entry field's formulas read beside the row: the character, and
+  // this list as it stands.
+  const sheetScope = () => ({ [name]: rows, _entries: entries, ...(context || {}) })
+
   const add = (picked: ContentRefValue, entry?: EntryValues) => {
     // Picking something already on the sheet is a no-op rather than a duplicate
     // row: two copies of the same spell is never what was meant.
@@ -90,23 +98,13 @@ export default function ContentListField({
     // inventory item is added as one, not as an empty quantity - and from its
     // `default_from`, worked out once, now, with the entry being added as
     // `row`: a "+1 Longsword" starts with its base picked.
-    const starting = {
-      ...Object.fromEntries(
-        Object.entries(perFields)
-          .filter(([, field]) => field.default !== undefined)
-          .map(([key, field]) => [key, field.default])
-      ),
-      ...perEntryDefaults(perFields, entry),
-    }
-    const row = Object.keys(starting).length
-      ? { ...picked, _per: { ...starting, ...(picked._per || {}) } }
-      : picked
+    const row = startEntryRow(definition as EntryListDefinition, picked, entry, sheetScope)
     onChange?.([...rows, row], { entry: entry ?? null })
   }
 
   // A new custom entry opens straight away, ready to be named.
   const addInline = () => {
-    onChange?.([...rows, { _inline: true, name: '' }])
+    onChange?.([...rows, startEntryRow(definition as EntryListDefinition, { _inline: true, name: '' }, null, sheetScope)])
     setOpen((prev) => new Set(prev).add(rows.length))
   }
 
@@ -552,31 +550,6 @@ function perCellWidth(definition: FieldDefinition): number {
   if (definition.type === 'checkbox') return 1
   if (definition.type === 'content_ref') return 160
   return 70
-}
-
-/**
- * The starting `_per` values of an entry being added: each per-entry field's
- * `default_from`, worked out with the entry as `row`. A text result names an
- * entry for a per-entry pick, which stores it as a reference; an empty result
- * leaves the field unset.
- */
-export function perEntryDefaults(
-  perFields: Record<string, FieldDefinition>,
-  entry: EntryValues | null | undefined
-): EntryValues {
-  const starting: EntryValues = {}
-  for (const [key, field] of Object.entries(perFields)) {
-    const formula = field.default_from
-    if (typeof formula !== 'string' || !formula.trim()) continue
-    const value = evaluate(formula, { row: entry || {} }, null)
-    if (value === null || value === undefined || value === '') continue
-    if (field.type === 'content_ref') {
-      if (typeof value === 'string' && value.trim()) starting[key] = { _ref: value.trim() }
-      continue
-    }
-    starting[key] = value
-  }
-  return starting
 }
 
 function formatCell(value: unknown): string {

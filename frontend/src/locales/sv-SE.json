@@ -577,6 +577,12 @@
     "nsfw": "NSFW",
     "indexed": "Indexerad",
     "missing": "Saknas",
+    "link": "Länk",
+    "brokenLink": "Bruten länk",
+    "linkTarget": "Pekar på {{target}}",
+    "linkReadOnly": "En länk till en mapp som ligger någon annanstans. Grimoire visar innehållet men flyttar, byter namn på eller tar aldrig bort den - ändra den på värden i stället.",
+    "linkedReadOnly": "Det här ligger i en länkad mapp, som Grimoire bara läser. Flytta, byta namn, ta bort och ladda upp går inte här.",
+    "brokenLinkHint": "Där finns ingenting. Om Grimoire körs i Docker måste mappen som detta pekar på också monteras i containern, på sökvägen som länken anger.",
     "unreadableName": "Det här namnet är inte giltig UTF-8, oftast för att det skapades i Windows och kopierades till en Linux-delning. Grimoire kan inte öppna eller ändra det, och biblioteksskanningar hoppar över det. Byt namn på det direkt på delningen och skanna sedan om.",
     "itemCount": "{{count}} objekt",
     "itemCount_other": "{{count}} objekt",
@@ -1793,6 +1799,13 @@
       "perSystemHint": "För att inaktivera kategorisering för ett enskilt system, placera en tom fil med namnet .no-auto-category i det systemets mapprot.",
       "envLocked": "Den här inställningen är låst av miljövariabeln DISABLE_FOLDER_CATEGORY_INFERENCE (för närvarande {{value}}) och kan inte ändras här."
     },
+    "bookFolderMedia": {
+      "title": "Media från bokmappar i gallerierna",
+      "description": "Äventyr och tillägg levererar ofta sina kartor, spelmarker och soundtrack bredvid boken. Slå på detta för att även visa de filerna i gallerierna Kartor, Spelmarker och Ljud, utan att flytta dem ur books/ eller armory/. De ligger kvar på sin hylla och behåller dess åtkomstbegränsningar.",
+      "enable": "Visa kartor, spelmarker och ljud från bokmappar i gallerierna",
+      "hint": "En mapp räknas när namnet säger det (Maps, Battlemaps, Tokens, Soundtrack, Music, Ambience...) eller när den innehåller en tom fil .maps-container, .tokens-container eller .audio-container, och dess undermappar räknas också. Gäller från nästa biblioteksskanning.",
+      "envLocked": "Den här inställningen är låst av miljövariabeln BOOK_FOLDER_MEDIA_IN_GALLERIES (för närvarande {{value}}) och kan inte ändras här."
+    },
     "categoryAccess": {
       "title": "Övergripande Åtkomst",
       "description": "Begränsa eller tillåt åtkomst för kategorier i hela biblioteket. Det här ställer in standardåtkomsten för varje bok i kategorin - detta går att ändra på per bok eller systembasis endera väg; tillåta eller begränsa.",
@@ -2084,6 +2097,8 @@
       "coversWritten_other": "{{count}} omslag",
       "skippedForeign_one": "{{count}} överhoppad (inte skriven av Grimoire)",
       "skippedForeign_other": "{{count}} överhoppade (inte skrivna av Grimoire)",
+      "skippedLinked_one": "{{count}} hoppades över (i en länkad mapp)",
+      "skippedLinked_other": "{{count}} hoppades över (i en länkad mapp)",
       "failed_one": "{{count}} misslyckades",
       "failed_other": "{{count}} misslyckades",
       "loadFailed": "Kunde inte läsa in sidofilsinställningarna.",
@@ -2756,6 +2771,9 @@
     "licensePlaceholder": "t.ex. OGL 1.0a",
     "createParentSystem": "Skapa ett övergripande system \"{{name}}\"",
     "fetchMetadata": "Hämta metadata",
+    "deleteSystem": "Ta bort system",
+    "deleteTitle": "Ta bort {{name}}?",
+    "deleteMessage": "Systemet tas bort med beskrivning, omslag, taggar och länkar. Det innehåller inga böcker. Om mappen fortfarande finns i biblioteket lägger nästa skanning till det igen som ett nytt system.",
     "loadMoreCovers_one": "Visa 1 till",
     "loadMoreCovers_other": "Visa {{count}} till",
     "uploadCover": "Omslagsbild",
@@ -2845,6 +2863,8 @@
     "indexedTitle": "Fulltextindexerad",
     "imageOnly": "Endast bild",
     "imageOnlyTitle": "Den här PDF:en innehåller bara skannade bilder - inget textlager att söka i",
+    "ocrFailed": "OCR misslyckades",
+    "ocrFailedTitle": "Textigenkänningen misslyckades på varje provsida i den här boken tre gånger i rad och försöks inte längre. Kör OCR igen för att försöka på nytt.",
     "ocrIndexed": "OCR",
     "ocrIndexedTitle": "Fulltextindexerad via OCR (skannade sidor)",
     "ocrPartial": "OCR {{read}}/{{total}}",
@@ -5220,5 +5240,15 @@
     "title": "Bestiarium",
     "searchPlaceholder": "Sök monster…",
     "empty": "Bestiariet är tomt: importera dina monster som en personlig regeluppsättning för ett schema med bara monster."
+  },
+  "media": {
+    "shelf": {
+      "books": "I böcker",
+      "armory": "I vapenkammaren",
+      "booksHint": "Ligger i en bokmapp under books/, inte i galleriets egen mapp. Byt namn, flytta eller radera den från sin hylla.",
+      "armoryHint": "Ligger i en bokmapp under armory/, inte i galleriets egen mapp. Byt namn, flytta eller radera den från sin hylla.",
+      "label": "Bokhylla",
+      "open": "Öppna hyllan"
+    }
   }
 }

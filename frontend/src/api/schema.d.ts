@@ -1283,7 +1283,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk update books
-         * @description Applies per-book edits for many books in one transaction. Body: {items: [{id, ...BookUpdate fields}]}. Unknown ids are reported in `errors` and skipped. GM or admin role required.
+         * @description Applies per-book edits for many books in one transaction. Body: {items: [{id, ...BookUpdate fields}]}. Unknown ids are reported in `errors` and skipped. A changed `category` moves each file into the folder for that category, as `PATCH /books/{id}` does; `moved` lists `{id, relative_path}` for every file that moved. GM or admin role required.
          */
         post: operations["bulk_update_books_api_books_bulk_post"];
         delete?: never;
@@ -1326,7 +1326,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update book metadata */
+        /**
+         * Update book metadata
+         * @description Changing `category` moves the file into the folder for that category, so the next scan reads the same category back - unless the book's folders already read as it (a book in `Maps/Some Series/` stays put when set to `map`). `moved_to` is the file's new library-relative path, or null when it did not move. A read-only library saves the category and moves nothing.
+         */
         patch: operations["update_book_api_books__book_id__patch"];
         trace?: never;
     };
@@ -3110,7 +3113,7 @@ export interface paths {
          *     someone wants their notes out — since exporting reads rather than writes.
          *
          *     Everyone receives only what they can already see in the app: pages that fail
-         *     ``can_view_page`` are omitted entirely, and ``||GM secrets||`` are stripped
+         *     ``page_visible`` are omitted entirely, and ``||GM secrets||`` are stripped
          *     from a player's bodies. The page filter now applies to the campaign owner
          *     too — since ``gm`` visibility means "author only", a GM is no more entitled
          *     to export a player's self-only note than to read it (issue #232). Secrets
@@ -7327,7 +7330,11 @@ export interface paths {
         get: operations["get_system_api_systems__system_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete an empty game system
+         * @description Deletes a system holding no books, no other systems and no campaigns, with its metadata, cover, tags and links. 409 naming what is left otherwise. A system whose folder is still in the library is registered again by the next scan. GM or admin role required.
+         */
+        delete: operations["delete_system_api_systems__system_id__delete"];
         options?: never;
         head?: never;
         /**
@@ -8925,6 +8932,8 @@ export interface components {
             is_missing: boolean;
             /** Relative Path */
             relative_path: string;
+            /** Source System Id */
+            source_system_id?: string | null;
             /** Tags */
             tags: string[];
             /** Title */
@@ -9718,6 +9727,21 @@ export interface components {
             year?: number | null;
         };
         /**
+         * BookBulkResult
+         * @description ``POST /books/bulk``: the bulk result plus the files it moved.
+         *
+         *     ``moved`` lists every book whose file a category change moved to another
+         *     folder, with its new library-relative path; empty when nothing moved.
+         */
+        BookBulkResult: {
+            /** Errors */
+            errors: components["schemas"]["BulkItemError"][];
+            /** Moved */
+            moved?: components["schemas"]["BookMove"][];
+            /** Updated */
+            updated: string[];
+        };
+        /**
          * BookBulkUpdate
          * @description A batch of Book updates applied in one transaction.
          */
@@ -10001,6 +10025,16 @@ export interface components {
             title: string;
         };
         /**
+         * BookMove
+         * @description A file a bulk category change moved: the book and its new path.
+         */
+        BookMove: {
+            /** Id */
+            id: string;
+            /** Relative Path */
+            relative_path: string;
+        };
+        /**
          * BookOut
          * @description One book, as built by `_serializers.serialize_book`.
          *
@@ -10178,6 +10212,20 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /**
+         * BookUpdateResponse
+         * @description ``PATCH /books/{id}``: the save, and where the file went if it moved.
+         *
+         *     A category change moves the file into the matching folder unless its
+         *     folders already read as that category (issue #1013). ``moved_to`` is the
+         *     new library-relative path, or null when the file stayed where it was.
+         */
+        BookUpdateResponse: {
+            /** Moved To */
+            moved_to?: string | null;
+            /** Status */
+            status: string;
+        };
         /** BookmarkCreate */
         BookmarkCreate: {
             /** Book Id */
@@ -10240,6 +10288,11 @@ export interface components {
              */
             accepts_frames_marker?: boolean;
             /**
+             * Broken Link
+             * @default false
+             */
+            broken_link?: boolean;
+            /**
              * Category Host
              * @default false
              */
@@ -10267,6 +10320,13 @@ export interface components {
              * @default false
              */
             is_missing?: boolean;
+            /** Link Target */
+            link_target?: string | null;
+            /**
+             * Linked
+             * @default false
+             */
+            linked?: boolean;
             /** Name */
             name: string;
             /**
@@ -10317,6 +10377,11 @@ export interface components {
             children_accept_frames_marker?: boolean;
             /** Entries */
             entries: components["schemas"]["BrowseEntry"][];
+            /**
+             * Linked
+             * @default false
+             */
+            linked?: boolean;
             /** Parent */
             parent?: string | null;
             /** Path */
@@ -14939,6 +15004,8 @@ export interface components {
             pixel_width?: number | null;
             /** Relative Path */
             relative_path: string;
+            /** Source System Id */
+            source_system_id?: string | null;
             /** Tags */
             tags: string[];
             /**
@@ -17775,6 +17842,8 @@ export interface components {
         };
         /** SettingsPatch */
         SettingsPatch: {
+            /** Book Folder Media In Galleries */
+            book_folder_media_in_galleries?: boolean | null;
             /** Campaign Upload Max File Mb */
             campaign_upload_max_file_mb?: number | null;
             /** Campaign Upload Max Total Mb */
@@ -17915,6 +17984,10 @@ export interface components {
          *     admin UI.
          */
         SettingsResponse: {
+            /** Book Folder Media In Galleries */
+            book_folder_media_in_galleries: boolean;
+            /** Book Folder Media In Galleries Env Locked */
+            book_folder_media_in_galleries_env_locked: boolean;
             /** Cleanup On Rescan */
             cleanup_on_rescan: boolean;
             /** Custom Login Message */
@@ -18383,6 +18456,11 @@ export interface components {
             read_only: boolean;
             /** Skipped Foreign */
             skipped_foreign: number;
+            /**
+             * Skipped Linked
+             * @default 0
+             */
+            skipped_linked?: number;
             /** Skipped Missing */
             skipped_missing: number;
             /** Written */
@@ -19288,6 +19366,8 @@ export interface components {
             pixel_width?: number | null;
             /** Relative Path */
             relative_path: string;
+            /** Source System Id */
+            source_system_id?: string | null;
             /** Tags */
             tags: string[];
             /**
@@ -23959,7 +24039,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BulkResult"];
+                    "application/json": components["schemas"]["BookBulkResult"];
                 };
             };
             /** @description Validation Error */
@@ -24073,7 +24153,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["backend__routers__books___schemas__StatusResponse"];
+                    "application/json": components["schemas"]["BookUpdateResponse"];
                 };
             };
             /** @description Validation Error */
@@ -37687,6 +37767,8 @@ export interface operations {
                 include_children?: boolean;
                 /** @description Only role-playing systems (`ttrpg`, the library's books/) or only wargames (`wargame`, the armory). Both when omitted. */
                 game_type?: string | null;
+                /** @description Cut each description to this many characters, with an ellipsis where text was dropped; `0` leaves descriptions out. A grid of cards shows a few lines of each and a picker none, and the descriptions are most of a large library's response. The whole description when omitted. */
+                description_chars?: number | null;
             };
             header?: {
                 /** @description An API key, for external integrations (instead of a session). */
@@ -37826,6 +37908,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_system_api_systems__system_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                system_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["backend__routers__systems___schemas__StatusResponse"];
                 };
             };
             /** @description Validation Error */

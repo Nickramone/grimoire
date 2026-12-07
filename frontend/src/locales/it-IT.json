@@ -577,6 +577,12 @@
     "nsfw": "NSFW",
     "indexed": "Indicizzato",
     "missing": "Mancante",
+    "link": "Collegamento",
+    "brokenLink": "Collegamento interrotto",
+    "linkTarget": "Punta a {{target}}",
+    "linkReadOnly": "Un collegamento a una cartella conservata altrove. Grimoire ne mostra il contenuto ma non la sposta, rinomina o elimina mai - modificala invece sull'host.",
+    "linkedReadOnly": "Si trova in una cartella collegata, che Grimoire legge soltanto. Qui non è possibile spostare, rinominare, eliminare o caricare.",
+    "brokenLinkHint": "Lì non c'è niente. Se Grimoire gira in Docker, anche la cartella a cui punta deve essere montata nel container, al percorso indicato dal collegamento.",
     "unreadableName": "Questo nome non è UTF-8 valido, di solito perché è stato creato su Windows e copiato su una condivisione Linux. Grimoire non può aprirlo né modificarlo e le scansioni della libreria lo saltano. Rinominalo direttamente sulla condivisione, poi avvia una nuova scansione.",
     "itemCount": "{{count}} elemento",
     "itemCount_other": "{{count}} elementi",
@@ -1793,6 +1799,13 @@
       "perSystemHint": "Per disattivare l'inferenza solo per un singolo sistema, inserisci un file vuoto chiamato .no-auto-category nella cartella radice di quel sistema.",
       "envLocked": "Questa impostazione è bloccata dalla variabile d'ambiente DISABLE_FOLDER_CATEGORY_INFERENCE (valore attuale: {{value}}) e non può essere modificata qui."
     },
+    "bookFolderMedia": {
+      "title": "Media delle cartelle dei libri nelle gallerie",
+      "description": "Avventure e supplementi spesso includono mappe, segnalini e colonna sonora accanto al libro. Attiva questa opzione per mostrare quei file anche nelle gallerie Mappe, Segnalini e Audio, senza spostarli da books/ o armory/. Restano sul loro scaffale e ne mantengono le restrizioni di accesso.",
+      "enable": "Mostra nelle gallerie mappe, segnalini e audio delle cartelle dei libri",
+      "hint": "Una cartella conta quando il suo nome lo dice (Maps, Battlemaps, Tokens, Soundtrack, Music, Ambience...) o quando contiene un file vuoto .maps-container, .tokens-container o .audio-container, e contano anche le sue sottocartelle. Ha effetto alla prossima scansione della libreria.",
+      "envLocked": "Questa impostazione è bloccata dalla variabile d'ambiente BOOK_FOLDER_MEDIA_IN_GALLERIES (valore attuale: {{value}}) e non può essere modificata qui."
+    },
     "categoryAccess": {
       "title": "Restrizioni delle categorie",
       "description": "Limita intere categorie in tutta la libreria. Imposta il valore predefinito per ogni libro della categoria: un singolo libro o sistema può comunque sovrascriverlo in entrambe le direzioni.",
@@ -2084,6 +2097,8 @@
       "coversWritten_other": "{{count}} copertine",
       "skippedForeign_one": "{{count}} saltato (non scritto da Grimoire)",
       "skippedForeign_other": "{{count}} saltati (non scritti da Grimoire)",
+      "skippedLinked_one": "{{count}} saltato (in una cartella collegata)",
+      "skippedLinked_other": "{{count}} saltati (in una cartella collegata)",
       "failed_one": "{{count}} non riuscito",
       "failed_other": "{{count}} non riusciti",
       "loadFailed": "Impossibile caricare le impostazioni dei sidecar.",
@@ -2756,6 +2771,9 @@
     "licensePlaceholder": "es. OGL 1.0a",
     "createParentSystem": "Crea il sistema padre \"{{name}}\"",
     "fetchMetadata": "Recupera metadati",
+    "deleteSystem": "Elimina sistema",
+    "deleteTitle": "Eliminare {{name}}?",
+    "deleteMessage": "Il sistema viene rimosso con descrizione, copertina, tag e link. Non contiene libri. Se la sua cartella è ancora nella libreria, la prossima scansione lo aggiunge di nuovo come nuovo sistema.",
     "loadMoreCovers_one": "Mostra 1 altra",
     "loadMoreCovers_other": "Mostra altre {{count}}",
     "uploadCover": "Immagine di copertina",
@@ -2845,6 +2863,8 @@
     "indexedTitle": "Indicizzato a testo completo",
     "imageOnly": "Solo immagini",
     "imageOnlyTitle": "Questo PDF contiene solo immagini scansionate: nessun livello di testo da cercare",
+    "ocrFailed": "OCR non riuscito",
+    "ocrFailedTitle": "Il riconoscimento del testo non è riuscito su nessuna pagina campione di questo libro per tre volte di seguito, quindi non viene più ritentato. Ripeti l’OCR per riprovare.",
     "ocrIndexed": "OCR",
     "ocrIndexedTitle": "Indicizzato a testo completo tramite OCR (pagine scansionate)",
     "ocrPartial": "OCR {{read}}/{{total}}",
@@ -5220,5 +5240,15 @@
     "title": "Bestiario",
     "searchPlaceholder": "Cerca mostri…",
     "empty": "Il bestiario è vuoto: importa i mostri come ruleset personale di uno schema che dichiara solo mostri."
+  },
+  "media": {
+    "shelf": {
+      "books": "Nei libri",
+      "armory": "Nell'armeria",
+      "booksHint": "Si trova in una cartella di libri sotto books/, non nella cartella propria di questa galleria. Rinominalo, spostalo o eliminalo dal suo scaffale.",
+      "armoryHint": "Si trova in una cartella di libri sotto armory/, non nella cartella propria di questa galleria. Rinominalo, spostalo o eliminalo dal suo scaffale.",
+      "label": "Scaffale",
+      "open": "Apri lo scaffale"
+    }
   }
 }

@@ -577,6 +577,12 @@
     "nsfw": "NSFW",
     "indexed": "Geïndexeerd",
     "missing": "Ontbreekt",
+    "link": "Koppeling",
+    "brokenLink": "Verbroken koppeling",
+    "linkTarget": "Verwijst naar {{target}}",
+    "linkReadOnly": "Een koppeling naar een map die ergens anders staat. Grimoire toont de inhoud, maar verplaatst, hernoemt of verwijdert hem nooit - wijzig hem op de host.",
+    "linkedReadOnly": "Dit staat in een gekoppelde map, die Grimoire alleen leest. Verplaatsen, hernoemen, verwijderen en uploaden zijn hier niet mogelijk.",
+    "brokenLinkHint": "Daar staat niets. Draait Grimoire in Docker, dan moet de map waarnaar dit verwijst ook in de container gekoppeld zijn, op het pad dat de koppeling noemt.",
     "unreadableName": "Deze naam is geen geldige UTF-8, meestal omdat hij op Windows is gemaakt en naar een Linux-share is gekopieerd. Grimoire kan hem niet openen of wijzigen, en bibliotheekscans slaan hem over. Hernoem hem op de share zelf en scan daarna opnieuw.",
     "itemCount": "{{count}} item",
     "itemCount_other": "{{count}} items",
@@ -1793,6 +1799,13 @@
       "perSystemHint": "Om afleiden alleen voor één systeem uit te schakelen, plaats je een leeg bestand met de naam .no-auto-category in de hoofdmap van dat systeem.",
       "envLocked": "Deze instelling is vergrendeld door de omgevingsvariabele DISABLE_FOLDER_CATEGORY_INFERENCE (momenteel {{value}}) en kan hier niet worden gewijzigd."
     },
+    "bookFolderMedia": {
+      "title": "Media uit boekmappen in de galerijen",
+      "description": "Avonturen en supplementen leveren hun kaarten, tokens en soundtrack vaak naast het boek. Zet dit aan om die bestanden ook in de galerijen Kaarten, Tokens en Audio te tonen, zonder ze uit books/ of armory/ te verplaatsen. Ze blijven op hun plank en houden de toegangsbeperkingen daarvan.",
+      "enable": "Kaarten, tokens en audio uit boekmappen in de galerijen tonen",
+      "hint": "Een map telt mee als de naam het zegt (Maps, Battlemaps, Tokens, Soundtrack, Music, Ambience...) of als er een leeg bestand .maps-container, .tokens-container of .audio-container in staat, en de submappen tellen ook mee. Wordt van kracht bij de volgende bibliotheekscan.",
+      "envLocked": "Deze instelling is vergrendeld door de omgevingsvariabele BOOK_FOLDER_MEDIA_IN_GALLERIES (momenteel {{value}}) en kan hier niet worden gewijzigd."
+    },
     "categoryAccess": {
       "title": "Categoriebeperkingen",
       "description": "Beperk hele categorieën in de bibliotheek. Dit stelt de standaard in voor elk boek in de categorie — een afzonderlijk boek of systeem kan dit in beide richtingen overschrijven.",
@@ -2084,6 +2097,8 @@
       "coversWritten_other": "{{count}} omslagen",
       "skippedForeign_one": "{{count}} overgeslagen (niet door Grimoire geschreven)",
       "skippedForeign_other": "{{count}} overgeslagen (niet door Grimoire geschreven)",
+      "skippedLinked_one": "{{count}} overgeslagen (in een gekoppelde map)",
+      "skippedLinked_other": "{{count}} overgeslagen (in een gekoppelde map)",
       "failed_one": "{{count}} mislukt",
       "failed_other": "{{count}} mislukt",
       "loadFailed": "Kon de instellingen niet laden.",
@@ -2756,6 +2771,9 @@
     "licensePlaceholder": "e.g. OGL 1.0a",
     "createParentSystem": "Oudersysteem \"{{name}}\" aanmaken",
     "fetchMetadata": "Metadata ophalen",
+    "deleteSystem": "Systeem verwijderen",
+    "deleteTitle": "{{name}} verwijderen?",
+    "deleteMessage": "Het systeem wordt verwijderd met de beschrijving, omslag, tags en links. Het bevat geen boeken. Staat de map nog in de bibliotheek, dan voegt de volgende scan het weer toe als nieuw systeem.",
     "loadMoreCovers_one": "Nog 1 tonen",
     "loadMoreCovers_other": "Nog {{count}} tonen",
     "uploadCover": "Omslagafbeelding",
@@ -2845,6 +2863,8 @@
     "indexedTitle": "Volledige tekst geïndexeerd",
     "imageOnly": "Alleen afbeelding",
     "imageOnlyTitle": "Deze pdf bevat alleen gescande afbeeldingen - geen tekstlaag om te doorzoeken",
+    "ocrFailed": "OCR mislukt",
+    "ocrFailedTitle": "Tekstherkenning mislukte drie keer achter elkaar op elke gecontroleerde pagina van dit boek en wordt niet meer geprobeerd. Voer OCR opnieuw uit om het nog eens te proberen.",
     "ocrIndexed": "OCR",
     "ocrIndexedTitle": "Volledig geïndexeerd via OCR (gescande pagina's)",
     "ocrPartial": "OCR {{read}}/{{total}}",
@@ -5220,5 +5240,15 @@
     "title": "Bestiarium",
     "searchPlaceholder": "Monsters zoeken…",
     "empty": "Het bestiarium is leeg: importeer je monsters als persoonlijke regelset van een schema met alleen monsters."
+  },
+  "media": {
+    "shelf": {
+      "books": "In boeken",
+      "armory": "In wapenkamer",
+      "booksHint": "Staat in een boekmap onder books/, niet in de eigen map van deze galerij. Hernoem, verplaats of verwijder het vanaf de plank.",
+      "armoryHint": "Staat in een boekmap onder armory/, niet in de eigen map van deze galerij. Hernoem, verplaats of verwijder het vanaf de plank.",
+      "label": "Boekenplank",
+      "open": "Plank openen"
+    }
   }
 }

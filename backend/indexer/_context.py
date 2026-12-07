@@ -23,6 +23,7 @@ from typing import AbstractSet, Any, Callable, Optional
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from .. import library_links
 from ..filenames import is_undecodable, warn_skipped
 from ..library_ignore import IgnoreMatcher
 from ..sql_paths import path_under
@@ -105,7 +106,7 @@ def _prune_dirs(
 def _keep_entry(path: Path, ignore: Optional[IgnoreMatcher], *, is_dir: bool) -> bool:
     """Return True if a directly-enumerated entry should be scanned.
 
-    The ``os.walk`` paths prune with :func:`_prune_dirs`, but the system and
+    The walked paths prune with :func:`_prune_dirs`, but the system and
     container walks list a directory themselves (``Path.iterdir``) and so need
     the same hidden-plus-``.grimoireignore`` test applied per entry (issue #333),
     along with the same UTF-8 name check.
@@ -153,7 +154,7 @@ def _count_eligible_files(
     tokens are image collections where such a name is ordinary content.
     """
     count = 0
-    for root, dirs, files in os.walk(directory):
+    for root, dirs, files in library_links.walk(directory):
         dirs[:] = _prune_dirs(root, dirs, ignore, warn=False)
         for f in files:
             if f.startswith(".") or is_undecodable(f):
@@ -217,6 +218,15 @@ class _ScanContext:
     # The folders each media walk found a ``tags.json`` in, in walk order, so
     # applying them needs no second walk of the tree - see ``tags``.
     tags_json_dirs: dict[str, list[str]] = field(default_factory=dict)
+    # Book folders feeding the galleries (issue #1008, see ``book_media``):
+    # whether the setting is on, the folders the books walk noted, and each
+    # folder's resolved gallery so a deep tree reads every folder once.
+    book_media: bool = False
+    book_media_dirs: list[Any] = field(default_factory=list)
+    book_media_kinds: dict[str, Optional[str]] = field(default_factory=dict)
+    # The book trees walked to the end this scan: only their gallery rows are
+    # judged unclaimed, so a system whose walk failed keeps its rows.
+    book_media_walked: set[str] = field(default_factory=set)
     # Seconds between real stop checks and progress reports. Read when the
     # context is built, so a test can set ``STATUS_INTERVAL`` - see
     # ``__post_init__`` and ``emit_progress``.

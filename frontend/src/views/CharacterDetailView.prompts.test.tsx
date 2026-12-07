@@ -752,6 +752,8 @@ describe('CharacterDetailView — prompts', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByLabelText('Alert')
     await userEvent.click(screen.getByRole('button', { name: 'Skip, choose later' }))
+    // The fork keeps a skipped last page open until the prompt is confirmed.
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() =>
       expect(lastSaved().data).toMatchObject({

@@ -4,7 +4,9 @@ import FieldRenderer from './FieldRenderer'
 import DerivedCell from './DerivedCell'
 import EntryMarkdown from './EntryMarkdown'
 import type { FieldDefinition } from './FieldRenderer'
-import { evaluate, isVisible, computedOverrides, withRowComputed } from './expressions'
+import { evaluate, isVisible, computedOverrides } from './expressions'
+import { entryRow, perEntryState } from './entryRows'
+import type { EntryListDefinition } from './entryRows'
 import OverridableValue from './OverridableValue'
 import LayoutTabs from './LayoutTabs'
 import TierSelect from './TierSelect'
@@ -76,6 +78,9 @@ interface RowScope {
   derivedRow: Values
   columns: Record<string, FieldDefinition>
   edit: (key: string, value: unknown) => void
+  // A content_list's row as `row` reads it, for its per-entry fields'
+  // `visible_if` and `disabled_if`.
+  entry?: Values
 }
 
 // What every node is drawn with, handed down the tree.
@@ -366,6 +371,13 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
       const rowScope = ctx.rowScope
       const scoped = rowScope?.columns?.[name]
       if (rowScope && scoped) {
+        // A per-entry field draws only on the rows its `visible_if` holds for,
+        // and is read-only where its `disabled_if` does.
+        const entryState = rowScope.entry
+          ? perEntryState(scoped, rowScope.entry, context)
+          : { shown: true, locked: false }
+        if (!entryState.shown) return null
+        const locked = readOnly || scoped.readonly === true || entryState.locked
         return (
           <DerivedCell
             key={key}
@@ -373,12 +385,8 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
             definition={{ ...scoped, ...(attrs.label ? { label: attrs.label } : {}) }}
             stored={rowScope.row?.[name]}
             worked={rowScope.derivedRow?.[name]}
-            onChange={
-              readOnly || scoped.readonly === true
-                ? undefined
-                : (value) => rowScope.edit(name, value)
-            }
-            readOnly={readOnly || attrs.readonly !== undefined || scoped.readonly === true}
+            onChange={locked ? undefined : (value) => rowScope.edit(name, value)}
+            readOnly={locked || attrs.readonly !== undefined}
             hideLabel={attrs.label === ''}
           />
         )
@@ -850,12 +858,10 @@ function entryRepeatItems(
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return
     const item = raw as Values
     const per = (item._per || {}) as Values
-    const entry = item._inline ? item : table[String(item._ref)]
-    // A reference whose entry is gone has nothing to draw.
-    if (!entry || typeof entry !== 'object') return
-    // A picked entry keeps its id as `_ref`: `has_ref(masteries, row._ref)`.
-    const own: Values = item._inline ? { ...per } : { ...per, _ref: String(item._ref) }
-    const row: Values = withRowComputed(definition, { ...(entry as Values), ...own }, context)
+    // The entry with the character's per-entry values on top, its id as
+    // `_ref` (`has_ref(masteries, row._ref)`), and the list's `row_computed`.
+    // A reference whose entry is not to hand reads as its own values alone.
+    const row = entryRow(definition as EntryListDefinition, item, context, table) || {}
     if (attrs.where && !evaluate(attrs.where, { ...context, row }, false)) return
     const edit = (name: string, value: unknown) => {
       const next = rows.map((existing, i) =>
@@ -877,7 +883,7 @@ function entryRepeatItems(
         ...ctx,
         key: `${key}-${index}`,
         context: { ...context, row, _index: index },
-        rowScope: { row: per, derivedRow: per, columns, edit },
+        rowScope: { row: per, derivedRow: per, columns, edit, entry: row },
       }),
     })
   })
@@ -991,7 +997,8 @@ function repeatItems(node: LayoutNode, ctx: RenderContext): OrderItem[] {
         key: `${ctx.key}-${index}`,
         // The row's columns read by bare name, and the row itself as `row`, as
         // a per-row form names it.
-        context: { ...context, ...derivedRow, row: derivedRow, _index: index },
+        // `row` first, so a column called `row` keeps reading its own cell.
+        context: { ...context, row: derivedRow, ...derivedRow, _index: index },
         rowScope: { row: row || {}, derivedRow, columns: columnsByKey, edit: editRow },
       }),
     })

@@ -146,6 +146,8 @@ export default function SearchView() {
     for (const hit of results?.compendium ?? []) {
       for (const system of hit.game_systems ?? []) {
         if (!seen.has(system.id)) seen.set(system.id, system.name ?? '')
+      }
+    }
     for (const entry of compendiumResults) {
       for (const system of entry.systems || []) {
         if (!seen.has(system.id)) seen.set(system.id, system.name)

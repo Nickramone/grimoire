@@ -619,13 +619,14 @@ must be non-empty (`422` otherwise).
 
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
-| `/api/systems` | GET | any | List all systems with book counts, `total_page_count`, and metadata. Query: `sort` (`name`\|`book_count`\|`page_count`\|`year`), `order` (`asc`\|`desc`), `genre`, `family`, `parent_system`, `edition`, `license`, `explicit` (bool), `parent_id` (list one container's children; empty for a container the caller cannot see), `include_children` (bool; flat list including nested systems), `game_type` (`ttrpg` for the role-playing systems in `books/`, `wargame` for the [armory](library-structure.md#the-armory---wargame-books); both when omitted). Each system carries its `game_type`. A system inside a container the caller cannot see has empty `parent_id`/`parent_name` (and lists at the top level for them), and its `category_depth` counts only the containers they can see |
+| `/api/systems` | GET | any | List all systems with book counts, `total_page_count`, and metadata. Query: `sort` (`name`\|`book_count`\|`page_count`\|`year`), `order` (`asc`\|`desc`), `genre`, `family`, `parent_system`, `edition`, `license`, `explicit` (bool), `parent_id` (list one container's children; empty for a container the caller cannot see), `include_children` (bool; flat list including nested systems), `game_type` (`ttrpg` for the role-playing systems in `books/`, `wargame` for the [armory](library-structure.md#the-armory---wargame-books); both when omitted), `description_chars` (cut each `description` to this many characters, ending in `…` where text was dropped; `0` leaves descriptions out - they are most of a large library's response, so a grid or picker should ask for only what it shows). Each system carries its `game_type`. A system inside a container the caller cannot see has empty `parent_id`/`parent_name` (and lists at the top level for them), and its `category_depth` counts only the containers they can see |
 | `/api/systems/:id` | GET | any | System detail + full book list, plus `children` (the nested systems when this is a container) and `scope_path` (the system's own folder, `books/{System}`, for a scoped rescan; `null` with no books). For a caller who cannot see an enclosing container, `scope_path` and the books' `relative_path` leave out that container's folder, as in `GET /api/books/:id`. Query: `book_sort` (`category`\|`title`\|`page_count`\|`year`), `book_order`, `explicit` (bool), `genre`, `category` filter the returned books. `include_books=false` returns the summary alone (`books: []`, counts and cover computed in SQL) - what the detail view asks for, paging the shelf through the three routes below |
 | `/api/systems/:id/books` | GET | any (not guest) | One page of the system's books matching the [shelf filters](#browsing-a-systems-shelf). Query: the filters, plus `category` and `folder` (one folder of the grouped shelf; `""` is the category's own directory, and `folder` needs `category`), `sort` (`title`\|`year`\|`page_count`\|`size`\|`product_code`\|`added_at`), `order`, `limit` (max 500), `offset` (max 1,000,000,000). Returns `{total, books}` |
 | `/api/systems/:id/book-groups` | GET | any (not guest) | Every category and subfolder holding matching books: `{total, groups: [{category, path, dir, count, first}]}`. `path` is the subfolder below the category directory (`""` for books directly in it), `dir` the library directory (for rescan scopes), `first` the active sort's value for the folder's first book (`null` for the title sort) |
 | `/api/systems/:id/factions` | GET | any (not guest) | A wargame system's [factions](library-structure.md#factions), read from its armory folders: `{factions: [{id, name, parent_id, depth, book_count}]}`, parents before their sub-factions and siblings by name. `book_count` counts the books the caller can see filed under that faction itself, not its sub-factions. A faction whose books, its sub-factions' included, are all hidden from the caller is left out. Empty for a role-playing system |
 | `/api/systems/:id/book-facets` | GET | any (not guest) | The filter menus' options over every book the caller may see: `{categories, genres, product_code_prefixes, tags}` |
 | `/api/systems/:id` | PATCH | gm/admin | Update metadata (see fields below) |
+| `/api/systems/:id` | DELETE | gm/admin | Delete an empty system, with its metadata, uploaded cover, tags, favorites, pins, folder tags, access grants and compendium links. Books marked missing go with it. `409` naming what is left while it holds a present book, another system, or a campaign. A system whose folder is still in the library is registered again by the next scan. See [Deleting a system yourself](file-management.md#renamed-and-deleted-folders) |
 | `/api/systems/bulk` | POST | gm/admin | Bulk update. Body: `{items: [{id, ...PATCH fields}]}`. A name clash fails only that item |
 | `/api/systems/bulk/tags` | POST | gm/admin | Bulk **add** tags. Body: `{ids, tags}` |
 | `/api/systems/:id/cover` | GET | any (not guest) | Serves the system's folder cover art or uploaded cover image. 404 when it has neither |
@@ -712,11 +713,11 @@ does not support pasting, and a request with neither `identity` nor `paste`.
 |----------|--------|------|-------------|
 | `/api/books/:id` | GET | any | Book detail with game system. Carries `game_type` (`ttrpg` or `wargame`) and `factions` (`[{id, name, parent_id}]`, the innermost faction folders a wargame book sits in; empty for a role-playing book) - so do the book rows of `GET /api/systems/:id` and `/api/systems/:id/books`. `game_system` is `{id, name, slug, game_type, is_system_agnostic, is_one_page}` (null for a book in no system, and for one in a system the caller cannot see - an open book inside a GM-only system); the two flags let the reader's breadcrumb prettify a special collection's folder name. For such a hidden system, `relative_path`, and the `relative_path` of each entry in `variants`, also leave out the system's folder and any container folders above it (`books/Secret Shelf/core/book.pdf` becomes `books/core/book.pdf`). For a visible system inside a container the caller cannot see, only the container's folder is left out (`books/Sealed/Open Game/core/book.pdf` becomes `books/Open Game/core/book.pdf`) |
 | `/api/books` | GET | any | Paginated book list. Query: `system_id`, `category`, `limit` (1-500, default 100), `offset` (max 1,000,000,000), `sort` (`title` - the default - or `added_at`), `order` (`asc`/`desc`; defaults to A-Z for `title` and newest first for `added_at`), `added_since` (ISO-8601; see below) |
-| `/api/books/:id` | PATCH | gm/admin | Update: `title`, `category`, `description`, `authors`, `artists`, `genres`, `publisher`, `publisher_url` (legacy), `urls`, `isbn`, `product_code`, `version`, `language`, `license`, `year` (0–9999), `month` (1–12), `day` (1–31), `tags`, `is_explicit`, `codex_id`, `access_level` (**admin only**). `license` overrides the system license for this book (blank inherits it). `language` is one of a fixed list (`backend/models/languages.py`), stored and returned lowercase (`english`): any case, an ISO 639 code (`en`, `pt-BR`) or the language's own name (`Deutsch`) is stored as the language it names, and anything else - a misspelling, or a language not on the list such as `Bulgarian` - as `""` (not set) rather than refused. A `language` longer than 200 characters is a `422`, here and in `POST /api/books/bulk`. Changing `category` also **moves the file** - see below. `file_size`/`page_count`/`mime_type` are read-only. Sending `access_level` as a non-admin returns 403 - see [Access levels](#access-levels-issue-258). |
+| `/api/books/:id` | PATCH | gm/admin | Update: `title`, `category`, `description`, `authors`, `artists`, `genres`, `publisher`, `publisher_url` (legacy), `urls`, `isbn`, `product_code`, `version`, `language`, `license`, `year` (0–9999), `month` (1–12), `day` (1–31), `tags`, `is_explicit`, `codex_id`, `access_level` (**admin only**). `license` overrides the system license for this book (blank inherits it). `language` is one of a fixed list (`backend/models/languages.py`), stored and returned lowercase (`english`): any case, an ISO 639 code (`en`, `pt-BR`) or the language's own name (`Deutsch`) is stored as the language it names, and anything else - a misspelling, or a language not on the list such as `Bulgarian` - as `""` (not set) rather than refused. A `language` longer than 200 characters is a `422`, here and in `POST /api/books/bulk`. Changing `category` also **moves the file** - see below. Returns `{status, moved_to}`: `moved_to` is the file's new library-relative path, or `null` when it did not move. `file_size`/`page_count`/`mime_type` are read-only. Sending `access_level` as a non-admin returns 403 - see [Access levels](#access-levels-issue-258). |
 | `/api/books/:id/systems` | GET | any (not guest) | The other systems this book is [linked onto](#books-on-more-than-one-shelf), besides the one its folder gives it: `[{id, name, game_type, is_one_page}]`, by name. Only systems the caller can see are listed; 404 for an explicit book when the caller has explicit content off. `GET /api/books/:id` carries the same list as `linked_systems` |
 | `/api/books/:id/systems` | POST | gm/admin | Show the book on another system's shelf too. Body: `{system_id}`. Linking twice is a no-op. 400 for the book's own system, for a version of a book (link its main entry), and across the library/armory divide; 404 for a book or system the caller cannot see. Returns the book's links |
 | `/api/books/:id/systems/:system_id` | DELETE | gm/admin | Take the book off that system's shelf; its own shelf is unaffected. 404 when it was not linked there, or for a book or system the caller cannot see. Returns the book's links |
-| `/api/books/bulk` | POST | gm/admin | Bulk update. Body: `{items: [{id, ...PATCH fields}]}` |
+| `/api/books/bulk` | POST | gm/admin | Bulk update. Body: `{items: [{id, ...PATCH fields}]}`. Returns `{updated, errors, moved}`; a changed `category` moves each file as `PATCH` does, and `moved` lists `{id, relative_path}` for every file that moved (empty when none did) |
 | `/api/books/bulk/tags` | POST | gm/admin | Bulk **add** tags. Body: `{ids, tags}` |
 | `/api/books/:id/reindex` | POST | gm/admin | Re-run OCR on a scanned book. Optional query `ocr_dpi` (72–600) re-reads this book at a higher resolution than the global `OCR_DPI`; omit for the default. Clears the book's search index and re-queues it (OCR runs in the background - poll `/api/scan-status`). Accepted for OCR'd and image-only PDFs, and for PDFs whose own text covers less than `OCR_MIN_TEXT_COVERAGE` of their pages - the same rule as the book's `can_reocr` field. 400 otherwise (an embedded text layer, nothing to OCR). The book is read in full, without the artwork sample a thin-text book gets when it is indexed. Returns `{status: "reindex_queued", ocr_dpi}`. |
 | `/api/books/:id/rescan` | POST | gm/admin | Re-read a single book from disk and rebuild its search index, for a file edited externally. Unlike `/reindex` this works for any indexable format (PDF, EPUB, DjVu, `.txt`/`.md`/`.rtf`): a text-layer book is re-extracted and its FTS rows rebuilt; an image-only PDF is re-queued for OCR. Refreshes page count and cover thumbnail if the file changed, and drops everything cached from the previous contents (page renders, open document handle, search rows). Runs in the background on the same queue as replace uploads (poll `/api/scan-status`, `kind: "reindex"`): a rescan sent while that queue is running joins it. No-ops if a library scan or OCR run is already in progress. 400 for formats that cannot be indexed (archives, images), 404 if the file is missing on disk. Returns `{status: "rescan_queued"}`. |
@@ -1015,13 +1016,18 @@ books-only and are not indexed here.
 | `/api/maps` | GET | any | Paginated map list (items include `is_archive`). Query: `limit`, `offset`, `map_type`, and the [browse parameters](#browsing-the-media-collections) |
 | `/api/maps/groups` | GET | any (not guest) | Folders holding matching maps, with counts. Query: `map_type` and the browse filters |
 | `/api/maps/index` | GET | any (not guest) | Where each letter (or added month) starts in the flat list of maps, for a jump rail. Query: `map_type` and the browse filters, `sort`, `order` |
-| `/api/maps/:id` | GET | any | Map detail: filename, tags, `map_type`, `grid_size`, `file_size`, `has_thumbnail`, `is_archive`, `is_pdf`, `page_count` (PDF maps only; `null` otherwise) |
+| `/api/maps/:id` | GET | any | Map detail: filename, tags, `map_type`, `grid_size`, `file_size`, `has_thumbnail`, `is_archive`, `is_pdf`, `page_count` (PDF maps only; `null` otherwise), `folder_path`, and `source_system_id` - the system whose book folder the map was read from, or `null` (see [Maps, tokens and audio from book folders](#maps-tokens-and-audio-from-book-folders)) |
 **Changing a book's category moves its file.** The folder a book sits in is what
 the next rescan reads, so recording a new category without moving the file would
 let the scan silently revert the edit. The book is moved into the sibling folder
 whose *inferred category* matches the new one - an existing `Rulebooks` shelf is
 reused rather than a second `Core` being created beside it - and the folder is
-created with its canonical name when nothing covers that category yet. Since the
+created with its canonical name when nothing covers that category yet. A book
+whose folders already read as the new category stays where it is, however deep:
+one in `Maps/Some Series/` set to `map` keeps its series folder. In the
+system-agnostic collection each folder is read the way the scanner reads it
+there - a standard name (`Maps`, `Supplements`) is that standard category, any
+other name a heading of its own - so `magazine` never joins `OSR Zines`. Since the
 category becomes a folder name, it can't contain `/`, `\`, `..`, a control
 character (a line break, a tab), a Unicode line or paragraph separator or an
 invisible format character (a zero-width space or joiner, a direction mark), start with a dot, be blank, or run past 100
@@ -1252,7 +1258,7 @@ all is stored as `null`.
 | `/api/tokens` | GET | any | Paginated token list (items include `is_archive`). Query: `limit`, `offset`, and the [browse parameters](#browsing-the-media-collections) |
 | `/api/tokens/groups` | GET | any (not guest) | Folders holding matching tokens, with counts. Query: the browse filters |
 | `/api/tokens/index` | GET | any (not guest) | Where each letter (or added month) starts in the flat list of tokens, for a jump rail. Query: the browse filters, `sort`, `order` |
-| `/api/tokens/:id` | GET | any | Token detail incl. `is_archive` (`pixel_width`/`pixel_height` are `null` for archives) |
+| `/api/tokens/:id` | GET | any | Token detail incl. `is_archive`, `folder_path` and `source_system_id` (as for maps) (`pixel_width`/`pixel_height` are `null` for archives) |
 | `/api/tokens/:id` | PATCH | gm/admin | Update `description`, `tags`, `is_explicit` |
 | `/api/tokens/:id/file` | GET | any | Download the token image, or the archive (served with the archive's MIME type) |
 | `/api/tokens/:id/thumbnail` | GET | any | WebP thumbnail |
@@ -1317,7 +1323,7 @@ Audio tracks behave like maps/tokens, with embedded metadata. Supported formats:
 | `/api/audio` | GET | any | Paginated audio list (collection key `audio`). Query: `limit`, `offset`, and the [browse parameters](#browsing-the-media-collections) (`sort` also takes `track`, `title` and `duration`). Items include `duration`, `title`, `artist`, `album`, `track_number`, `disc_number`, `has_artwork`, `is_archive`. `track_number`/`disc_number` come from the file's track/disc tags and are `null` when it has none |
 | `/api/audio/groups` | GET | any (not guest) | Folders holding matching tracks, with counts. Query: the browse filters |
 | `/api/audio/index` | GET | any (not guest) | Where each letter (or added month) starts in the flat list of tracks, for a jump rail. Query: the browse filters, `sort`, `order` |
-| `/api/audio/:id` | GET | any | Track detail incl. `track_number`, `disc_number`, `folder_path` and `folder_tags` |
+| `/api/audio/:id` | GET | any | Track detail incl. `track_number`, `disc_number`, `folder_path`, `folder_tags` and `source_system_id` (as for maps) |
 | `/api/audio/:id` | PATCH | gm/admin | Update `description`, `tags` |
 | `/api/audio/:id/chapters` | GET | any | Chapter markers embedded in the file, read on request: `{chapters: [{start, title}]}` ordered by `start` (seconds). Reads `.m4b`/`.m4a` QuickTime chapter tracks and Nero `chpl` lists, and MP3 ID3 `CHAP` frames. `title` is `""` when the file names none. Empty for a track without chapters, an archive, or a missing file |
 | `/api/audio/:id/file` | GET | any | Stream/download the audio file (supports HTTP range requests), or the archive (served with the archive's MIME type) |
@@ -1405,6 +1411,29 @@ route's results for the same filters and `order`, so the rail can open the list
 right there with `offset=`. `count` is the run's length. A label that comes up
 again further down (symbols sorting after `z`) is a run of its own with a
 unique `key` (`#~1`). Any other sort returns no entries.
+
+#### Maps, tokens and audio from book folders
+
+With the `book_folder_media_in_galleries` setting on (issue #1008), the map,
+token and audio collections also hold files read from folders under `books/`
+and `armory/` - see [Maps, tokens and audio kept with your books](library-structure.md#maps-tokens-and-audio-kept-with-your-books).
+Such an item:
+
+- Has a `relative_path` starting `books/` or `armory/`, and its folder keeps
+  that whole path wherever a collection-relative folder is used: `/groups`
+  paths, the `folder` parameter, folder tags (`PATCH /api/map-folders` and
+  friends), folder downloads (`type=map_folder` and friends) and the detail
+  route's `folder_path`. `books/D&D 5e/Maps` is therefore never the same folder
+  as `maps/D&D 5e/Maps`.
+- Reports the system whose folder it was read from as `source_system_id` on its
+  detail route (`null` for every other item).
+- Is visible only to users who may see it on its shelf. When a book row holds
+  the same file (an image or PDF), the item follows that book's access exactly;
+  otherwise it follows its system's level, its category's restriction and any
+  folder rule over its path. A hidden item is left out of the list, `/groups`,
+  `/index`, favourites, tag listings, folder downloads and `/api/stats`, its
+  by-id routes answer 404, linking it into a campaign is refused for a user who
+  cannot see it, and a link is forced to GM-only while its shelf is restricted.
 
 #### Browsing a system's shelf
 
@@ -2164,6 +2193,7 @@ than appearing and failing.
 | `share_links_role_gm` | bool | Whether GMs may create [share links](#share-links-1) without a per-user override. Default `true`. Admins always may. |
 | `share_links_role_player` | bool | Whether players may create share links without a per-user override. Default `false`. |
 | `disable_folder_category_inference` | bool | When `true`, the indexer does not infer a book's category from its folder names; books fall back to `uncategorized`. Cannot be patched if `DISABLE_FOLDER_CATEGORY_INFERENCE` is set in the environment (returns 400). The `disable_folder_category_inference_env_locked` field on the GET response indicates whether the env override is active. A per-system `.no-auto-category` marker file disables inference for just that system. |
+| `book_folder_media_in_galleries` | bool | When `true`, the scan also reads maps, tokens and audio kept in folders under `books/` and `armory/` into their galleries (issue #1008); see [Maps, tokens and audio kept with your books](library-structure.md#maps-tokens-and-audio-kept-with-your-books). Off by default, and takes effect at the next scan; turning it off removes those gallery items then. Cannot be patched if `BOOK_FOLDER_MEDIA_IN_GALLERIES` is set in the environment (returns 400); `book_folder_media_in_galleries_env_locked` on the GET response says whether it is. |
 | `custom_login_message_enabled` | bool | Show a custom message above the sign-in form |
 | `custom_login_message` | string | HTML for the login message. Sanitized server-side: only `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<strike>`, `<del>`, `<u>`, `<p>`, `<br>`, `<ul>`, `<ol>`, `<li>`, and `<a href>` (http/https/mailto/relative) are allowed; everything else is dropped. |
 | `oidc_enabled` | bool | Master toggle for OIDC sign-in. Has no effect until issuer / client id / client secret are also set. |
@@ -2826,8 +2856,8 @@ When one column is not enough - a total that depends on two columns, a filter
 on more than one, or a row's value combined with the character's - four
 **per-row forms** work a formula out once per row. Their second and later
 arguments are formulas, not strings: inside them `row` names the current row
-(a list row, or a catalog entry with the character's per-entry values on top)
-and every other name still reads the character.
+(a list row, or a catalog entry with the character's per-entry values on top
+and its id as `row._ref`) and every other name still reads the character.
 
 | Form | Returns |
 |---|---|
@@ -2839,7 +2869,10 @@ and every other name still reads the character.
 `list` may be a `list` field, a `content_list`, or a single `content_ref`.
 Inside the forms `row` shadows a field called `row`; a nested form sees its own
 row, and `outer` names the row around it - the enclosing form's, or a
-`<g-repeat>`'s: `count_each(magic_items, row._ref == outer.source_ref)`. To give `max_each`/`min_each` an `empty` value without filtering, pass
+`<g-repeat>`'s: `count_each(magic_items, row._ref == outer.source_ref)`. A
+content_list's `row_computed` values are worked out only on screen, so a form
+over that list cannot read them, nor can a catalog function that names one
+(`sum_refs(magic_items, 'to_hit')`): either is refused at install. To give `max_each`/`min_each` an `empty` value without filtering, pass
 `true` as `where`. A list or reference is never equal to text, so test for an
 empty one with `row.tags == 0` rather than `row.tags == ''`.
 
@@ -2917,8 +2950,10 @@ Directives include `g-field`, `g-computed`, `g-label`, `g-value`, `g-section`,
 naming one of that list's columns addresses **that row's** cell, so a custom
 layout can draw an editable table of its own. A `g-repeat` may also go over a
 `content_list`: each pass reads the entry as `row` (the catalog entry with the
-character's per-entry values on top; a freeform entry as written, `_inline`
-included), and a `g-field` naming a per-entry field edits that entry's value.
+character's per-entry values on top, its id as `row._ref` and the list's
+`row_computed` values; a freeform entry as written, `_inline` included), and a
+`g-field` naming a per-entry field edits that entry's value, honouring the
+field's `visible_if` and `disabled_if`.
 `where` on a `g-repeat` is a condition on `row` choosing the rows drawn
 (`where="row.equipped && row.attack_bonus"`), and `formula` on a `g-value`
 shows an expression's value instead of a named one
@@ -3140,6 +3175,56 @@ ones, and a formula reads it through the row:
   every row shares is written once. A name may not be a per-entry field's. Only
   the screen works them out; formulas on the server (`computed`, `count_each`)
   do not see them.
+
+On a `content_list`, three formulas on a per-entry field read the row as `row`
+(the catalog entry with the per-entry values on top, its id as `row._ref`, and
+the list's `row_computed` values) beside the character's own fields and
+computed values:
+
+- `visible_if` draws the field only on the rows it holds for. A field hidden on
+  every row takes no column.
+- `disabled_if` shows the field read-only on the rows it holds for.
+- `default_from` is worked out once, when the entry is added - from the catalog
+  browser, as a freeform entry, by a prompt's `pick` or by a grant - with the
+  added entry as `row`. A value the addition already sets (a prompt's `values`)
+  wins; an empty result leaves the field's `default`. For a per-entry
+  `content_ref` a text result is the id of the entry to pick.
+
+```json
+"attuned": {
+  "type": "checkbox",
+  "visible_if": "row.attunement",
+  "disabled_if": "not row.attuned && count_refs(magic_items, 'attuned') >= 3"
+}
+```
+
+A broken `visible_if` shows the field and a broken `disabled_if` leaves it
+editable, as a field's own condition does. All three are checked at install
+like any formula, and refused on a `content_ref`, which draws no per-entry
+fields.
+
+`row_computed` on a `content_list` works values out for each row, so a value
+the rows share is written once: each key a name, each value a formula (or
+`{"formula": ...}`) reading the row as `row` beside the character's names. They
+are worked out in order, so a later one reads an earlier one - and only an
+earlier one: reading itself or a later value is refused at install. They are read as
+`row.<name>` by a `g-repeat` over the list, by the per-entry fields' formulas
+and by an action's `each` step over it.
+
+```json
+"magic_items": {
+  "type": "content_list", "content_type": "item",
+  "row_computed": { "to_hit": "proficiency + row.attack_bonus" }
+}
+```
+
+A name starts with a letter, holds only letters, digits and underscores, and is
+neither a per-entry field's nor one of the entry's own properties (its content
+type's fields, and `name`). A list holds at most 40. Only the screen works them
+out: the server's `computed`, validators and per-row forms never see them, and
+a per-row form or catalog function over the list that reads one is refused at
+install. A sheet installed before these keys meant anything is not checked for
+them again, so it still loads.
 
 `entry_note` is a formula shown beside each entry's name in the catalog
 browser, for the property a player picks by that the name doesn't show - a
@@ -3685,7 +3770,11 @@ export is enabled.
 
 The export response reports what the run did rather than failing on the first
 problem - `written`, `skipped_foreign` (files Grimoire did not write and so will
-not replace), `skipped_missing`, `failed`, `covers`, `read_only`, and a bounded
+not replace), `skipped_missing`, `skipped_linked` (books in a linked folder,
+and sidecars or covers that are themselves links, which Grimoire never writes
+through - see
+[Symbolic links](library-structure.md#symbolic-links---keeping-your-own-layout)),
+`failed`, `covers`, `read_only`, and a bounded
 `errors` list. A read-only library mount sets `read_only: true` with an
 actionable message instead of raising. See [`sidecars.md`](sidecars.md) for the
 per-format field mapping and how export interacts with sidecar import.
@@ -3815,6 +3904,25 @@ no actions on it.
 Nothing else is looked up for it: the scanner skips such names, so there is no
 record, system, or marker to report. See the
 [FAQ](faq.md#a-folder-is-skipped-by-the-scan-and-the-file-manager-shows--in-its-name).
+
+**Symbolic links.** A link in the library is followed wherever it points - only
+someone with access to the library's filesystem can make one - so a linked folder
+browses like any other, even when its target is outside the library root. What a
+link may not do is help a `..` climb out: a path whose spelling and resolved
+location disagree is refused with `403`. Each entry carries `linked: true` when
+it is a link or inside a linked folder, and an entry that is itself a link adds
+`link_target` (where it points, as the link spells it) and `broken_link` (nothing
+is there - typically a host folder not mounted into a Docker container; a broken
+link to a folder lists with `is_dir: false`). The top-level `linked` says the
+folder being browsed is linked, and `writable` is then `false`. **Grimoire never
+writes through a link**: move (as source or destination), rename, delete with
+`delete_files`, folder creation, markers, category scaffolding, uploads and
+upload replacements at or under a link are refused with `409`, before anything
+on disk changes - and so are moving, renaming and deleting a folder that *holds*
+a link anywhere inside it, since the link would go along. A broken link counts
+as taken when a move, rename or upload picks a name, so it is never replaced. Removing a linked entry from the index (`/api/files/delete`
+without `delete_files`) is allowed, since it touches nothing on disk. See
+[Symbolic links](library-structure.md#symbolic-links---keeping-your-own-layout).
 
 The listing is **one folder's immediate children only** - it does not recurse -
 and is bounded: `total` is the folder's true entry count and `truncated` says
@@ -4203,7 +4311,8 @@ manager browses the filesystem, and an archive of only the rows Grimoire happens
 to have would silently drop files the user can plainly see. Because nothing here
 resolves through a book row, no per-book access rule can be applied to it, so the
 scope is **admin-only** — the same audience as the file manager itself. Dotfiles
-are skipped, symlinks pointing outside the library are dropped, `folder` is
+are skipped, linked folders are followed (a link that loops back above itself is
+skipped), `folder` is
 validated against traversal (`403`), and the walk is capped at 5000 files /
 50 GB (`413` past that, asking for a subfolder instead).
 

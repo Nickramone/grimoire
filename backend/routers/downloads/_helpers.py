@@ -10,11 +10,14 @@ from typing import Callable, Iterator, Literal, Optional
 from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 
+from ... import library_links
 from ...http_headers import content_disposition
 from ...filenames import is_undecodable
 from ...models import Model3D, Audio, Book, GameSystem, GenericMap, Token, User
 from ...models.collections import COLLECTIONS
 from ...services import access_control, book_links, tag_service
+from ...services.browse.paths import gallery_folder
+from ...services.media import book_folders
 
 
 _FORMATS = {
@@ -38,16 +41,20 @@ def _safe_filepath(raw: str) -> Optional[str]:
     Resolve *raw* to an absolute path and verify it is inside the library root.
     Returns the resolved path string on success, None if the path escapes the
     library root (path-traversal guard) or does not point to a regular file.
+    A file reached through a link in the library is inside it wherever the link
+    points (issue #978), as it is to the scanner that indexed it.
 
-    Reads ``_LIBRARY_ROOT`` from the package each call so tests can patch it.
+    Reads ``_LIBRARY_DIR`` and ``_LIBRARY_ROOT`` from the package each call so
+    tests can patch them.
     """
-    from . import _LIBRARY_ROOT
+    from . import _LIBRARY_DIR, _LIBRARY_ROOT
 
     try:
         resolved = Path(raw).resolve()
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OSError):
         return None
-    if _LIBRARY_ROOT not in resolved.parents and resolved != _LIBRARY_ROOT:
+    inside = resolved == _LIBRARY_ROOT or _LIBRARY_ROOT in resolved.parents
+    if not inside and not library_links.contained(raw, _LIBRARY_DIR):
         return None
     if not resolved.is_file():
         return None
@@ -383,63 +390,45 @@ def _files_for_book_folder(
     return files, f"{_safe_name(system.name)}_{_safe_name(folder)}"
 
 
-def _files_for_map_folder(db, folder: str) -> tuple[list, str]:
-    prefix = folder.strip("/") + "/"
-    maps = db.query(GenericMap).all()
+def _files_for_gallery_folder(
+    db, model, label: str, folder: str, user, *, see_explicit: bool = True
+) -> tuple[list, str]:
+    """A gallery folder's files and everything beneath it, as the gallery groups them.
 
-    def _arcname(m: GenericMap) -> str:
-        rp = m.relative_path.replace("\\", "/")
-        rel = rp.split("/", 1)[1] if "/" in rp else rp
-        raw = rel[len(prefix):] if rel.startswith(prefix) else (rel or m.filename)
-        return _safe_arcname(raw)
-
-    files = [
-        (safe, _arcname(m))
-        for m in maps
-        if m.relative_path.replace("\\", "/").lstrip("/").lower().startswith("maps/" + prefix.lower())
-        and (safe := _safe_filepath(m.filepath))
-    ]
-    return files, f"maps_{_safe_name(folder)}"
-
-
-def _files_for_token_folder(db, folder: str, see_explicit: bool) -> tuple[list, str]:
-    prefix = folder.strip("/") + "/"
-    q = db.query(Token)
-    if not see_explicit:
-        q = q.filter(Token.is_explicit != True)
-
-    def _arcname(t: Token) -> str:
-        rp = t.relative_path.replace("\\", "/")
-        rel = rp.split("/", 1)[1] if "/" in rp else rp
-        raw = rel[len(prefix):] if rel.startswith(prefix) else (rel or t.filename)
-        return _safe_arcname(raw)
-
-    files = [
-        (safe, _arcname(t))
-        for t in q.all()
-        if t.relative_path.replace("\\", "/").lstrip("/").lower().startswith("tokens/" + prefix.lower())
-        and (safe := _safe_filepath(t.filepath))
-    ]
-    return files, f"tokens_{_safe_name(folder)}"
+    The folder is gallery-relative (``Swamps/Bog``), or a book shelf folder's
+    whole path for files the gallery reads from one (``books/D&D 5e/Maps``,
+    issue #1008) - those answer to the shelf's access restrictions, so the
+    rows are narrowed to what ``user`` may see.
+    """
+    sub = folder.strip("/")
+    q = book_folders.narrow(db, user, db.query(model), model)
+    if not see_explicit and hasattr(model, "is_explicit"):
+        q = q.filter(model.is_explicit != True)  # noqa: E712
+    wanted = sub.lower()
+    files = []
+    for row in q.all():
+        where = gallery_folder(row.relative_path)
+        if where.lower() != wanted and not where.lower().startswith(wanted + "/"):
+            continue
+        inside = (where + "/" if where else "") + row.filename
+        safe = _safe_filepath(row.filepath)
+        if safe:
+            files.append((safe, _safe_arcname(inside[len(sub) + 1 :] or row.filename)))
+    return files, f"{label}_{_safe_name(folder)}"
 
 
-def _files_for_audio_folder(db, folder: str) -> tuple[list, str]:
-    prefix = folder.strip("/") + "/"
-    tracks = db.query(Audio).all()
+def _files_for_map_folder(db, folder: str, user=None) -> tuple[list, str]:
+    return _files_for_gallery_folder(db, GenericMap, "maps", folder, user)
 
-    def _arcname(a: Audio) -> str:
-        rp = a.relative_path.replace("\\", "/")
-        rel = rp.split("/", 1)[1] if "/" in rp else rp
-        raw = rel[len(prefix):] if rel.startswith(prefix) else (rel or a.filename)
-        return _safe_arcname(raw)
 
-    files = [
-        (safe, _arcname(a))
-        for a in tracks
-        if a.relative_path.replace("\\", "/").lstrip("/").lower().startswith("audio/" + prefix.lower())
-        and (safe := _safe_filepath(a.filepath))
-    ]
-    return files, f"audio_{_safe_name(folder)}"
+def _files_for_token_folder(db, folder: str, see_explicit: bool, user=None) -> tuple[list, str]:
+    return _files_for_gallery_folder(
+        db, Token, "tokens", folder, user, see_explicit=see_explicit
+    )
+
+
+def _files_for_audio_folder(db, folder: str, user=None) -> tuple[list, str]:
+    return _files_for_gallery_folder(db, Audio, "audio", folder, user)
 
 
 # The file manager can point at any folder, including the library root, so its
@@ -493,8 +482,9 @@ def _files_for_library_folder(folder: str) -> tuple[list, str]:
     files: list[tuple[str, str]] = []
     total = 0
     # Sorted at each level so the archive's entry order is stable between runs;
-    # an unordered os.walk makes two archives of the same folder differ.
-    for dirpath, dirnames, filenames in os.walk(target):
+    # an unordered walk makes two archives of the same folder differ. Linked
+    # folders are followed, as the scanner follows them (issue #978).
+    for dirpath, dirnames, filenames in library_links.walk(target):
         # Names that are not UTF-8 (issue #547) are left out: a ZIP entry name
         # must be encodable, and one such file would otherwise fail the archive.
         dirnames[:] = sorted(
@@ -561,6 +551,10 @@ def _tag_items_by_type(
             q = q.filter(model.is_explicit != True)  # noqa: E712
         if model is Book:
             q = _visible(db, q, user)
+        elif user is not None:
+            # A map, token or track read from a book folder answers to that
+            # shelf (issue #1008), as the book beside it does.
+            q = book_folders.narrow(db, user, q, model)
         rows = q.all()
         if rows:
             by_type[rtype] = rows

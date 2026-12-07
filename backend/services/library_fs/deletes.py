@@ -19,7 +19,7 @@ from ...config import logger
 from ...indexer.constants import CONTAINER_MARKERS, NSFW_MARKER
 from ...models.campaigns import Campaign
 from ...models.library import Book, GameSystem
-from ...models.media import GenericMap
+from ...models.media import AudioFolder, GenericMap, MapFolder, TokenFolder
 from ..campaigns.map_copies import PlannedCopy, keep_campaign_copies, plan_map_copies
 from ...sql_paths import path_at_or_under
 from ..filename_rules.folders import purge_rules
@@ -28,8 +28,11 @@ from . import folders
 from .constants import FOLDER_MODELS, _THUMB_SECTIONS, LibraryFSError
 from .moves import _folder_rel, _records_under, _section_for_model, _thumb_files_for
 from .paths import (
+    assert_holds_no_link,
+    assert_not_linked,
     assert_writable,
     collection_of,
+    in_book_section,
     is_sidecar,
     library_root,
     safe_join,
@@ -126,6 +129,8 @@ def delete_record(db: Session, model: Any, record: Any, *, delete_file: bool = T
     """
     filepath = record.filepath
     target = Path(filepath)
+    if delete_file:
+        assert_not_linked(target)
     companions = sidecars_for(target) if delete_file else []
 
     purge_references(db, model, record.id)
@@ -170,6 +175,7 @@ def assert_records_deletable(records: list[Any]) -> None:
     """
     for record in records:
         target = Path(record.filepath)
+        assert_not_linked(target)
         if target.exists():
             assert_writable(target)
 
@@ -285,6 +291,8 @@ def delete_path(db: Session, path: str, *, confirm_name: Optional[str] = None) -
         raise LibraryFSError("The library root cannot be deleted", code="forbidden")
     if collection_of(target) is None:
         raise LibraryFSError("That path cannot be deleted", code="forbidden")
+    assert_not_linked(target)
+    assert_holds_no_link(target)
     assert_writable(target.parent)
 
     if not target.is_dir():
@@ -353,10 +361,20 @@ def _purge_folders(db: Session, target: Path) -> int:
     folder_access.purge_rules(db, to_relative(target))
 
     section, rel = _folder_rel(target)
+    purged = 0
+    if in_book_section(target):
+        # A shelf folder read into a gallery is tagged there under its whole
+        # path (issue #1008); those tag rows go with it.
+        for gallery_folder_model in (MapFolder, TokenFolder, AudioFolder):
+            purged += (
+                db.query(gallery_folder_model)
+                .filter(path_at_or_under(gallery_folder_model.path, to_relative(target)))
+                .delete(synchronize_session=False)
+            )
     folder_model = FOLDER_MODELS.get(section)
     if folder_model is None or not rel:
-        return 0
-    return (
+        return purged
+    return purged + (
         db.query(folder_model)
         .filter(path_at_or_under(folder_model.path, rel))
         .delete(synchronize_session=False)
@@ -435,7 +453,15 @@ def folder_has_content(target: Path) -> bool:
 
     names = {c.name for c in children}
     for child in children:
-        if child.is_dir():
+        # A link is content: it is the admin's, and following it could lead
+        # round a loop (issue #978).
+        if child.is_symlink():
+            return True
+        try:
+            is_dir = child.is_dir()
+        except OSError:
+            return True
+        if is_dir:
             if folder_has_content(Path(child.path)):
                 return True
             continue
@@ -461,6 +487,7 @@ def delete_empty_folder(path: str) -> dict:
         raise LibraryFSError("That folder cannot be deleted", code="forbidden")
     if to_relative(target).count("/") == 0:
         raise LibraryFSError("Collection folders cannot be deleted", code="forbidden")
+    assert_not_linked(target)
     assert_writable(target.parent)
 
     if folder_has_content(target):

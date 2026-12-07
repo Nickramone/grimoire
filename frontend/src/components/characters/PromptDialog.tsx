@@ -18,6 +18,7 @@ import {
 import type { Answers, EntryAnswer, PromptDocument, PromptStep, SheetPrompt } from './sheetPrompts'
 import PromptStepControl from './PromptStepControl'
 import type { BrowseEntries } from './promptStepShared'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 export type { BrowseEntries } from './promptStepShared'
 
@@ -142,13 +143,11 @@ export default function PromptDialog({
   const [pageIndex, setPageIndex] = useState(resume ? Number.MAX_SAFE_INTEGER : 0)
   const [skipped, setSkipped] = useState<string[]>(resume?.skipped || [])
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onSkip?.()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onSkip])
+  // Focus moves into the prompt when it opens, Tab stays inside it, and it
+  // goes back to whatever opened it afterwards. Escape puts the prompt off -
+  // only this one, should it be open over another dialog.
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef, { onClose: onSkip })
 
   const steps = visibleSteps(prompt, context, answers, row)
   const pages = shownPages(prompt, steps)
@@ -229,6 +228,9 @@ export default function PromptDialog({
 
   return (
     <div
+      ref={dialogRef}
+      // Focusable, so a click on its text keeps focus - and Escape - in it.
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={prompt.label}

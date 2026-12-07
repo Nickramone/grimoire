@@ -9,6 +9,7 @@ from .. import config
 from ..models import AppSetting
 from ..text import slugs
 from .constants import (
+    BOOK_FOLDER_MEDIA_WORDS,
     CATEGORY_EXACT_NAMES,
     CATEGORY_MAP,
     CONTAINER_MARKERS,
@@ -262,6 +263,39 @@ def folder_category_inference_disabled(session: Session) -> bool:
     return row is not None and row.value == "true"
 
 
+def book_folder_media_enabled(session: Session) -> bool:
+    """Whether folders under books/ and the armory also feed the galleries (issue #1008).
+
+    The BOOK_FOLDER_MEDIA_IN_GALLERIES env var, when set, pins the value over the
+    ``book_folder_media_in_galleries`` AppSetting. Off unless turned on: it adds
+    rows to three galleries, which a library that keeps its media apart does
+    not want.
+    """
+    if config.BOOK_FOLDER_MEDIA_IN_GALLERIES_ENV is not None:
+        return config.BOOK_FOLDER_MEDIA_IN_GALLERIES_ENV
+    row = session.query(AppSetting).filter_by(key="book_folder_media_in_galleries").first()
+    return row is not None and row.value == "true"
+
+
+def book_folder_media_kind(folder_name: str) -> str | None:
+    """The gallery a book folder's *name* feeds - ``maps``, ``tokens``, ``audio`` - or None.
+
+    Whole words, singular or plural, anywhere in the name: ``Battle Maps`` and
+    ``Adventure Maps`` are maps (the latter would be an adventure to
+    :func:`guess_category`, which tries the adventure words first), ``Monster
+    Tokens`` are tokens and ``Soundtrack`` is audio. Maps come first, so
+    ``Map Tokens`` reads as maps. Marker files (``.maps-container`` ...) say
+    the same of a folder whose name does not.
+    """
+    tokens = _normalize_folder(folder_name).split()
+    if any(_keyword_matches(kw, tokens) for kw in CATEGORY_MAP["map"]):
+        return "maps"
+    for kind, words in BOOK_FOLDER_MEDIA_WORDS.items():
+        if any(_keyword_matches(kw, tokens) for kw in words):
+            return kind
+    return None
+
+
 def guess_category(filepath: str, system_depth: int = 2) -> str:
     """Infer book category from path segments.
 
@@ -299,12 +333,33 @@ def guess_category(filepath: str, system_depth: int = 2) -> str:
     return "core"
 
 
+def standard_category_named(folder_name: str) -> str | None:
+    """The standard category a folder's *whole* name spells, singular or plural.
+
+    ``Maps`` is ``map`` and ``Character Sheets`` is ``character-sheet``, but
+    ``Dungeon Maps`` and ``OSR Zines`` name no standard category: unlike
+    :func:`guess_category` this does no keyword matching inside a longer name.
+    """
+    tokens = _normalize_folder(folder_name).split()
+    for category in CATEGORY_MAP:
+        words = category.replace("-", " ")
+        if len(words.split()) == len(tokens) and _keyword_matches(words, tokens):
+            return category
+    return None
+
+
 def agnostic_category(relative_path: str, system_depth: int = 2) -> str:
     """Return the category for a book inside the system-agnostic folder.
 
     Path structure: books/{SystemName}/{CategoryFolder}/.../{file}
     The immediate subfolder under the system dir becomes the category slug.
     Books sitting directly in the system dir fall back to 'uncategorized'.
+
+    A subfolder named after a standard category (``Maps``, ``Supplements``)
+    files its books under that category, the one the same folder gives in any
+    other system; any other name is a heading of its own (issue #1013). Without
+    that, moving a book into ``Maps/`` read as ``maps`` while setting its
+    category to ``map`` moved it into the same folder, and neither stuck.
 
     ``system_depth`` is the index of that subfolder: 2 for a top-level system,
     one more for each container around it.
@@ -313,5 +368,6 @@ def agnostic_category(relative_path: str, system_depth: int = 2) -> str:
     parts = relative_path.replace("\\", "/").split("/")
     # parts[0]=books, parts[1]=system dir, parts[2]=category dir or filename
     if len(parts) > system_depth + 1:
-        return slugify(parts[system_depth])
+        folder = parts[system_depth]
+        return standard_category_named(folder) or slugify(folder)
     return UNCATEGORIZED

@@ -39,10 +39,12 @@ from .constants import (  # noqa: E402,F401
     MAP_IMAGE_EXTS,
     MAP_OPAQUE_EXTS,
     MAP_VIDEO_EXTS,
+    MAX_UNREADABLE_RUNS,
     MEDIA_ARCHIVE_EXTS,
     METADATA_MODES,
     NO_AUTO_CATEGORY_MARKER,
     NSFW_MARKER,
+    OCR_FAILED,
     ONE_PAGE_MARKER,
     PARENT_SYSTEM_MARKER,
     PDF_EXTS,
@@ -126,15 +128,18 @@ from ._db import DatabaseBusyError, _db_call  # noqa: E402,F401
 # --- Isolated extraction / OCR -------------------------------------------------
 from ._subprocess import (  # noqa: E402,F401
     OCR_PAGE_ABANDONED,
+    FailedPage,
     PdfExtractionCrashError,
     _book_page_count,
     _commit,
+    clear_ocr_failures,
     _fitz_open_with_timeout,
     extract_text_from_pdf,
     extract_text_isolated,
     ocr_book,
     ocr_book_page_isolated_wrapper,
     ocr_page_isolated,
+    is_abandoned,
 )
 
 # --- PyMuPDF work in the scan's helper process ----------------------------------

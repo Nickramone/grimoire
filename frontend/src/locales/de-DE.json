@@ -577,6 +577,12 @@
     "nsfw": "NSFW",
     "indexed": "Indiziert",
     "missing": "Fehlt",
+    "link": "Verknüpfung",
+    "brokenLink": "Defekte Verknüpfung",
+    "linkTarget": "Verweist auf {{target}}",
+    "linkReadOnly": "Eine Verknüpfung zu einem Ordner, der anderswo liegt. Grimoire zeigt seinen Inhalt, verschiebt, benennt oder löscht ihn aber nie - ändere ihn stattdessen auf dem Host.",
+    "linkedReadOnly": "Dies liegt in einem verknüpften Ordner, den Grimoire nur liest. Verschieben, Umbenennen, Löschen und Hochladen sind hier nicht möglich.",
+    "brokenLinkHint": "Dort ist nichts. Läuft Grimoire in Docker, muss der Ordner, auf den dies verweist, ebenfalls in den Container eingebunden sein - unter dem Pfad, den die Verknüpfung nennt.",
     "unreadableName": "Dieser Name ist kein gültiges UTF-8, meist weil er unter Windows erstellt und auf eine Linux-Freigabe kopiert wurde. Grimoire kann ihn weder öffnen noch ändern, und Bibliotheks-Scans überspringen ihn. Benenne ihn direkt auf der Freigabe um und starte dann einen neuen Scan.",
     "itemCount": "{{count}} Eintrag",
     "itemCount_other": "{{count}} Einträge",
@@ -1793,6 +1799,13 @@
       "perSystemHint": "Um die Erkennung nur für ein einzelnes System zu deaktivieren, legen Sie eine leere Datei namens .no-auto-category im Stammordner dieses Systems ab.",
       "envLocked": "Diese Einstellung ist durch die Umgebungsvariable DISABLE_FOLDER_CATEGORY_INFERENCE festgelegt (derzeit {{value}}) und kann hier nicht geändert werden."
     },
+    "bookFolderMedia": {
+      "title": "Medien aus Buchordnern in den Galerien",
+      "description": "Abenteuer und Ergänzungen bringen ihre Karten, Spielmarken und Musik oft neben dem Buch mit. Schalte dies ein, um diese Dateien auch in den Galerien für Karten, Spielmarken und Audio zu zeigen, ohne sie aus books/ oder armory/ zu verschieben. Sie bleiben in ihrem Regal und behalten dessen Zugriffsbeschränkungen.",
+      "enable": "Karten, Spielmarken und Audio aus Buchordnern in den Galerien zeigen",
+      "hint": "Ein Ordner zählt, wenn sein Name es sagt (Maps, Battlemaps, Tokens, Soundtrack, Music, Ambience ...) oder wenn er eine leere Datei .maps-container, .tokens-container oder .audio-container enthält; seine Unterordner zählen mit. Wirkt beim nächsten Bibliotheksscan.",
+      "envLocked": "Diese Einstellung ist durch die Umgebungsvariable BOOK_FOLDER_MEDIA_IN_GALLERIES festgelegt (derzeit {{value}}) und kann hier nicht geändert werden."
+    },
     "categoryAccess": {
       "title": "Kategorie-Einschränkungen",
       "description": "Schränke ganze Kategorien in der gesamten Bibliothek ein. Dies legt die Voreinstellung für jedes Buch der Kategorie fest — einzelne Bücher oder Systeme können sie in beide Richtungen überschreiben.",
@@ -2084,6 +2097,8 @@
       "coversWritten_other": "{{count}} Titelbilder",
       "skippedForeign_one": "{{count}} übersprungen (nicht von Grimoire geschrieben)",
       "skippedForeign_other": "{{count}} übersprungen (nicht von Grimoire geschrieben)",
+      "skippedLinked_one": "{{count}} übersprungen (in einem verknüpften Ordner)",
+      "skippedLinked_other": "{{count}} übersprungen (in einem verknüpften Ordner)",
       "failed_one": "{{count}} fehlgeschlagen",
       "failed_other": "{{count}} fehlgeschlagen",
       "loadFailed": "Einstellungen für Begleitdateien konnten nicht geladen werden.",
@@ -2756,6 +2771,9 @@
     "licensePlaceholder": "e.g. OGL 1.0a",
     "createParentSystem": "Übergeordnetes System „{{name}}\" erstellen",
     "fetchMetadata": "Metadaten abrufen",
+    "deleteSystem": "System löschen",
+    "deleteTitle": "{{name}} löschen?",
+    "deleteMessage": "Damit wird das System mit Beschreibung, Cover, Tags und Links entfernt. Es enthält keine Bücher. Liegt sein Ordner noch in der Bibliothek, legt der nächste Scan es als neues System wieder an.",
     "loadMoreCovers_one": "1 weiteres anzeigen",
     "loadMoreCovers_other": "{{count}} weitere anzeigen",
     "uploadCover": "Titelbild",
@@ -2845,6 +2863,8 @@
     "indexedTitle": "Volltext indiziert",
     "imageOnly": "Nur Bild",
     "imageOnlyTitle": "Dieses PDF enthält nur gescannte Bilder - keine Textebene zum Durchsuchen",
+    "ocrFailed": "OCR fehlgeschlagen",
+    "ocrFailedTitle": "Die Texterkennung ist dreimal in Folge auf jeder geprüften Seite dieses Buchs gescheitert und wird nicht mehr wiederholt. Mit „Re-OCR…“ erneut versuchen.",
     "ocrIndexed": "OCR",
     "ocrIndexedTitle": "Volltext per OCR indexiert (gescannte Seiten)",
     "ocrPartial": "OCR {{read}}/{{total}}",
@@ -5220,5 +5240,15 @@
     "title": "Bestiarium",
     "searchPlaceholder": "Monster suchen…",
     "empty": "Das Bestiarium ist leer: Importiere deine Monster als persönliches Regelwerk eines Schemas, das nur Monster enthält."
+  },
+  "media": {
+    "shelf": {
+      "books": "In Bücher",
+      "armory": "In Waffenkammer",
+      "booksHint": "Liegt in einem Buchordner unter books/, nicht im eigenen Ordner dieser Galerie. Umbenennen, Verschieben oder Löschen geht über sein Regal.",
+      "armoryHint": "Liegt in einem Buchordner unter armory/, nicht im eigenen Ordner dieser Galerie. Umbenennen, Verschieben oder Löschen geht über sein Regal.",
+      "label": "Bücherregal",
+      "open": "Regal öffnen"
+    }
   }
 }

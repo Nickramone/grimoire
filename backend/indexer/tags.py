@@ -12,6 +12,7 @@ from typing import Any, Iterator, Optional
 
 from sqlalchemy.orm import Session
 
+from .. import library_links
 from ..filenames import is_undecodable
 from ..models import (
     Model3D,
@@ -26,6 +27,7 @@ from ..models import (
 )
 from ..models.game_types import GAME_TYPE_TTRPG, GAME_TYPE_WARGAME
 from ..services import tag_service
+from ..services.browse.paths import own_gallery_key
 from .categories import slugify
 from .metadata import resolve_armory_dir, resolve_collection_dir
 
@@ -106,7 +108,7 @@ def _within_scope(path: Path, scope_dir: Path | None) -> bool:
 
 def _folders_with_tags_json(section_dir: Path) -> Iterator[str]:
     """Every folder under ``section_dir`` holding a ``tags.json``, in walk order."""
-    for root, dirs, files in os.walk(section_dir):
+    for root, dirs, files in library_links.walk(section_dir):
         # Names that are not UTF-8 were already reported by the walk that
         # skipped them, and a folder path holding one cannot be queried.
         dirs[:] = [d for d in dirs if not d.startswith(".") and not is_undecodable(d)]
@@ -174,13 +176,15 @@ def _apply_tags_from_library(
 
                 rtype = _section_resource[section]
                 if key == ".":
-                    folder_rel = str(os.path.relpath(root, section_dir))
+                    folder_rel = own_gallery_key(section, os.path.relpath(root, section_dir))
                     _apply_folder_tags(session, folder_model, folder_rel, tags, rtype)
                     logger.debug(f"tags.json: folder {folder_rel} += {tags}")
                 else:
                     target = root_path / key
                     if target.is_dir():
-                        folder_rel = str(os.path.relpath(target, section_dir))
+                        folder_rel = own_gallery_key(
+                            section, os.path.relpath(target, section_dir)
+                        )
                         _apply_folder_tags(session, folder_model, folder_rel, tags, rtype)
                         logger.debug(f"tags.json: folder {folder_rel} += {tags}")
                     else:

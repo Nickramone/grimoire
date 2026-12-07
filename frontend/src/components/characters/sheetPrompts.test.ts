@@ -259,21 +259,14 @@ describe('entries', () => {
       answers: { spells: [ALERT, TOUGH] },
       source: 'klass',
     })
+    // Each is added when its turn comes (`listPick`), to the list as it is then.
     expect(plan.picks).toEqual([
       {
         field: 'feats',
-        value: [{ _ref: 'lucky' }, { _ref: 'alert', _source: 'xphb', _per: { from_level: 4 } }],
+        add: { _ref: 'alert', _source: 'xphb', _per: { from_level: 4 } },
         entry: ALERT,
       },
-      {
-        field: 'feats',
-        value: [
-          { _ref: 'lucky' },
-          { _ref: 'alert', _source: 'xphb', _per: { from_level: 4 } },
-          { _ref: 'tough', _per: { from_level: 7 } },
-        ],
-        entry: TOUGH,
-      },
+      { field: 'feats', add: { _ref: 'tough', _per: { from_level: 7 } }, entry: TOUGH },
     ])
     expect(plan.patch._granted).toEqual({ klass: { feats: ['alert', 'tough'] } })
   })
@@ -294,8 +287,8 @@ describe('entries', () => {
     })
     expect(plan.picks).toEqual([
       { field: 'origin', value: { _ref: 'alert', _source: 'xphb' }, entry: ALERT },
-      { field: 'feats', value: [{ _ref: 'lucky' }, { _ref: 'tough' }] },
-      { field: 'feats', value: [{ _ref: 'lucky' }] },
+      { field: 'feats', remove: ALERT },
+      { field: 'feats', remove: TOUGH },
     ])
   })
 })
@@ -935,6 +928,10 @@ describe('a prompt keeping a record', () => {
     expect(patch).toEqual({
       skills: ['Arcana', 'insight'],
       _records: { 'level:4': { granted: { feats: ['alert'], skills: ['insight'] } } },
+    })
+  })
+})
+
 describe('listPick', () => {
   it('keeps a row it takes out in the record, and forgets one the same record added', () => {
     const data = {
@@ -1009,5 +1006,62 @@ describe('listPick', () => {
       feats: [],
       _granted: { origin_feat: { feats: [] }, klass: { skills: ['x'] } },
     })
+  })
+})
+
+describe('a prompt pick into a content_list', () => {
+  const document = {
+    fields: {
+      level: { type: 'number' },
+      feats: {
+        type: 'content_list',
+        content_type: 'feat',
+        per_entry_fields: {
+          from_level: { type: 'number' },
+          uses: { type: 'number', default_from: 'row.uses_per_level * level' },
+          ready: { type: 'checkbox', default: true },
+        },
+      },
+    },
+  }
+
+  it('starts the per-entry fields it does not set, as an entry added by hand', () => {
+    const entry = { _ref: 'lucky', name: 'Lucky', uses_per_level: 2 }
+    const plan = planPrompt(
+      {
+        label: 'Feat',
+        steps: [{ key: 'feat', type: 'entry', content_type: 'feat' }],
+        apply: [{ pick: 'feats', entry: 'answer.feat', values: { from_level: 'level' } }],
+      },
+      { document, data: {}, context: { level: 3 }, answers: { feat: entry } }
+    )
+    expect(plan.picks).toEqual([
+      {
+        field: 'feats',
+        add: { _ref: 'lucky', _per: { from_level: 3, uses: 6, ready: true } },
+        entry,
+      },
+    ])
+  })
+
+  it('starts a granted entry too, from the entry the catalog sends', async () => {
+    const patch = await planGrants(
+      [{ target: 'feats', pairs: [['lucky', 'Lucky']], carried: {} }],
+      {
+        document,
+        data: {},
+        lookup: async () => ({
+          lucky: {
+            content_type: 'feat',
+            source: 'srd',
+            missing: false,
+            name: 'Lucky',
+            data: { uses_per_level: 1 },
+          },
+        }),
+        sheet: () => ({ level: 4 }),
+      }
+    )
+    expect(patch.feats).toEqual([{ _ref: 'lucky', _source: 'srd', _per: { uses: 4, ready: true } }])
   })
 })

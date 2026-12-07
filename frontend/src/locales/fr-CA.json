@@ -577,6 +577,12 @@
     "nsfw": "NSFW",
     "indexed": "Indexé",
     "missing": "Manquant",
+    "link": "Lien",
+    "brokenLink": "Lien brisé",
+    "linkTarget": "Pointe vers {{target}}",
+    "linkReadOnly": "Un lien vers un dossier rangé ailleurs. Grimoire affiche son contenu, mais ne le déplace, ne le renomme ni ne le supprime jamais - modifiez-le plutôt sur l'hôte.",
+    "linkedReadOnly": "Ceci se trouve dans un dossier lié, que Grimoire lit seulement. Déplacer, renommer, supprimer et téléverser ne sont pas possibles ici.",
+    "brokenLinkHint": "Il n'y a rien à cet endroit. Si Grimoire tourne dans Docker, le dossier visé doit aussi être monté dans le conteneur, au chemin que nomme le lien.",
     "unreadableName": "Ce nom n'est pas en UTF-8 valide, généralement parce qu'il a été créé sous Windows puis copié sur un partage Linux. Grimoire ne peut ni l'ouvrir ni le modifier, et les analyses de la bibliothèque l'ignorent. Renommez-le directement sur le partage, puis relancez l'analyse.",
     "itemCount": "{{count}} élément",
     "itemCount_other": "{{count}} éléments",
@@ -1793,6 +1799,13 @@
       "perSystemHint": "Pour désactiver la déduction pour un seul système, placez un fichier vide nommé .no-auto-category à la racine du dossier de ce système.",
       "envLocked": "Ce paramètre est verrouillé par la variable d'environnement DISABLE_FOLDER_CATEGORY_INFERENCE (actuellement {{value}}) et ne peut pas être modifié ici."
     },
+    "bookFolderMedia": {
+      "title": "Médias des dossiers de livres dans les galeries",
+      "description": "Les aventures et suppléments fournissent souvent leurs cartes, jetons et musiques à côté du livre. Activez ceci pour afficher aussi ces fichiers dans les galeries Cartes, Jetons et Audio, sans les sortir de books/ ou armory/. Ils restent sur leur étagère et en gardent les restrictions d'accès.",
+      "enable": "Afficher dans les galeries les cartes, jetons et fichiers audio des dossiers de livres",
+      "hint": "Un dossier compte quand son nom l'indique (Maps, Battlemaps, Tokens, Soundtrack, Music, Ambience...) ou qu'il contient un fichier vide .maps-container, .tokens-container ou .audio-container, et ses sous-dossiers comptent aussi. Prend effet à la prochaine analyse de la bibliothèque.",
+      "envLocked": "Ce paramètre est verrouillé par la variable d'environnement BOOK_FOLDER_MEDIA_IN_GALLERIES (actuellement {{value}}) et ne peut pas être modifié ici."
+    },
     "categoryAccess": {
       "title": "Restrictions par catégorie",
       "description": "Restreignez des catégories entières dans toute la bibliothèque. Ceci définit la valeur par défaut de chaque livre de la catégorie — un livre ou un système peut toujours la remplacer dans un sens ou dans l'autre.",
@@ -2084,6 +2097,8 @@
       "coversWritten_other": "{{count}} couvertures",
       "skippedForeign_one": "{{count}} ignoré (non écrit par Grimoire)",
       "skippedForeign_other": "{{count}} ignorés (non écrits par Grimoire)",
+      "skippedLinked_one": "{{count}} ignoré (dans un dossier lié)",
+      "skippedLinked_other": "{{count}} ignorés (dans un dossier lié)",
       "failed_one": "{{count}} échec",
       "failed_other": "{{count}} échecs",
       "loadFailed": "Impossible de charger les paramètres.",
@@ -2756,6 +2771,9 @@
     "licensePlaceholder": "e.g. OGL 1.0a",
     "createParentSystem": "Créer le système parent « {{name}} »",
     "fetchMetadata": "Récupérer les métadonnées",
+    "deleteSystem": "Supprimer le système",
+    "deleteTitle": "Supprimer {{name}} ?",
+    "deleteMessage": "Le système est supprimé avec sa description, sa couverture, ses tags et ses liens. Il ne contient aucun livre. Si son dossier est encore dans la bibliothèque, la prochaine analyse le rajoute comme nouveau système.",
     "loadMoreCovers_one": "Afficher 1 de plus",
     "loadMoreCovers_other": "Afficher {{count}} de plus",
     "uploadCover": "Image de couverture",
@@ -2845,6 +2863,8 @@
     "indexedTitle": "Indexé en texte intégral",
     "imageOnly": "Images uniquement",
     "imageOnlyTitle": "Ce PDF ne contient que des images numérisées - aucune couche de texte consultable",
+    "ocrFailed": "Échec de l’OCR",
+    "ocrFailedTitle": "La reconnaissance de texte a échoué sur chaque page échantillonnée de ce livre, trois fois de suite ; elle n’est plus relancée. Relancez l’OCR pour réessayer.",
     "ocrIndexed": "OCR",
     "ocrIndexedTitle": "Indexé en texte intégral via OCR (pages numérisées)",
     "ocrPartial": "OCR {{read}}/{{total}}",
@@ -5220,5 +5240,15 @@
     "title": "Bestiaire",
     "searchPlaceholder": "Rechercher des monstres…",
     "empty": "Le bestiaire est vide : importez vos monstres comme jeu de règles personnel d'un schéma ne déclarant que des monstres."
+  },
+  "media": {
+    "shelf": {
+      "books": "Dans les livres",
+      "armory": "Dans l'armurerie",
+      "booksHint": "Se trouve dans un dossier de livre sous books/, pas dans le dossier propre à cette galerie. Renommez-le, déplacez-le ou supprimez-le depuis son étagère.",
+      "armoryHint": "Se trouve dans un dossier de livre sous armory/, pas dans le dossier propre à cette galerie. Renommez-le, déplacez-le ou supprimez-le depuis son étagère.",
+      "label": "Étagère",
+      "open": "Ouvrir l'étagère"
+    }
   }
 }

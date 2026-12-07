@@ -1,5 +1,7 @@
 import { evaluate } from './expressions'
 import type { ExprContext } from './expressions'
+import { entryRow } from './entryRows'
+import type { EntryListDefinition } from './entryRows'
 import type { FieldDefinition } from './FieldRenderer'
 import { planPop, planRevert } from './sheetRecords'
 
@@ -135,7 +137,8 @@ export function planAction(
       const isEntries = definition.type === 'content_list'
       const cells = isRow(step.set) ? (step.set as Record<string, string>) : {}
       // The rows as the sheet reads them: a list's `default_from` cells worked
-      // out, a picked entry with the character's per-entry values on top.
+      // out, a picked entry with the character's per-entry values on top - its
+      // id and the list's `row_computed` values too, as the layout reads it.
       // A row this press appended has no worked-out copy yet: it is read as
       // written.
       const derived = name in patch ? undefined : context?.[name]
@@ -144,11 +147,7 @@ export function planAction(
         if (!isRow(raw)) return raw
         let row: Values
         if (isEntries) {
-          // A catalog row carries its id as `_ref`, so a step can write to one
-          // entry - a feature granted a moment ago, before the save resolves it.
-          const entry = raw._inline ? raw : table[String(raw._ref)]
-          row = { ...(isRow(entry) ? entry : {}), ...((raw._per as Values | undefined) || {}) }
-          if (!raw._inline && typeof raw._ref === 'string') row._ref = raw._ref
+          row = entryRow(definition as EntryListDefinition, raw, context, table) || {}
         } else {
           const worked = Array.isArray(derived) ? derived[index] : undefined
           row = isRow(worked) ? worked : raw
