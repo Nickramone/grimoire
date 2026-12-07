@@ -2802,6 +2802,13 @@ Every row is rebuilt from the declared columns on save, so a key the schema does
 not define is dropped - the same rule top-level fields follow. A missing cell
 falls back to its column's `default`. A list is capped at 500 rows.
 
+A column marked `"readonly": true` is shown but not typed into, in the list and
+in a `<g-repeat>` - a record the sheet writes itself through an action's
+`append`, such as what a level gained gave. The rest of the row, and adding,
+moving and removing rows, stay the player's. It is a view setting, not a lock:
+the server still accepts what is written there. Anything but `true` or `false`
+is refused at install.
+
 These functions read across rows, taking the **column name as a string** (a bare
 name would resolve against the character before the function saw it):
 
@@ -2905,8 +2912,8 @@ and returned as derived `layout_ast` / `styles_css`:
 </div>
 ```
 
-Directives are `g-field`, `g-computed`, `g-label`, `g-value`, `g-section`,
-`g-if`, and `g-repeat`. Inside a `g-repeat` over a list field, a `g-field`
+Directives include `g-field`, `g-computed`, `g-label`, `g-value`, `g-section`,
+`g-if`, `g-repeat`, `g-order` and `g-order-item`. Inside a `g-repeat` over a list field, a `g-field`
 naming one of that list's columns addresses **that row's** cell, so a custom
 layout can draw an editable table of its own. A `g-repeat` may also go over a
 `content_list`: each pass reads the entry as `row` (the catalog entry with the
@@ -3133,6 +3140,16 @@ ones, and a formula reads it through the row:
   every row shares is written once. A name may not be a per-entry field's. Only
   the screen works them out; formulas on the server (`computed`, `count_each`)
   do not see them.
+
+`entry_note` is a formula shown beside each entry's name in the catalog
+browser, for the property a player picks by that the name doesn't show - a
+weapon's mastery, a spell's school. It reads the candidate as `entry` (its
+properties, `name` and `_ref`) beside the character's own fields and computed
+values, the names a prompt's `entry` step `filter` sees:
+`"entry_note": "entry.mastery"`. Text or a number is shown; an empty or failed
+result shows nothing. A per-entry field that picks from the catalog may carry
+one too. It is checked at install like any formula, and refused on a field that
+does not pick from the catalog.
 
 **Stored shape.** A reference, never a copy:
 
