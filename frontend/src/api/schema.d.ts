@@ -20703,6 +20703,11 @@ export interface components {
         /** WikiPageCreate */
         WikiPageCreate: {
             /**
+             * Autosave
+             * @default false
+             */
+            autosave?: boolean;
+            /**
              * Body
              * @default
              */
@@ -20920,6 +20925,13 @@ export interface components {
         };
         /** WikiPageUpdate */
         WikiPageUpdate: {
+            /**
+             * Autosave
+             * @default false
+             */
+            autosave?: boolean;
+            /** Base Body */
+            base_body?: string | null;
             /** Body */
             body?: string | null;
             /** Icon */
