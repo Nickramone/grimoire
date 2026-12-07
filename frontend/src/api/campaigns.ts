@@ -89,6 +89,12 @@ export const campaigns = {
     client.get('/campaigns/{campaign_id}/house-rules', { path: campaign(id) }),
   setHouseRules: (id: Id, on: boolean) =>
     client.put('/campaigns/{campaign_id}/house-rules', { path: campaign(id), body: { on } }),
+  // Whether the campaign's GM edits every sheet at the table, whatever each
+  // player chose (Nickramone fork): read by anyone at it, switched by the GM.
+  gmEditsAll: (id: Id) =>
+    client.get('/campaigns/{campaign_id}/gm-edits-all', { path: campaign(id) }),
+  setGmEditsAll: (id: Id, on: boolean) =>
+    client.put('/campaigns/{campaign_id}/gm-edits-all', { path: campaign(id), body: { on } }),
   // The books the campaign's characters build from (Nickramone fork): the GM's
   // lists among the catalog's books, or null lists to admit every book.
   sources: (id: Id) => client.get('/campaigns/{campaign_id}/sources', { path: campaign(id) }),

@@ -2344,6 +2344,8 @@
       "houseRules": "Règles maison",
       "houseRulesOn": "activées",
       "houseRulesOff": "désactivées",
+      "gmEditsAll": "Le MJ modifie toutes les fiches",
+      "gmEditsAllHelp": "Le MJ de la campagne peut modifier toutes les fiches de personnage de cette table, quel que soit le choix de chaque joueur.",
       "members": "Membres",
       "invite": "Inviter",
       "noMembers": "Aucun membre pour l'instant. Invitez des joueurs ci-dessus.",
@@ -4235,6 +4237,8 @@
     "gmEditing": "Personnage d'un joueur - modifiable en tant que MJ",
     "gmCanEdit": "Autoriser le MJ à modifier",
     "gmCanEditHelp": "Permet au MJ de cette campagne de modifier aussi la fiche. Les autres joueurs peuvent toujours seulement la lire. Se désactive si le personnage change de campagne.",
+    "gmEditsAllHelp": "Le MJ de cette campagne modifie toutes les fiches de la table : il l'a activé dans la campagne.",
+    "partyConflict": "Quelqu'un à la table a modifié entre-temps les valeurs du groupe : la fiche affiche maintenant les siennes. Refais ta modification si elle est encore utile.",
     "sortCampaign": "Campagne",
     "yourCharacters": "Vos personnages",
     "partyMembers": "Membres du groupe",
@@ -5104,7 +5108,14 @@
       "pickField": "Choisissez une valeur...",
       "computed": "calculée",
       "add": "Ajouter",
-      "includeInactive": "Afficher aussi les personnages retraités et morts"
+      "includeInactive": "Afficher aussi les personnages retraités et morts",
+      "shared": "Pièces du groupe",
+      "sharedEdited": "Dernière modification : {{who}}",
+      "sharedHistory": "Historique",
+      "sharedMagicItems": "Objets magiques du groupe",
+      "sharedList": "Groupe : {{name}}",
+      "sharedListEmpty": "Rien pour le moment.",
+      "attuned": "harmonisé"
     },
     "resets": {
       "label": "Se vide",

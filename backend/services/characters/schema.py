@@ -270,17 +270,49 @@ def _validate_field(name: str, definition: Any) -> None:
         )
     _validate_definition(f"Field {name!r}", name, definition, allow_image=True)
     if "from_campaign" in definition:
-        # Only a character's own switch: the campaign's answer is a yes or no.
-        source = definition["from_campaign"]
-        if source != "house_rules":
-            raise SchemaError(
-                f"Field {name!r} from_campaign must be 'house_rules', not {source!r}"
-            )
-        if definition.get("type", "text") != "checkbox":
-            raise SchemaError(
-                f"Field {name!r} takes its value from the campaign's house rules, "
-                "so it must be a checkbox"
-            )
+        _validate_from_campaign(name, definition)
+
+
+#: What each ``from_campaign`` source is, and the field types it fits.
+_FROM_CAMPAIGN_TYPES: dict[str, tuple[str, frozenset]] = {
+    "house_rules": ("the campaign's house rules", frozenset({"checkbox"})),
+    "in_party": ("whether the character has a party", frozenset({"checkbox"})),
+    "party_edited": ("who changed the party's values last", frozenset({"text", "textarea"})),
+    "party_log": ("the party's history", frozenset({"text", "textarea"})),
+    "party:": ("a value the party shares", frozenset({"number"})),
+    "party_list:": ("a list of the whole party", frozenset({"list"})),
+}
+
+
+def _validate_from_campaign(name: str, definition: dict) -> None:
+    """A ``from_campaign`` source this fork knows, on a field of a fitting type.
+
+    ``party:<key>`` takes a lowercase key; ``party_list:<field>`` names the field
+    read on each character of the party, which is that character's own sheet's
+    business, so it is not looked up here.
+    """
+    from . import party  # noqa: PLC0415
+
+    source = definition["from_campaign"]
+    if isinstance(source, str) and source.startswith("party:"):
+        kind = "party:" if party.party_key(source) else None
+    elif isinstance(source, str) and source.startswith("party_list:"):
+        kind = "party_list:" if party.list_field(source) else None
+    else:
+        kind = source if isinstance(source, str) and source in _FROM_CAMPAIGN_TYPES else None
+    if kind is None:
+        raise SchemaError(
+            f"Field {name!r} from_campaign must be one of 'house_rules', 'in_party', "
+            "'party_edited', 'party_log', 'party:<key>' (lowercase key) or "
+            f"'party_list:<field>', not {source!r}"
+        )
+    what, types = _FROM_CAMPAIGN_TYPES[kind]
+    field_type = definition.get("type", "text")
+    if field_type not in types:
+        raise SchemaError(
+            f"Field {name!r} takes its value from {what}, so it must be "
+            + " or ".join(f"a {t}" for t in sorted(types))
+        )
 
 
 def _validate_definition(

@@ -20,6 +20,7 @@ import type { PromptRequest } from './sheetPrompts'
 import { disabledBtn, ghostBtn } from './characterStyles'
 import SheetOrder from './SheetOrder'
 import type { OrderItem } from './SheetOrder'
+import { isPartyValue } from './party'
 
 /**
  * Renders a schema's `layout_ast` — the parsed, allowlisted form of its
@@ -402,8 +403,12 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
       if (!isVisible(definition.visible_if, context)) return null
       const state = fieldState(name, definition, data, context)
       // The campaign sets a `from_campaign` field (its house rules): shown,
-      // never edited, with the campaign that decides it.
-      const fromCampaign = Boolean((definition as { from_campaign?: string }).from_campaign)
+      // never edited, with the campaign that decides it. A value the party
+      // shares (`party:<key>`) is the exception: anyone at the table edits it,
+      // and the edit is written to the campaign (Nickramone fork).
+      const source = (definition as { from_campaign?: string }).from_campaign
+      const shared = isPartyValue(source)
+      const fromCampaign = Boolean(source) && !shared
       const editable = !readOnly && !fromCampaign && attrs.readonly === undefined
       const label = attrs.label ?? definition.label
       return (
@@ -413,7 +418,7 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
           definition={{
             ...definition,
             ...(attrs.label ? { label: attrs.label } : {}),
-            ...(fromCampaign && label
+            ...(source === 'house_rules' && label
               ? { label: `${label} (${ctx.campaignName || 'no campaign'})` }
               : {}),
           }}

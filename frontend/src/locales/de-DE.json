@@ -2344,6 +2344,8 @@
       "houseRules": "Hausregeln",
       "houseRulesOn": "an",
       "houseRulesOff": "aus",
+      "gmEditsAll": "SL bearbeitet alle Bögen",
+      "gmEditsAllHelp": "Die Spielleitung der Kampagne kann jeden Charakterbogen an diesem Tisch bearbeiten, egal was die Spieler gewählt haben.",
       "members": "Mitglieder",
       "invite": "Einladen",
       "noMembers": "Noch keine Mitglieder. Spieler oben einladen.",
@@ -4235,6 +4237,8 @@
     "gmEditing": "Charakter eines Spielers - als DM bearbeitbar",
     "gmCanEdit": "DM darf bearbeiten",
     "gmCanEditHelp": "Erlaubt dem Spielleiter dieser Kampagne, den Bogen ebenfalls zu bearbeiten. Andere Spieler können ihn weiterhin nur lesen. Wird ausgeschaltet, wenn der Charakter in eine andere Kampagne wechselt.",
+    "gmEditsAllHelp": "Die Spielleitung bearbeitet alle Bögen an diesem Tisch: Sie hat es in der Kampagne eingeschaltet.",
+    "partyConflict": "Jemand am Tisch hat die Werte der Gruppe inzwischen geändert: Der Bogen zeigt jetzt diese. Ändere sie erneut, falls nötig.",
     "sortCampaign": "Kampagne",
     "yourCharacters": "Deine Charaktere",
     "partyMembers": "Gruppenmitglieder",
@@ -5104,7 +5108,14 @@
       "pickField": "Wert wählen ...",
       "computed": "berechnet",
       "add": "Hinzufügen",
-      "includeInactive": "Auch ausgeschiedene und tote Charaktere zeigen"
+      "includeInactive": "Auch ausgeschiedene und tote Charaktere zeigen",
+      "shared": "Münzen der Gruppe",
+      "sharedEdited": "Zuletzt geändert: {{who}}",
+      "sharedHistory": "Verlauf",
+      "sharedMagicItems": "Magische Gegenstände der Gruppe",
+      "sharedList": "Gruppe: {{name}}",
+      "sharedListEmpty": "Noch nichts.",
+      "attuned": "eingestimmt"
     },
     "resets": {
       "label": "Wird geleert",

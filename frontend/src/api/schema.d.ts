@@ -2292,6 +2292,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/gm-edits-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the campaign's GM edits every character sheet at the table */
+        get: operations["get_gm_edits_all_api_campaigns__campaign_id__gm_edits_all_get"];
+        /** GM: edit every character sheet at the table, whatever each player chose */
+        put: operations["set_gm_edits_all_api_campaigns__campaign_id__gm_edits_all_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/gm-screen": {
         parameters: {
             query?: never;
@@ -11416,6 +11434,11 @@ export interface components {
              */
             gm_can_edit?: boolean;
             /**
+             * Gm Edits All
+             * @default false
+             */
+            gm_edits_all?: boolean;
+            /**
              * House Rules
              * @default false
              */
@@ -11434,6 +11457,8 @@ export interface components {
              * @default
              */
             owner_name?: string;
+            /** Party Conflicts */
+            party_conflicts?: string[];
             portrait_crop?: components["schemas"]["PortraitCrop"] | null;
             /** Portrait Path */
             portrait_path?: string | null;
@@ -11570,6 +11595,11 @@ export interface components {
              * @default false
              */
             gm_can_edit?: boolean;
+            /**
+             * Gm Edits All
+             * @default false
+             */
+            gm_edits_all?: boolean;
             /** Id */
             id: string;
             /** Name */
@@ -11644,6 +11674,10 @@ export interface components {
             gm_can_edit?: boolean | null;
             /** Name */
             name?: string | null;
+            /** Party Seen */
+            party_seen?: {
+                [key: string]: unknown;
+            } | null;
             portrait_crop?: components["schemas"]["PortraitCrop"] | null;
             /** Status */
             status?: string | null;
@@ -13611,6 +13645,18 @@ export interface components {
             /** Source Campaign Id */
             source_campaign_id: string;
         };
+        /** GmEditsAllOut */
+        GmEditsAllOut: {
+            /** Editable */
+            editable: boolean;
+            /** On */
+            on: boolean;
+        };
+        /** GmEditsAllUpdate */
+        GmEditsAllUpdate: {
+            /** On */
+            on: boolean;
+        };
         /**
          * GmImportRequest
          * @description A board document, as exported from a campaign or written for the catalogue.
@@ -13725,6 +13771,22 @@ export interface components {
             /** Y */
             y?: number | null;
         };
+        /**
+         * GmPartyChange
+         * @description One change to a shared value, newest first.
+         */
+        GmPartyChange: {
+            /** After */
+            after?: unknown;
+            /** At */
+            at: string;
+            /** Before */
+            before?: unknown;
+            /** Label */
+            label: string;
+            /** User */
+            user: string;
+        };
         /** GmPartyCharacter */
         GmPartyCharacter: {
             /** Editable */
@@ -13779,6 +13841,43 @@ export interface components {
             characters: components["schemas"]["GmPartyCharacter"][];
             /** Fields */
             fields: components["schemas"]["GmPartyField"][];
+            party?: components["schemas"]["GmPartyShared"];
+        };
+        /**
+         * GmPartyShared
+         * @description What the party holds in common (Nickramone fork).
+         */
+        GmPartyShared: {
+            /**
+             * Edited
+             * @default
+             */
+            edited?: string;
+            /** Lists */
+            lists?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
+            /** Log */
+            log?: components["schemas"]["GmPartyChange"][];
+            /** Values */
+            values?: components["schemas"]["GmPartyValue"][];
+        };
+        /**
+         * GmPartyValue
+         * @description A value the party shares (``from_campaign: party:<key>``).
+         */
+        GmPartyValue: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Value
+             * @default 0
+             */
+            value?: unknown;
         };
         /** GmPreset */
         GmPreset: {
@@ -14155,6 +14254,11 @@ export interface components {
              */
             gm_can_edit?: boolean;
             /**
+             * Gm Edits All
+             * @default false
+             */
+            gm_edits_all?: boolean;
+            /**
              * House Rules
              * @default false
              */
@@ -14183,6 +14287,8 @@ export interface components {
              * @default
              */
             owner_name?: string;
+            /** Party Conflicts */
+            party_conflicts?: string[];
             portrait_crop?: components["schemas"]["PortraitCrop"] | null;
             /** Portrait Path */
             portrait_path?: string | null;
@@ -26459,6 +26565,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenFileUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_gm_edits_all_api_campaigns__campaign_id__gm_edits_all_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmEditsAllOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_gm_edits_all_api_campaigns__campaign_id__gm_edits_all_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GmEditsAllUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmEditsAllOut"];
                 };
             };
             /** @description Validation Error */

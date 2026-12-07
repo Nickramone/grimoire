@@ -54,6 +54,7 @@ import { CharacterMediaContext } from '../components/characters/characterMedia'
 import type { CharacterMedia, PortraitPatch } from '../components/characters/characterMedia'
 import CharacterPlacement from '../components/characters/CharacterPlacement'
 import GmEditAccess from '../components/characters/GmEditAccess'
+import { campaignFields, partyFields, pick } from '../components/characters/party'
 import GiveToPlayer from '../components/characters/GiveToPlayer'
 import { iconBtn, ghostBtn, card } from '../components/characters/characterStyles'
 import type { SheetDocument } from '../components/characters/LayoutRenderer'
@@ -167,6 +168,14 @@ export default function CharacterDetailView() {
   }, [characterId])
   // The character the sheet and queues were last loaded for.
   const loadedIdRef = useRef(characterId)
+  // The party's shared values as the server last gave them, sent with an edit
+  // so one made over a stale value is refused rather than overwriting what
+  // someone else wrote (Nickramone fork).
+  const partySeenRef = useRef<Values>({})
+  const partyNamesRef = useRef<string[]>([])
+  useEffect(() => {
+    partyNamesRef.current = partyFields(document?.fields as never)
+  }, [document])
 
   useEffect(() => {
     let cancelled = false
@@ -188,6 +197,7 @@ export default function CharacterDetailView() {
         if (cancelled) return
         setCharacter(loaded)
         setData(loaded.data || {})
+        partySeenRef.current = { ...(loaded.data || {}) }
 
         if (!loaded.schema_missing) {
           const schema = await charactersApi.getSchema(loaded.schema_ref)
@@ -248,10 +258,24 @@ export default function CharacterDetailView() {
     if (!Object.keys(payload).length && !unset.length) return
     setSaving(true)
     try {
+      const seen = pick(
+        partySeenRef.current,
+        partyNamesRef.current.filter((name) => name in payload)
+      )
       const updated = await charactersApi.update(characterId, {
         data: payload,
         ...(unset.length ? { unset } : {}),
+        ...(Object.keys(seen).length ? { party_seen: seen } : {}),
       })
+      partySeenRef.current = { ...(updated.data || {}) }
+      // A shared value someone changed meanwhile was not written: the sheet
+      // takes the party's value, and drops an edit still waiting on the stale one.
+      const conflicts = updated.party_conflicts || []
+      if (conflicts.length) {
+        const pending = { ...pendingRef.current }
+        for (const name of conflicts) delete pending[name]
+        pendingRef.current = pending
+      }
       // The server is the authority on both coercion and computed values, so
       // take its version of the data back rather than keeping the local guess -
       // except for edits made since this save went out, which it has not seen
@@ -262,15 +286,51 @@ export default function CharacterDetailView() {
       setCharacter(updated)
       setData(next)
       setSavedAt(Date.now())
-      setError('')
+      setError(conflicts.length ? t('characters.partyConflict') : '')
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setSaving(false)
     }
-  }, [characterId])
+  }, [characterId, t])
 
   const flush = useCallback(() => enqueue(save), [enqueue, save])
+
+  // Back to the sheet - another tab, another app - the values the campaign
+  // decides are read again, so the party's purse shows what the others wrote
+  // meanwhile. An edit still waiting to save keeps its value on screen.
+  const lastRefreshRef = useRef(0)
+  useEffect(() => {
+    const names = campaignFields(document?.fields as never)
+    if (!names.length) return
+    const refresh = () => {
+      if (window.document.visibilityState === 'hidden') return
+      const now = Date.now()
+      if (now - lastRefreshRef.current < 3000) return
+      lastRefreshRef.current = now
+      void enqueue(async () => {
+        if (liveIdRef.current !== characterId) return
+        try {
+          const fresh = await charactersApi.get(characterId)
+          if (liveIdRef.current !== characterId) return
+          const derived = pick(fresh.data, names)
+          partySeenRef.current = { ...partySeenRef.current, ...derived }
+          for (const name of Object.keys(pendingRef.current)) delete derived[name]
+          if (!Object.keys(derived).length) return
+          dataRef.current = { ...dataRef.current, ...derived }
+          setData((prev) => ({ ...prev, ...derived }))
+        } catch {
+          // A failed refresh leaves the sheet as it was; the next one retries.
+        }
+      })
+    }
+    window.addEventListener('focus', refresh)
+    window.document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [document, characterId, enqueue])
 
   const schedule = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
@@ -831,6 +891,7 @@ export default function CharacterDetailView() {
       }
     }
     if (Object.keys(derived).length) {
+      partySeenRef.current = { ...partySeenRef.current, ...derived }
       dataRef.current = { ...dataRef.current, ...derived }
       setData((prev) => ({ ...prev, ...derived }))
     }

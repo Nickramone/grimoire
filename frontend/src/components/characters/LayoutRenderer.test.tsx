@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import type { ComponentProps } from 'react'
@@ -1426,6 +1426,30 @@ describe('LayoutRenderer — a field the campaign sets', () => {
     expect(screen.getByText('House rules (Rime)')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(screen.getByText('✓')).toBeInTheDocument()
+  })
+
+  it('lets anyone who edits the sheet change a value the party shares', async () => {
+    const onChange = vi.fn()
+    render(
+      <CharacterMediaContext.Provider value={media}>
+        <LayoutRenderer
+          ast={[{ tag: 'g-field', attrs: { name: 'party_gp' }, children: [] }]}
+          document={{
+            fields: {
+              party_gp: { type: 'number', label: 'GP', from_campaign: 'party:gp' },
+            },
+          }}
+          data={{ party_gp: 12 }}
+          onChange={onChange}
+        />
+      </CharacterMediaContext.Provider>
+    )
+    // Not named after the campaign: the party's value is the value.
+    expect(screen.getByText('GP')).toBeInTheDocument()
+    const input = screen.getByRole('spinbutton')
+    expect(input).toHaveValue(12)
+    fireEvent.change(input, { target: { value: '20' } })
+    expect(onChange).toHaveBeenCalledWith('party_gp', 20)
   })
 
   it('says when the character is in no campaign', () => {

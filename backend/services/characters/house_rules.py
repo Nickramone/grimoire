@@ -47,8 +47,17 @@ __all__ = [
 
 SETTING_KEY = "house_rules_by_campaign"
 
-#: What a field's ``from_campaign`` may name.
+#: What a field's ``from_campaign`` may name, besides the party's own sources
+#: (``party.is_party_source``: ``party:<key>``, ``party_list:<field>``,
+#: ``party_edited``, ``party_log``, ``in_party``).
 SOURCES = frozenset({"house_rules"})
+
+
+def is_source(value: Any) -> bool:
+    """Whether ``value`` is something a ``from_campaign`` field may read."""
+    from .party import is_party_source  # noqa: PLC0415
+
+    return value in SOURCES or is_party_source(value)
 
 
 def campaigns_with_house_rules(db: Session) -> set[str]:
@@ -88,25 +97,41 @@ def derived_fields(document: Optional[dict]) -> dict[str, str]:
     """Field name to what it is taken from, for every ``from_campaign`` field."""
     out: dict[str, str] = {}
     for name, definition in ((document or {}).get("fields") or {}).items():
-        if isinstance(definition, dict) and definition.get("from_campaign") in SOURCES:
+        if isinstance(definition, dict) and is_source(definition.get("from_campaign")):
             out[name] = definition["from_campaign"]
     return out
 
 
 def with_derived(
-    db: Optional[Session], document: Optional[dict], data: Any, campaign_id: Optional[str]
+    db: Optional[Session],
+    document: Optional[dict],
+    data: Any,
+    campaign_id: Optional[str],
+    player_id: Optional[str] = None,
+    *,
+    lists: bool = True,
 ) -> dict:
     """``data`` with every ``from_campaign`` field set from the campaign.
 
+    ``player_id`` is the character's player, whom the party fields need: a
+    table they run themselves has no party. ``lists=False`` leaves the party's
+    lists empty, for a caller that reads every character of a table at once.
     A copy: the stored values are left as they are.
     """
     values = dict(data) if isinstance(data, dict) else {}
     fields = derived_fields(document)
     if not fields:
         return values
-    on = house_rules_on(db, campaign_id) if db is not None else False
-    for name in fields:
-        values[name] = on
+    party_fields = {name: source for name, source in fields.items() if source not in SOURCES}
+    if len(party_fields) < len(fields):
+        on = house_rules_on(db, campaign_id) if db is not None else False
+        for name, source in fields.items():
+            if source == "house_rules":
+                values[name] = on
+    if party_fields:
+        from .party import derive  # noqa: PLC0415
+
+        values.update(derive(db, document, party_fields, campaign_id, player_id, lists=lists))
     return values
 
 

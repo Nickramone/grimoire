@@ -45,6 +45,10 @@ def test_an_empty_campaign_has_no_party(client):
 
     db = SessionLocal()
     try:
-        assert party.party_overview(db, "no-such-campaign", "nobody") == {"characters": [], "fields": []}
+        assert party.party_overview(db, "no-such-campaign", "nobody") == {
+            "characters": [],
+            "fields": [],
+            "party": {"values": [], "edited": "", "log": [], "lists": {}},
+        }
     finally:
         db.close()

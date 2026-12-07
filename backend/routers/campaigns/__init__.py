@@ -108,7 +108,14 @@ from .guests import (
 )
 from .wiki_io import export_wiki, import_wiki
 from .wiki_pins import create_pin, delete_pin, update_pin
-from .house_rules import HouseRulesOut, get_house_rules, set_house_rules
+from .house_rules import (
+    GmEditsAllOut,
+    HouseRulesOut,
+    get_gm_edits_all,
+    get_house_rules,
+    set_gm_edits_all,
+    set_house_rules,
+)
 from .sources import CampaignSourcesOut, get_campaign_sources, set_campaign_sources
 from .wiki_annotations import (
     create_annotation,
@@ -963,6 +970,20 @@ router.add_api_route(
     methods=["PUT"],
     summary="GM: switch the campaign's house rules on or off",
     response_model=HouseRulesOut,
+)
+router.add_api_route(
+    "/{campaign_id}/gm-edits-all",
+    get_gm_edits_all,
+    methods=["GET"],
+    summary="Whether the campaign's GM edits every character sheet at the table",
+    response_model=GmEditsAllOut,
+)
+router.add_api_route(
+    "/{campaign_id}/gm-edits-all",
+    set_gm_edits_all,
+    methods=["PUT"],
+    summary="GM: edit every character sheet at the table, whatever each player chose",
+    response_model=GmEditsAllOut,
 )
 router.add_api_route(
     "/{campaign_id}/sources",

@@ -2344,6 +2344,8 @@
       "houseRules": "Huisregels",
       "houseRulesOn": "aan",
       "houseRulesOff": "uit",
+      "gmEditsAll": "SL bewerkt alle sheets",
+      "gmEditsAllHelp": "De SL van de campagne kan elk personagesheet aan deze tafel bewerken, wat elke speler ook koos.",
       "members": "Leden",
       "invite": "Uitnodigen",
       "noMembers": "Nog geen leden. Nodig hierboven spelers uit.",
@@ -4235,6 +4237,8 @@
     "gmEditing": "Personage van een speler - je kunt het als GM bewerken",
     "gmCanEdit": "GM mag bewerken",
     "gmCanEditHelp": "Laat de GM van deze campagne het blad ook bewerken. Andere spelers kunnen het nog steeds alleen lezen. Gaat uit als het personage naar een andere campagne gaat.",
+    "gmEditsAllHelp": "De SL van deze campagne bewerkt alle sheets aan deze tafel: de SL zette het aan in de campagne.",
+    "partyConflict": "Iemand aan tafel heeft intussen de waarden van de groep gewijzigd: het sheet toont nu die van hen. Doe je wijziging opnieuw als die nog nodig is.",
     "sortCampaign": "Campagne",
     "yourCharacters": "Jouw personages",
     "partyMembers": "Groepsleden",
@@ -5104,7 +5108,14 @@
       "pickField": "Kies een waarde...",
       "computed": "berekend",
       "add": "Toevoegen",
-      "includeInactive": "Ook gestopte en dode personages tonen"
+      "includeInactive": "Ook gestopte en dode personages tonen",
+      "shared": "Munten van de groep",
+      "sharedEdited": "Laatst gewijzigd: {{who}}",
+      "sharedHistory": "Geschiedenis",
+      "sharedMagicItems": "Magische voorwerpen van de groep",
+      "sharedList": "Groep: {{name}}",
+      "sharedListEmpty": "Nog niets.",
+      "attuned": "afgestemd"
     },
     "resets": {
       "label": "Wordt geleegd",

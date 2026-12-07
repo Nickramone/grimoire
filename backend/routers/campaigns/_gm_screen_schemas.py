@@ -164,6 +164,37 @@ class GmPartyCharacter(BaseModel):
     values: dict[str, Any]
 
 
+class GmPartyValue(BaseModel):
+    """A value the party shares (``from_campaign: party:<key>``)."""
+
+    key: str
+    label: str
+    value: Any = 0
+
+
+class GmPartyChange(BaseModel):
+    """One change to a shared value, newest first."""
+
+    at: str
+    user: str
+    label: str
+    before: Any = None
+    after: Any = None
+
+
+class GmPartyShared(BaseModel):
+    """What the party holds in common (Nickramone fork)."""
+
+    values: list[GmPartyValue] = Field(default_factory=list)
+    # Who changed a shared value last, and when.
+    edited: str = ""
+    log: list[GmPartyChange] = Field(default_factory=list)
+    # A ``party_list:<field>`` list, by field: the rows of every active
+    # character, each with ``owner`` (the character) and ``player``.
+    lists: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+
+
 class GmPartyOut(BaseModel):
     characters: list[GmPartyCharacter]
     fields: list[GmPartyField]
+    party: GmPartyShared = Field(default_factory=GmPartyShared)

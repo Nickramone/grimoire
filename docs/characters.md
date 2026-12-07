@@ -418,6 +418,44 @@ character is built on.
 - It is only offered when the campaign has a GM besides you - not for a
   character in no campaign or in your own personal campaign.
 
+A GM can also let themselves in at every sheet of their table at once: tick
+**GM edits every sheet** in the campaign's overview. While it is on, each
+character's **Let the GM edit** box shows ticked and greyed, since the choice is
+the GM's; turning it off hands the choice back to each player as they left it.
+*(Nickramone fork.)*
+
+### What the party shares
+
+A sheet can show what a table holds in common *(Nickramone fork)*: the coins
+nobody has split yet, and every magic item the party carries. Both appear only
+for a character in a campaign with a GM besides its player.
+
+- **Shared values**, such as the party's coins, are the same on every sheet at
+  the table. Anyone with an active character there, and the GM, can change
+  them; a player whose characters there are all retired or dead only reads
+  them. Under them the sheet says who changed them last, and keeps the latest
+  changes in a history.
+- If someone else changed a value since your sheet last read it, your edit is
+  not saved: the sheet shows their value and tells you, so you can redo yours
+  over it. A sheet reads the party's values again whenever you come back to it.
+- **The party's items** list every item on every active character at the table,
+  yours included, by name, with whose it is. Nobody edits them there: each item
+  stays on its owner's sheet.
+
+The GM screen's party panel shows the same: the shared values with their
+history, and the party's items.
+
+For sheet authors, a field reads these with `from_campaign`:
+
+| `from_campaign` | Field type | Value |
+|---|---|---|
+| `party:<key>` | `number` | A value the party shares, `<key>` lowercase (`party:gp`). Editable. |
+| `party_edited` | `text` or `textarea` | Who changed a shared value last, and when. |
+| `party_log` | `text` or `textarea` | The latest 20 changes, as Markdown list lines. |
+| `in_party` | `checkbox` | Whether the character has a party, for `<g-if>`. |
+| `party_list:<field>` | `list` | The rows of `<field>` on every active character, sorted by name, each with `owner` and `player` added. Read-only. |
+| `house_rules` | `checkbox` | Whether the campaign plays its house rules. |
+
 ### Giving a character to a player
 
 A GM can prepare characters for their players: pregens for a one-shot, a

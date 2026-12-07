@@ -18,6 +18,7 @@ from ...models import (
 from ...services import characters as svc
 from ...services.characters import images as char_images
 from ...services.characters import house_rules
+from ...services.characters import party
 from ...services.characters import rulesets as rs
 from ...services.characters.sheet_values import reference_ids
 from .._character_access import readable_character_or_404, readable_filter  # noqa: F401
@@ -37,15 +38,22 @@ def character_status(value: Any) -> str:
     return value if value in CHARACTER_STATUSES else "active"
 
 
-def gm_may_edit(character: Character, campaign_owner_id: Optional[str], user_id: str) -> bool:
+def gm_may_edit(
+    character: Character,
+    campaign_owner_id: Optional[str],
+    user_id: str,
+    gm_edits_all: bool = False,
+) -> bool:
     """Whether ``user_id`` edits this sheet as its campaign's GM.
 
-    Only when the player has switched ``gm_can_edit`` on, and only for the
-    campaign's owner - the other players at the table still just read it. The
-    owner of their own personal campaign is the player, who edits anyway.
+    Only when the player has switched ``gm_can_edit`` on, or the campaign's GM
+    edits every sheet at the table (``gm_edits_all``, Nickramone fork), and
+    only for the campaign's owner - the other players at the table still just
+    read it. The owner of their own personal campaign is the player, who edits
+    anyway.
     """
     return bool(
-        character.gm_can_edit
+        (character.gm_can_edit or gm_edits_all)
         and character.campaign_id
         and campaign_owner_id
         and campaign_owner_id == user_id
@@ -65,7 +73,7 @@ def editable_character_or_404(db: Session, character_id: str, user_id: str) -> C
             if row.campaign_id
             else None
         )
-        if not gm_may_edit(row, owner_id, user_id):
+        if not gm_may_edit(row, owner_id, user_id, party.gm_edits_all(db, row.campaign_id)):
             row = None
     if not row:
         raise HTTPException(status_code=404, detail="Character not found")

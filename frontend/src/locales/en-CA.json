@@ -2344,6 +2344,8 @@
       "houseRules": "House rules",
       "houseRulesOn": "on",
       "houseRulesOff": "off",
+      "gmEditsAll": "GM edits every sheet",
+      "gmEditsAllHelp": "The campaign's GM can edit every character sheet at this table, whatever each player chose.",
       "members": "Members",
       "invite": "Invite",
       "noMembers": "No members yet. Invite players above.",
@@ -4235,6 +4237,8 @@
     "gmEditing": "A player's character - you can edit it as GM",
     "gmCanEdit": "Let the GM edit",
     "gmCanEditHelp": "Lets this campaign's GM edit the sheet too. Other players can still only read it. Turns off if the character moves to another campaign.",
+    "gmEditsAllHelp": "The campaign's GM edits every sheet at this table: the GM switched it on in the campaign.",
+    "partyConflict": "Someone at the table changed the party's values meanwhile: the sheet now shows theirs. Make your change again if it still applies.",
     "sortCampaign": "Campaign",
     "yourCharacters": "Your characters",
     "partyMembers": "Party members",
@@ -5104,7 +5108,14 @@
       "pickField": "Choose a value...",
       "computed": "worked out",
       "add": "Add",
-      "includeInactive": "Show retired and dead characters too"
+      "includeInactive": "Show retired and dead characters too",
+      "shared": "Party coins",
+      "sharedEdited": "Last edit: {{who}}",
+      "sharedHistory": "History",
+      "sharedMagicItems": "Party magic items",
+      "sharedList": "Party: {{name}}",
+      "sharedListEmpty": "Nothing yet.",
+      "attuned": "attuned"
     },
     "resets": {
       "label": "Clears",

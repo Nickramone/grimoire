@@ -2344,6 +2344,8 @@
       "houseRules": "Reglas de la casa",
       "houseRulesOn": "activadas",
       "houseRulesOff": "desactivadas",
+      "gmEditsAll": "El DJ edita todas las hojas",
+      "gmEditsAllHelp": "El DJ de la campaña puede editar todas las hojas de personaje de esta mesa, elija lo que elija cada jugador.",
       "members": "Miembros",
       "invite": "Invitar",
       "noMembers": "Aún no hay miembros. Invita a jugadores arriba.",
@@ -4235,6 +4237,8 @@
     "gmEditing": "Personaje de un jugador - puedes editarlo como DJ",
     "gmCanEdit": "Permitir que el DJ edite",
     "gmCanEditHelp": "Permite que el DJ de esta campaña también edite la hoja. Los demás jugadores solo pueden leerla. Se desactiva si el personaje pasa a otra campaña.",
+    "gmEditsAllHelp": "El DJ de esta campaña edita todas las hojas de la mesa: lo activó en la campaña.",
+    "partyConflict": "Alguien de la mesa cambió mientras tanto los valores del grupo: la hoja muestra ahora los suyos. Repite el cambio si aún hace falta.",
     "sortCampaign": "Campaña",
     "yourCharacters": "Tus personajes",
     "partyMembers": "Miembros del grupo",
@@ -5104,7 +5108,14 @@
       "pickField": "Elige un valor...",
       "computed": "calculado",
       "add": "Añadir",
-      "includeInactive": "Mostrar también personajes retirados y muertos"
+      "includeInactive": "Mostrar también personajes retirados y muertos",
+      "shared": "Monedas del grupo",
+      "sharedEdited": "Último cambio: {{who}}",
+      "sharedHistory": "Historial",
+      "sharedMagicItems": "Objetos mágicos del grupo",
+      "sharedList": "Grupo: {{name}}",
+      "sharedListEmpty": "Nada todavía.",
+      "attuned": "vinculado"
     },
     "resets": {
       "label": "Se vacía",

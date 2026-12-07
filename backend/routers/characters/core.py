@@ -30,6 +30,7 @@ from ...services.characters import catalogue
 from ...services.characters import house_rules
 from ...services.characters import images as char_images
 from ...services.characters import importing
+from ...services.characters import party
 from ...services.characters.user_schemas import schema_row, server_schema_row
 from ...services.characters.sheet_values import (
     resolved_entries as _resolved_entries,
@@ -339,6 +340,9 @@ def _serialize_character(
         owners = helpers.owner_names(db, [row.user_id]) if db else {}
     campaign = campaigns.get(row.campaign_id or "")
     owned = viewer_id is None or row.user_id == viewer_id
+    gm_all = bool(campaign and campaign.owner_id != row.user_id) and party.gm_edits_all(
+        db, row.campaign_id
+    )
     payload: dict[str, Any] = {
         "id": row.id,
         "name": row.name or "",
@@ -358,6 +362,9 @@ def _serialize_character(
         # where letting the GM edit means anything.
         "campaign_has_gm": bool(campaign and campaign.owner_id != row.user_id),
         "gm_can_edit": bool(row.gm_can_edit),
+        # The campaign's GM edits every sheet at the table, whatever the
+        # player chose (Nickramone fork).
+        "gm_edits_all": gm_all,
         "status": helpers.character_status(row.status),
         "portrait_path": row.portrait_path,
         # Changes whenever the image does, so the client can put it in the
@@ -370,7 +377,9 @@ def _serialize_character(
         # Whether the viewer may edit it: their own, or one whose player let
         # the campaign's GM in and the viewer is that GM.
         "editable": owned
-        or helpers.gm_may_edit(row, campaign.owner_id if campaign else None, viewer_id or ""),
+        or helpers.gm_may_edit(
+            row, campaign.owner_id if campaign else None, viewer_id or "", gm_all
+        ),
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
     }
@@ -381,7 +390,7 @@ def _serialize_character(
         document = _validated_document(schema) if schema else None
         # A field taken from the campaign (its house rules) reads the
         # campaign's switch, whatever the stored value says.
-        data = house_rules.with_derived(db, document, row.data, row.campaign_id)
+        data = house_rules.with_derived(db, document, row.data, row.campaign_id, row.user_id)
         payload["data"] = data
         payload["house_rules"] = db is not None and house_rules.house_rules_on(db, row.campaign_id)
         # References resolve to their catalog entries so a formula reading an
@@ -570,6 +579,7 @@ def update_character(
         row.portrait_crop = None if crop == PortraitCrop().model_dump() else crop
 
     merged: Optional[dict] = None
+    party_conflicts: list[str] = []
     if data.data is not None or data.unset:
         merged = dict(row.data if isinstance(row.data, dict) else {})
         # An image's value goes with its file, through the image routes; a
@@ -581,6 +591,11 @@ def update_character(
         for name in data.unset:
             if name not in pictures and name not in derived:
                 merged.pop(name, None)
+        # A shared party value is written to the campaign instead, unless
+        # someone changed it since the editor's sheet last read it.
+        party_conflicts = party.apply_writes(
+            db, document, row, data.data or {}, data.party_seen, current_user.id
+        )
         merged.update(_coerce_all(document, house_rules.without_derived(document, data.data or {})))
 
     # The character's name and its sheet's name field are one value: editing
@@ -603,7 +618,9 @@ def update_character(
     db.refresh(row)
     # Rendered against the viewer's copy, the same as reading it.
     view_schema = schema if owner else _schema_for(db, current_user.id, row.schema_ref)
-    return _serialize_character(row, view_schema, detail=True, db=db, viewer_id=current_user.id)
+    payload = _serialize_character(row, view_schema, detail=True, db=db, viewer_id=current_user.id)
+    payload["party_conflicts"] = party_conflicts
+    return payload
 
 
 def delete_character(

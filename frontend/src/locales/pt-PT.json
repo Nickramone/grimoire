@@ -2344,6 +2344,8 @@
       "houseRules": "Regras da casa",
       "houseRulesOn": "ativadas",
       "houseRulesOff": "desativadas",
+      "gmEditsAll": "O mestre edita todas as fichas",
+      "gmEditsAllHelp": "O mestre da campanha pode editar todas as fichas de personagem desta mesa, seja qual for a escolha de cada jogador.",
       "members": "Membros",
       "invite": "Convidar",
       "noMembers": "Ainda sem membros. Convide jogadores acima.",
@@ -4235,6 +4237,8 @@
     "gmEditing": "Personagem de um jogador - podes editá-la como GM",
     "gmCanEdit": "Permitir que o GM edite",
     "gmCanEditHelp": "Permite que o GM desta campanha também edite a ficha. Os outros jogadores continuam só a poder lê-la. Desliga-se se a personagem mudar de campanha.",
+    "gmEditsAllHelp": "O mestre desta campanha edita todas as fichas da mesa: ativou isso na campanha.",
+    "partyConflict": "Alguém na mesa alterou entretanto os valores do grupo: a ficha mostra agora os dele. Refaz a alteração se ainda for precisa.",
     "sortCampaign": "Campanha",
     "yourCharacters": "Os seus personagens",
     "partyMembers": "Membros do grupo",
@@ -5104,7 +5108,14 @@
       "pickField": "Escolha um valor...",
       "computed": "calculado",
       "add": "Adicionar",
-      "includeInactive": "Mostrar também personagens aposentados e mortos"
+      "includeInactive": "Mostrar também personagens aposentados e mortos",
+      "shared": "Moedas do grupo",
+      "sharedEdited": "Última alteração: {{who}}",
+      "sharedHistory": "Histórico",
+      "sharedMagicItems": "Itens mágicos do grupo",
+      "sharedList": "Grupo: {{name}}",
+      "sharedListEmpty": "Nada ainda.",
+      "attuned": "sintonizado"
     },
     "resets": {
       "label": "Esvazia",

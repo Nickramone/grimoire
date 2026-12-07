@@ -164,7 +164,7 @@ def test_moving_to_another_table_recomputes(
 @pytest.mark.parametrize(
     "definition, message",
     [
-        ({"type": "checkbox", "from_campaign": "weather"}, "must be 'house_rules'"),
+        ({"type": "checkbox", "from_campaign": "weather"}, "must be one of 'house_rules'"),
         ({"type": "number", "from_campaign": "house_rules"}, "must be a checkbox"),
     ],
 )

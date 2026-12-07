@@ -2344,6 +2344,8 @@
       "houseRules": "Husregler",
       "houseRulesOn": "på",
       "houseRulesOff": "av",
+      "gmEditsAll": "SL redigerar alla formulär",
+      "gmEditsAllHelp": "Kampanjens SL kan redigera alla rollformulär vid det här bordet, oavsett vad varje spelare valt.",
       "members": "Medlemmar",
       "invite": "Bjud in",
       "noMembers": "Inga medlemmar än. Bjud in spelare ovan.",
@@ -4235,6 +4237,8 @@
     "gmEditing": "En spelares rollperson - du kan redigera den som spelledare",
     "gmCanEdit": "Låt spelledaren redigera",
     "gmCanEditHelp": "Låter kampanjens spelledare också redigera formuläret. Andra spelare kan fortfarande bara läsa det. Stängs av om rollpersonen flyttas till en annan kampanj.",
+    "gmEditsAllHelp": "Kampanjens SL redigerar alla formulär vid bordet: SL slog på det i kampanjen.",
+    "partyConflict": "Någon vid bordet ändrade gruppens värden under tiden: formuläret visar nu deras. Gör om ändringen om den fortfarande behövs.",
     "sortCampaign": "Kampanj",
     "yourCharacters": "Dina rollpersoner",
     "partyMembers": "Gruppmedlemmar",
@@ -5104,7 +5108,14 @@
       "pickField": "Välj ett värde...",
       "computed": "beräknat",
       "add": "Lägg till",
-      "includeInactive": "Visa även pensionerade och döda rollpersoner"
+      "includeInactive": "Visa även pensionerade och döda rollpersoner",
+      "shared": "Gruppens mynt",
+      "sharedEdited": "Senast ändrat: {{who}}",
+      "sharedHistory": "Historik",
+      "sharedMagicItems": "Gruppens magiska föremål",
+      "sharedList": "Grupp: {{name}}",
+      "sharedListEmpty": "Inget än.",
+      "attuned": "stämd"
     },
     "resets": {
       "label": "Töms",

@@ -25,6 +25,20 @@ export default function GmEditAccess({ character, onChanged, onError }: Props) {
 
   if (character.owned === false || !character.campaign_has_gm) return null
 
+  // The campaign's GM edits every sheet at this table: the GM's switch, shown
+  // ticked and greyed so the player sees it is not theirs (Nickramone fork).
+  if (character.gm_edits_all) {
+    return (
+      <label
+        title={t('characters.gmEditsAllHelp')}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+      >
+        <input type="checkbox" checked disabled readOnly />
+        {t('characters.gmCanEdit')}
+      </label>
+    )
+  }
+
   const toggle = async (allowed: boolean) => {
     setBusy(true)
     try {

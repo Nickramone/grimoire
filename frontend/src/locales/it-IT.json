@@ -2344,6 +2344,8 @@
       "houseRules": "House rule",
       "houseRulesOn": "attive",
       "houseRulesOff": "spente",
+      "gmEditsAll": "Il GM modifica tutte le schede",
+      "gmEditsAllHelp": "Il GM della campagna può modificare tutte le schede dei personaggi a questo tavolo, qualunque cosa abbia scelto ogni giocatore.",
       "members": "Membri",
       "invite": "Invita",
       "noMembers": "Nessun membro per ora. Invita i giocatori qui sopra.",
@@ -4235,6 +4237,8 @@
     "gmEditing": "Personaggio di un giocatore - puoi modificarlo come GM",
     "gmCanEdit": "Consenti al GM di modificare",
     "gmCanEditHelp": "Consente anche al GM di questa campagna di modificare la scheda. Gli altri giocatori possono comunque solo leggerla. Si disattiva se il personaggio passa a un'altra campagna.",
+    "gmEditsAllHelp": "Il GM di questa campagna modifica tutte le schede del tavolo: l'ha attivato lui nella campagna.",
+    "partyConflict": "Nel frattempo qualcuno al tavolo ha cambiato i valori del gruppo: la scheda ora mostra i suoi. Rifai la modifica se serve ancora.",
     "sortCampaign": "Campagna",
     "yourCharacters": "I tuoi personaggi",
     "partyMembers": "Membri del gruppo",
@@ -5104,7 +5108,14 @@
       "pickField": "Scegli un valore...",
       "computed": "calcolato",
       "add": "Aggiungi",
-      "includeInactive": "Mostra anche i personaggi ritirati e morti"
+      "includeInactive": "Mostra anche i personaggi ritirati e morti",
+      "shared": "Monete del gruppo",
+      "sharedEdited": "Ultima modifica: {{who}}",
+      "sharedHistory": "Storico",
+      "sharedMagicItems": "Oggetti magici del gruppo",
+      "sharedList": "Gruppo: {{name}}",
+      "sharedListEmpty": "Ancora niente.",
+      "attuned": "in sintonia"
     },
     "resets": {
       "label": "Si svuota",

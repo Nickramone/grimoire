@@ -46,6 +46,15 @@ describe('GmEditAccess', () => {
     expect(screen.getByLabelText('Let the GM edit')).not.toBeChecked()
   })
 
+  it("shows the GM's switch ticked and greyed when the GM edits every sheet", async () => {
+    renderToggle({ gm_edits_all: true })
+    const box = screen.getByLabelText('Let the GM edit')
+    expect(box).toBeChecked()
+    expect(box).toBeDisabled()
+    await userEvent.click(box)
+    expect(mockUpdate).not.toHaveBeenCalled()
+  })
+
   it('reflects access already given', () => {
     renderToggle({ gm_can_edit: true })
     expect(screen.getByLabelText('Let the GM edit')).toBeChecked()

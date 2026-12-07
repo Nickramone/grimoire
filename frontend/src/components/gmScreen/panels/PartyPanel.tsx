@@ -7,6 +7,7 @@ import { useGmScreenContext } from '../gmScreenContext'
 import { partyConfig } from '../types'
 import type { PanelBodyProps } from './panelProps'
 import PartyStatView from './PartyStatView'
+import PartyShared from './PartyShared'
 
 /**
  * One card per character in the campaign, with the stats the GM chose: Hit
@@ -112,6 +113,7 @@ export default function PartyPanel({ panel }: PanelBodyProps) {
           </li>
         ))}
       </ul>
+      <PartyShared shared={party.party} />
     </div>
   )
 }

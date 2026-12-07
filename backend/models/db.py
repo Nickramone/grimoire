@@ -669,9 +669,11 @@ def _ensure_fork_tables(engine: Engine) -> None:
     upstream gets a proper revision there. ``checkfirst`` makes it a no-op once
     the table exists; its indexes are created with it.
     """
+    from .campaign_party import CampaignPartyLog, CampaignPartyValue
     from .wiki_annotations import WikiAnnotation
 
-    Base.metadata.tables[WikiAnnotation.__tablename__].create(engine, checkfirst=True)
+    for model in (WikiAnnotation, CampaignPartyValue, CampaignPartyLog):
+        Base.metadata.tables[model.__tablename__].create(engine, checkfirst=True)
 
 
 @contextlib.contextmanager
