@@ -137,9 +137,10 @@ describe('ContentListField new rows', () => {
     renderList([], { onChange })
     await userEvent.click(screen.getByText(/Browse catalog/i))
     await userEvent.click(await screen.findByLabelText(/Add to sheet/i))
-    expect(onChange).toHaveBeenCalledWith([
-      { _ref: 'boots', _source: 'srd', _per: { qty: 1, carried: 1 } },
-    ], expect.anything())
+    expect(onChange).toHaveBeenCalledWith(
+      [{ _ref: 'boots', _source: 'srd', _per: { qty: 1, carried: 1 } }],
+      expect.anything()
+    )
   })
 
   it('starts a freeform entry the same way', async () => {

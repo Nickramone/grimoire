@@ -10,7 +10,7 @@ Reading the catalog needs only an account. Installing packs is an admin action
 and lives with the rest of maintenance; nothing here writes.
 """
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
@@ -326,7 +326,7 @@ def resolve_entries(
     # With a character at a table that limits its books, each entry says
     # whether its book is admitted (Nickramone fork).
     allowed = scope.sources if scope is not None else None
-    content_types = {}
+    content_types: dict[str, Any] = {}
     if allowed is not None:
         document = catalog_document(db, current_user.id, schema_id) or {}
         content_types = document.get("content_types") or {}

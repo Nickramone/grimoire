@@ -980,7 +980,10 @@ export function listPick(
         },
       }
     } else if (isObject(rows[index])) {
-      Object.assign(patch, withRecord(data, pick.record, { dropped: { [pick.field]: [rows[index] as Values] } }))
+      Object.assign(
+        patch,
+        withRecord(data, pick.record, { dropped: { [pick.field]: [rows[index] as Values] } })
+      )
     }
   }
   if (left.some((item) => sameKey(rowKey(item) ?? '', removed))) return patch

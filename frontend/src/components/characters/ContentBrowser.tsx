@@ -283,7 +283,9 @@ export default function ContentBrowser({
                             options.find(
                               (option) =>
                                 String(option.value).trim().toLowerCase() ===
-                                String(filters[field] || '').trim().toLowerCase()
+                                String(filters[field] || '')
+                                  .trim()
+                                  .toLowerCase()
                             )?.value ??
                               filters[field] ??
                               ''
