@@ -17,6 +17,7 @@ from .core import (
     search_system_compendium,
     update_links,
 )
+from .locate import CompendiumLocation, CompendiumSystem, list_compendium_systems, locate_entry
 
 router = APIRouter(
     tags=["compendium"],
@@ -33,6 +34,20 @@ router.add_api_route(
     methods=["GET"],
     summary="Search the compendium of every system you can see",
     response_model=CompendiumSearchResponse,
+)
+router.add_api_route(
+    "/compendium/systems",
+    list_compendium_systems,
+    methods=["GET"],
+    summary="The systems you can see that have a compendium",
+    response_model=list[CompendiumSystem],
+)
+router.add_api_route(
+    "/compendium/locate",
+    locate_entry,
+    methods=["GET"],
+    summary="The system compendium an entry opens in, for links that name a sheet",
+    response_model=CompendiumLocation,
 )
 router.add_api_route(
     "/systems/{system_id}/compendium",

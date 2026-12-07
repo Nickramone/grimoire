@@ -4256,6 +4256,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/compendium/locate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The system compendium an entry opens in, for links that name a sheet
+         * @description The first system the caller can see whose compendium holds the entry.
+         *
+         *     With ``schema`` only systems whose compendium is described by that sheet
+         *     count. A system hidden from the caller is skipped, so a player following a
+         *     link to a monster finds nothing, as on the system page itself.
+         */
+        get: operations["locate_entry_api_compendium_locate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compendium/search": {
         parameters: {
             query?: never;
@@ -4267,11 +4291,30 @@ export interface paths {
          * Search the compendium of every system you can see
          * @description Search the compendium of every system the caller can see, for global search.
          *
-         *     Systems with no linked pack are skipped; their compendium could still hold
-         *     ruleset entries, but a global search over every ruleset of every sheet is a
-         *     different feature from searching the shelves people set up.
+         *     Systems linked to nothing are skipped. A system linked only to sheets is
+         *     searched too: its compendium is the readable ruleset entries of those sheets.
          */
         get: operations["search_compendiums_api_compendium_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compendium/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The systems you can see that have a compendium
+         * @description The systems the caller can see that are linked to a pack or a sheet.
+         */
+        get: operations["list_compendium_systems_api_compendium_systems_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12209,6 +12252,25 @@ export interface components {
             sheet_ids?: string[] | null;
         };
         /**
+         * CompendiumLocation
+         * @description The system compendium an entry opens in.
+         */
+        CompendiumLocation: {
+            /** Content Type */
+            content_type: string;
+            /** Entry Id */
+            entry_id: string;
+            /** Game Type */
+            game_type?: string | null;
+            /**
+             * Origin
+             * @default
+             */
+            origin?: string;
+            /** System Id */
+            system_id: string;
+        };
+        /**
          * CompendiumPack
          * @description A content pack linked to the system, with the credit it is shown under.
          */
@@ -12324,7 +12386,7 @@ export interface components {
             /** Schema Id */
             schema_id: string;
             /** Systems */
-            systems?: components["schemas"]["CompendiumSystem"][];
+            systems?: components["schemas"]["backend__routers__content___schemas__CompendiumSystem"][];
         };
         /** CompendiumSearchResponse */
         CompendiumSearchResponse: {
@@ -12430,19 +12492,6 @@ export interface components {
             sheets?: components["schemas"]["CompendiumSheet"][];
             /** System Id */
             system_id: string;
-        };
-        /**
-         * CompendiumSystem
-         * @description A library system linked to a compendium schema.
-         */
-        CompendiumSystem: {
-            /** Id */
-            id: string;
-            /**
-             * Name
-             * @default
-             */
-            name?: string;
         };
         /** CompendiumSystemRef */
         CompendiumSystemRef: {
@@ -21301,6 +21350,33 @@ export interface components {
         backend__routers__codex___schemas__StatusResponse: {
             /** Status */
             status: string;
+        };
+        /**
+         * CompendiumSystem
+         * @description A system the caller can see that has a compendium.
+         */
+        backend__routers__compendium__locate__CompendiumSystem: {
+            /** Access Level */
+            access_level?: string | null;
+            /** Game Type */
+            game_type?: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * CompendiumSystem
+         * @description A library system linked to a compendium schema.
+         */
+        backend__routers__content___schemas__CompendiumSystem: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
         };
         /** BookUpdate */
         backend__routers__leagues___schemas__BookUpdate: {
@@ -31460,6 +31536,47 @@ export interface operations {
             };
         };
     };
+    locate_entry_api_compendium_locate_get: {
+        parameters: {
+            query: {
+                /** @description The entry's content type */
+                type: string;
+                /** @description The entry's id */
+                id: string;
+                /** @description The sheet the link names */
+                schema?: string | null;
+            };
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompendiumLocation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_compendiums_api_compendium_search_get: {
         parameters: {
             query?: {
@@ -31486,6 +31603,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompendiumSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_compendium_systems_api_compendium_systems_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["backend__routers__compendium__locate__CompendiumSystem"][];
                 };
             };
             /** @description Validation Error */
