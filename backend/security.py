@@ -43,8 +43,8 @@ from .config import (
 # AUTH_RATE_LIMIT is the per-IP limit on the auth endpoints, read with the
 # other settings in backend/config/env.py, as are TRUST_FORWARDED_FOR and
 # TRUSTED_PROXIES: whether, and from which connecting addresses, a reverse
-# proxy's X-Forwarded-For is believed. The default trusts loopback and Docker's
-# bridge networks only.
+# proxy's X-Forwarded-For is believed. The default trusts loopback and the
+# default Docker and Podman container networks only.
 #
 # Any client connecting from a trusted range is believed, though: behind a port
 # forwarder that swaps each client's address for a gateway inside one, every
@@ -146,7 +146,8 @@ def _hint_untrusted_proxy(peer: str) -> None:
     """Log, once per address, a private peer sending X-Forwarded-For untrusted.
 
     That is usually a reverse proxy on another machine on the LAN, or on a
-    Kubernetes or Podman network, which the default TRUSTED_PROXIES does not
+    Kubernetes network, or a Podman network outside its default pools, which the
+    default TRUSTED_PROXIES does not
     cover. Its header is ignored, so every client behind it shares its address.
     """
     if peer in _HINTED_PEERS or len(_HINTED_PEERS) >= _MAX_HINTED_PEERS:
@@ -287,6 +288,32 @@ def record_share_failure(request: Request, scope: str, key: str = "") -> None:
         pass
 
 
+# MCP OAuth endpoints (issue #906), on the auth limit. The key is chosen by the
+# caller (backend/mcp_oauth/routes.py): a client_id with the address for
+# /token and /revoke, which hosted clients call from addresses shared by all
+# their users, and the address alone for /register and /authorize.
+_OAUTH_LIMIT = parse_limit(AUTH_RATE_LIMIT)
+
+
+def oauth_attempts_blocked(scope: str, key: str) -> bool:
+    """Whether ``key`` has used up its allowance in ``scope``."""
+    if not limiter.enabled:
+        return False
+    try:
+        return not limiter.limiter.test(_OAUTH_LIMIT, scope, key)
+    except Exception:
+        return False
+
+
+def record_oauth_attempt(scope: str, key: str) -> None:
+    if not limiter.enabled:
+        return
+    try:
+        limiter.limiter.hit(_OAUTH_LIMIT, scope, key)
+    except Exception:
+        pass
+
+
 # Per-account and per-link allowances. The IP limits above slow one client, but
 # attempts can arrive from many addresses, and many people can share one. These
 # count failures against what is being signed in to, whatever address they come
@@ -372,8 +399,14 @@ SAME_ORIGIN_FRAME_HEADERS = {
 # no framing. An <img> already renders SVG like this, so pages that embed these
 # files are unaffected. The middleware below keeps it in place of the app-wide
 # policy, as it does for SAME_ORIGIN_FRAME_HEADERS.
+#
+# The sandbox keeps `allow-downloads`. Firefox applies a response's sandbox to
+# saving it as well as to showing it, so without the token the file downloads
+# as "Failed" - an attachment, and "Save Image As" on an image opened in its own
+# tab alike (issue #946). Nothing in the file can start a download itself: the
+# sandbox still allows no script.
 INERT_DOCUMENT_CSP = (
-    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox; "
+    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox allow-downloads; "
     "frame-ancestors 'none'"
 )
 INERT_DOCUMENT_HEADERS = {"Content-Security-Policy": INERT_DOCUMENT_CSP}

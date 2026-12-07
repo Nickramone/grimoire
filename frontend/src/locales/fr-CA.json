@@ -41,7 +41,49 @@
     "librarySize": "Taille (bibliothèque)",
     "version": "Version",
     "audio": "Audio",
-    "models": "Models"
+    "models": "Models",
+    "ttrpgSystems": "Systèmes de jeu de rôle",
+    "wargameSystems": "Systèmes de jeux de figurines",
+    "ttrpgBooks": "Livres de jeu de rôle",
+    "wargameBooks": "Livres de jeux de figurines",
+    "ttrpgPages": "Pages de jeu de rôle",
+    "wargamePages": "Pages de jeux de figurines",
+    "indexedBooks": "Livres indexés",
+    "ttrpgSize": "Taille (livres de jeu de rôle)",
+    "wargameSize": "Taille (livres de jeux de figurines)",
+    "mapsSize": "Taille (cartes)",
+    "tokensSize": "Taille (pions)",
+    "modelsSize": "Taille (modèles)",
+    "audioSize": "Taille (audio)",
+    "showAll": "Toutes les statistiques",
+    "allTitle": "Statistiques de la bibliothèque",
+    "byGameType": "Systèmes, livres et pages",
+    "ttrpg": "Jeu de rôle",
+    "wargaming": "Jeux de figurines",
+    "total": "Total",
+    "sizeTitle": "Espace disque",
+    "collectionsTitle": "Éléments et variantes",
+    "yourSidebarOwn": "Vous avez choisi ces statistiques. Utilisez celles par défaut pour revenir à celles de votre administrateur.",
+    "yourSidebarDefault": "Ce sont les statistiques par défaut choisies par votre administrateur. Modifiez-les pour personnaliser votre barre latérale.",
+    "chosenCount": "{{count}} sur {{max}} choisies",
+    "noneChosen": "Aucune statistique choisie : la barre latérale n'en affiche aucune.",
+    "chosenList": "Statistiques de la barre latérale",
+    "save": "Enregistrer",
+    "useDefault": "Utiliser celles par défaut",
+    "saved": "Enregistré",
+    "reorder": "Réordonner {{name}}",
+    "reorderHint": "Cochez les statistiques à afficher. Faites glisser une statistique cochée par sa poignée pour la déplacer, ou placez le focus sur la poignée et utilisez les flèches haut et bas.",
+    "moved": "Déplacée en position {{position}} sur {{total}}",
+    "fullHint": "décochez-en une pour en choisir une autre",
+    "items": "Éléments",
+    "variants": "Variantes",
+    "bookVariants": "Variantes de livres",
+    "mapVariants": "Variantes de cartes",
+    "tokenVariants": "Variantes de pions",
+    "modelVariants": "Variantes de modèles",
+    "audioVariants": "Variantes audio",
+    "groupCollections": "Collections",
+    "groupSizes": "Tailles"
   },
   "about": {
     "title": "À propos de Grimoire",
@@ -282,7 +324,23 @@
     "textUnavailable": "This document's text could not be loaded.",
     "shortcutExport": "Exporter des pages et découpes",
     "notFound": "Ce livre est introuvable. Il a peut-être été déplacé ou supprimé.",
-    "loadFailed": "Impossible de charger ce livre."
+    "loadFailed": "Impossible de charger ce livre.",
+    "pdfViewer": {
+      "toolbar": "Outils PDF",
+      "tools": "Outils d'annotation",
+      "tool": {
+        "none": "Lire",
+        "highlight": "Surligner",
+        "text": "Ajouter du texte",
+        "draw": "Dessiner"
+      },
+      "fitWidth": "Ajuster à la largeur",
+      "save": "Enregistrer une copie",
+      "saveHint": "Télécharger ce PDF avec vos annotations",
+      "saveFailed": "Impossible d'enregistrer la copie. Réessayez.",
+      "loadFailed": "Impossible d'ouvrir ce PDF.",
+      "discardConfirm": "Vos annotations n'ont pas été enregistrées et seront perdues. Quitter quand même ?"
+    }
   },
   "pageExport": {
     "menuItem": "Exporter des pages et découpes",
@@ -394,8 +452,6 @@
     "results_one": "{{count}} résultat pour « {{query}} »",
     "results_other": "{{count}} résultats pour « {{query}} »",
     "books": "Livres",
-    "compendium": "Compendium",
-    "compendiumAll": "Tout afficher dans le Compendium",
     "maps": "Cartes",
     "tokens": "Pions",
     "noResults": "Aucun résultat trouvé. Essayez d'autres mots-clés, ou vérifiez que vos livres sont indexés.",
@@ -428,7 +484,9 @@
         "text": "Contenu des pages uniquement",
         "code": "Code produit de l'éditeur (SKU)"
       }
-    }
+    },
+    "compendium": "Compendium",
+    "compendiumAll": "Tout afficher dans le Compendium"
   },
   "favorites": {
     "title": "Favoris",
@@ -1062,27 +1120,6 @@
       "noTags": "None"
     }
   },
-  "compendium": {
-    "title": "Compendium",
-    "subtitle_one": "{{count}} entrée dans le compendium",
-    "subtitle_other": "{{count}} entrées dans le compendium",
-    "subtitleFiltered_one": "{{count}} sur {{total}} entrées",
-    "subtitleFiltered_other": "{{count}} sur {{total}} entrées",
-    "searchPlaceholder": "Rechercher sorts, objets, dons…",
-    "edition": "Édition",
-    "categories": "Catégories",
-    "all": "Toutes",
-    "filters": "Filtres",
-    "any": "Toutes",
-    "empty": "Le compendium est vide : importez un jeu de règles pour le remplir.",
-    "noMatches": "Aucune entrée ne correspond.",
-    "loadFailed": "Impossible de charger le compendium."
-  },
-  "bestiary": {
-    "title": "Bestiaire",
-    "searchPlaceholder": "Rechercher des monstres…",
-    "empty": "Le bestiaire est vide : importez vos monstres comme jeu de règles personnel d'un schéma ne déclarant que des monstres."
-  },
   "settings": {
     "title": "Paramètres",
     "quickActions": {
@@ -1458,7 +1495,7 @@
       "title": "Lecteur",
       "description": "Comportement par défaut lors de l'ouverture d'un livre.",
       "defaultViewMode": "Mode d'affichage par défaut",
-      "viewModeHint": "« Par livre » mémorise le dernier mode utilisé pour chaque livre individuellement. Sur les petits écrans, la vue page est toujours utilisée quelle que soit ce paramètre.",
+      "viewModeHint": "« Par livre » mémorise le dernier mode utilisé pour chaque livre individuellement. Sur les petits écrans, la vue double page n'est pas disponible : la vue page est utilisée à la place.",
       "perBook": "Par livre",
       "page": "Page",
       "spread": "Double page",
@@ -1531,6 +1568,10 @@
       "description": "Tous les liens que vous avez créés. Copiez-en un à nouveau, ou révoquez-le pour qu'il cesse de fonctionner.",
       "noPermission": "Vous ne pouvez pas créer de liens de partage pour le moment. Vos liens existants sont suspendus, pas supprimés, et refonctionneront si un admin vous rend l'autorisation.",
       "none": "Vous n'avez créé aucun lien de partage."
+    },
+    "sidebarStats": {
+      "title": "Statistiques de la barre latérale",
+      "description": "Les statistiques au pied de votre barre latérale, jusqu'à 10, dans l'ordre de votre choix."
     }
   },
   "appSettings": {
@@ -1550,7 +1591,7 @@
     },
     "sidebarStats": {
       "title": "Statistiques de la barre latérale",
-      "description": "Choisissez quelles statistiques apparaissent dans le pied de page de la barre latérale."
+      "description": "Choisissez jusqu'à 10 statistiques pour le pied de la barre latérale, dans l'ordre. C'est le choix par défaut pour tous ; chacun peut choisir les siennes dans Préférences, dans ses paramètres."
     },
     "apiKeys": {
       "title": "Clés API",
@@ -1559,6 +1600,11 @@
       "allTitle": "Toutes les clés API",
       "allDescription": "Les clés API de tous les utilisateurs. Révoquez toute clé qui ne devrait plus servir ; chaque utilisateur gère les siennes depuis les paramètres de son compte.",
       "empty": "Aucune clé API pour l'instant.",
+      "apps": {
+        "title": "Applications connectées",
+        "description": "Les applications que vous avez autorisées à se connecter à votre compte, comme Claude. Révoquez-en une pour la déconnecter.",
+        "allDescription": "Les applications que les personnes de ce serveur ont autorisées à se connecter à leur compte. Révoquez-en une pour la déconnecter."
+      },
       "create": "Créer une clé API",
       "loadFailed": "Impossible de charger les clés API.",
       "actionFailed": "Cela n'a pas fonctionné. Veuillez réessayer.",
@@ -1578,7 +1624,8 @@
         "edit": "Modifier",
         "regenerate": "Régénérer",
         "revoke": "Révoquer",
-        "owner": "Propriétaire : {{name}}"
+        "owner": "Propriétaire : {{name}}",
+        "signsInThrough": "via {{host}}"
       },
       "dialog": {
         "createTitle": "Créer une clé API",
@@ -1615,7 +1662,8 @@
         "regenerateTitle": "Régénérer « {{name}} » ?",
         "regenerateMessage": "Une nouvelle clé est émise avec le même nom et les mêmes autorisations. La clé actuelle cesse de fonctionner immédiatement : tout ce qui l'utilise devra être mis à jour.",
         "revokeTitle": "Révoquer « {{name}} » ?",
-        "revokeMessage": "La clé est supprimée et cesse de fonctionner immédiatement. Cette action est irréversible."
+        "revokeMessage": "La clé est supprimée et cesse de fonctionner immédiatement. Cette action est irréversible.",
+        "revokeAppMessage": "L'application est déconnectée immédiatement. Elle vous demandera de vous reconnecter avant de pouvoir utiliser votre bibliothèque."
       },
       "groups": {
         "library": "Bibliothèque",
@@ -1638,7 +1686,7 @@
         },
         "systems": {
           "label": "Systèmes de jeu",
-          "description": "Les systèmes de jeu, leurs couvertures et dossiers de livres"
+          "description": "Les systèmes de jeu, leurs couvertures, dossiers de livres et compendiums"
         },
         "search": {
           "label": "Recherche",
@@ -2427,6 +2475,17 @@
     "saveCopy": "Enregistrer une copie",
     "sheetEditError": "Impossible d’ouvrir ou d’enregistrer cette fiche. Ce n’est peut-être pas un PDF valide.",
     "setArt": "Définir le portrait",
+    "makeToken": "Créer un pion",
+    "makeTokenFor": "Créer un pion pour {{name}}",
+    "remakeToken": "Créer un nouveau pion",
+    "remakeTokenFor": "Créer un nouveau pion pour {{name}}",
+    "downloadToken": "Télécharger le pion",
+    "downloadTokenFor": "Télécharger le pion de {{name}}",
+    "removeToken": "Retirer le pion",
+    "removeTokenFor": "Retirer le pion de {{name}}",
+    "removeTokenConfirm": "Retirer le pion de {{name}} ? Cette action est irréversible.",
+    "editToken": "Modifier le pion",
+    "editTokenFor": "Modifier le pion de {{name}}",
     "createToken": "Créer un pion…"
   },
   "sessions": {
@@ -2475,6 +2534,7 @@
       "weekly": "Hebdomadaire",
       "biweekly": "Bihebdomadaire",
       "monthly": "Mensuel",
+      "rotation": "En rotation",
       "custom": "Personnalisé"
     },
     "dayOfWeek": "Jour de la semaine",
@@ -2485,6 +2545,11 @@
     "setSessionTime": "Définir l'heure de session ({{tz}})",
     "referenceDate": "Date de référence - ancrage pour les semaines « actives »",
     "monthlyPattern": "{{week}} {{day}} de chaque mois",
+    "rotationLength": "Semaines du cycle",
+    "rotationWeek": "Semaine {{n}}",
+    "rotationWeekPattern": "Semaine {{n}} : {{days}}",
+    "rotationOff": "relâche",
+    "rotationReference": "La semaine 1 est la semaine du",
     "saveSchedule": "Enregistrer l'horaire",
     "remove": "Retirer",
     "saving": "Enregistrement…",
@@ -2725,6 +2790,7 @@
     "isbnLabel": "ISBN",
     "versionLabel": "Version",
     "languageLabel": "Language",
+    "languageNotSet": "Non précisée",
     "monthLabel": "Month",
     "dayLabel": "Day",
     "urlsLabel": "Links",
@@ -2982,6 +3048,7 @@
     "editHint": "Cliquez sur la carte pour ajouter un repère. Faites glisser un repère pour le déplacer, ou sélectionnez-le et utilisez les flèches (Maj pour de plus grands pas).",
     "missing": "Cette carte n'est plus dans la bibliothèque.",
     "noMap": "Aucune carte n'a encore été choisie pour cette page.",
+    "hidden": "Le MJ n'a pas partagé cette carte avec vous.",
     "pinsKept": "Son {{count}} repère est conservé et revient sur la nouvelle carte.",
     "pinsKept_other": "Ses {{count}} repères sont conservés et reviennent sur la nouvelle carte.",
     "locations": "Lieux",
@@ -3457,7 +3524,7 @@
       "patternPlaceholder": "{system} - [{publisher}] - {*} - {title}< (v{version}, {year})>",
       "fieldsLabel": "Champs",
       "insertField": "Insérer {{field}}",
-      "syntaxHint": "Du texte fixe et des champs. {*} correspond à n'importe quoi et est ignoré. Entourez une partie de < > pour la rendre facultative. Les nouveaux livres du dossier prennent leur titre dans le nom de fichier quand il correspond.",
+      "syntaxHint": "Du texte fixe et des champs. {*} correspond à n'importe quoi et est ignoré. Entourez une partie de < > pour la rendre facultative. {title:80} écrit au plus 80 caractères du titre lors du renommage. Les nouveaux livres du dossier prennent leur titre dans le nom de fichier quand il correspond.",
       "unsaved": "Enregistrez le modèle pour l'appliquer aux livres ci-dessus.",
       "saved": "Modèle enregistré. Les nouveaux livres de ce dossier en tirent leur titre.",
       "saveFailed": "Impossible d'enregistrer le modèle.",
@@ -3702,6 +3769,7 @@
       "audio": "Pochettes audio"
     },
     "searchPlaceholder": "Rechercher par nom ou dossier…",
+    "scopeToSystem": "Seulement {{name}} et ses sous-dossiers",
     "noResults": "Aucune image trouvée",
     "loadMore": "Afficher {{count}} de plus",
     "chooseFile": "Choisir une image",
@@ -3898,6 +3966,10 @@
     "sendToCharacter": "Envoyer à un personnage",
     "sendToOwnedCampaign": "Envoyer à une campagne que vous dirigez",
     "pickCharacterNext": "Choisir ensuite un personnage",
+    "updateToken": "Mettre à jour le pion",
+    "recipeFailed": "Les réglages de ce pion n'ont pas pu être chargés. Vous pouvez le recommencer à partir d'une nouvelle image.",
+    "recipeSourceGone": "L'image dont ce pion est issu n'est plus disponible. Le cadre et les couleurs sont conservés : choisissez une nouvelle image pour le terminer.",
+    "ownTokenHint": "Votre propre pion dans cette campagne",
     "chooseCharacter": "Choisir un personnage",
     "chooseCharacterHint": "À qui appartiendra ce pion dans {{name}}.",
     "frameVersions": "Versions"
@@ -3913,6 +3985,7 @@
   "campaignCharacters": {
     "title": "Personnages",
     "add": "Ajouter un personnage",
+    "yourToken": "Votre pion",
     "addTitle": "Amener l'un de vos personnages",
     "noneToAdd": "Tous vos personnages sont déjà ici, ou vous n'en avez pas encore.",
     "goToCharacters": "Aller aux personnages",
@@ -4027,6 +4100,7 @@
     "emptyBrowseFirst": "Aucune fiche installée. Parcourez le catalogue ou importez-en une.",
     "sourceProblems": "Problèmes de catalogue",
     "sourceUnreachable": "Impossible de lire {{url}} — ses fiches manquent dans cette liste.",
+    "sourceUnreadable": "Impossible de lire l'un des catalogues — certaines entrées manquent dans cette liste.",
     "catalogueSources": "Depuis {{count}} catalogues",
     "manageSheets": "Gérer les feuilles",
     "manageSheetsTab": "Feuilles",
@@ -4154,7 +4228,15 @@
     "giveToPlayerHelp": "Confiez ce personnage à un joueur de votre table. Vous pouvez continuer à le modifier jusqu'à ce qu'il le désactive.",
     "confirmGive": "Donner {{name}} à {{player}} ? Le personnage lui appartiendra. Vous pourrez continuer à le modifier jusqu'à ce qu'il le désactive.",
     "outOfSource": "hors source",
-    "outOfSourceHint": "D'un livre que cette campagne n'admet pas : reste et compte, mais n'est plus proposé."
+    "outOfSourceHint": "D'un livre que cette campagne n'admet pas : reste et compte, mais n'est plus proposé.",
+    "installForEveryone": "Installer pour tout le monde",
+    "updateForEveryone": "Mettre à jour pour tout le monde en v{{version}}",
+    "installedForEveryone": "Installée pour tout le monde",
+    "availableToEveryone": "Disponible pour tout le monde",
+    "forEveryone": "pour tout le monde",
+    "pasteForEveryone": "Installer pour tout le monde sur ce serveur",
+    "confirmUninstallForEveryone": "Retirer {{name}} pour tout le monde ? Les personnages créés avec sont conservés, et ceux qui en ont leur propre copie la gardent.",
+    "uninstallForEveryone": "Retirer {{name}} pour tout le monde"
   },
   "contentPacks": {
     "title": "Packs de contenu",
@@ -4377,6 +4459,27 @@
     "download": "Télécharger",
     "open": "Ouvrir",
     "sharedFrom": "Partagé depuis Grimoire"
+  },
+  "mcpConsent": {
+    "title": "{{app}} souhaite utiliser votre bibliothèque Grimoire",
+    "signedInAs": "Connecté en tant que {{name}}",
+    "hostLabel": "Après votre réponse, vous irez sur",
+    "hostHint": "Vérifiez que c'est bien le site attendu. Une application peut porter n'importe quel nom, mais elle ne peut pas changer l'endroit où elle vous envoie.",
+    "accessTitle": "Accès",
+    "readOnly": "Lecture seule (recommandé)",
+    "readOnlyHint": "Elle peut lire tout ce que votre compte peut lire, sans rien modifier.",
+    "customise": "Personnaliser",
+    "cannotApprove": "Vous ne pouvez pas autoriser ceci, car les clés API ne sont pas activées pour votre compte. Vous pouvez quand même refuser, pour que l'application cesse d'attendre.",
+    "eitherWay": "Quelle que soit votre réponse, vous irez sur {{host}}.",
+    "denyGoesTo": "Refuser vous envoie sur {{host}}.",
+    "deny": "Refuser",
+    "approve": "Autoriser",
+    "answerFailed": "Ça n'a pas fonctionné. Réessayez.",
+    "permissionsFailed": "Impossible de charger les autorisations. Choisissez Personnaliser pour réessayer.",
+    "goneTitle": "Cette demande de connexion n'est pas disponible",
+    "goneBody": "Elle a expiré, a déjà reçu une réponse ou a été lancée dans un autre navigateur, ou la connexion des applications est désactivée. Relancez la connexion à partir de l'application, dans ce navigateur.",
+    "failedTitle": "Impossible de charger cette demande de connexion",
+    "failedBody": "Essayez de recharger la page."
   },
   "merge": {
     "action": "Fusionner…",
@@ -4603,6 +4706,8 @@
       "removeMember": "Retirer {{name}} de la campagne",
       "removeMemberConfirm": "Retirer {{name}} de cette campagne ?",
       "removeNamed": "Retirer {{name}}",
+      "downloadNamed": "Télécharger {{name}}",
+      "editTokenNamed": "Modifier {{name}} dans l'éditeur de pions",
       "removeSheetConfirm": "Retirer la feuille de personnage de {{name}} ? C’est irréversible.",
       "removeSheetFor": "Retirer la feuille de personnage de {{name}}",
       "replaceSheetFor": "Remplacer la feuille de personnage de {{name}}",
@@ -5056,5 +5161,61 @@
     "showAll": "Toutes les notes",
     "loadFailed": "Impossible de charger les notes.",
     "retry": "Réessayer"
+  },
+  "compendium": {
+    "title": "Compendium",
+    "subtitle_one": "{{count}} entrée dans le compendium",
+    "subtitle_other": "{{count}} entrées dans le compendium",
+    "subtitleFiltered_one": "{{count}} sur {{total}} entrées",
+    "subtitleFiltered_other": "{{count}} sur {{total}} entrées",
+    "searchPlaceholder": "Rechercher sorts, objets, dons…",
+    "edition": "Édition",
+    "categories": "Catégories",
+    "all": "Toutes",
+    "tab": "Compendium",
+    "booksTab": "Livres",
+    "systemSections": "Sections du système",
+    "credits": "Crédits",
+    "fromRuleset": "de {{name}}",
+    "entryFailed": "Cette entrée n'a pas pu être chargée.",
+    "loadFailed": "Le compendium n'a pas pu être chargé.",
+    "backTo": "Retour à {{label}}",
+    "entryCount": "{{count}} entrée",
+    "entryCount_other": "{{count}} entrées",
+    "resultCount": "{{count}} résultat",
+    "resultCount_other": "{{count}} résultats",
+    "searchType": "Rechercher dans {{label}}",
+    "searchAll": "Rechercher dans le compendium",
+    "searchResults": "Résultats de recherche du compendium",
+    "filters": "Filtres",
+    "any": "Toutes",
+    "filterAny": "Tous",
+    "noEntries": "Aucune entrée ne correspond.",
+    "pages": "Pages",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "pageOf": "Page {{page}} sur {{pages}}",
+    "types": "Types de contenu",
+    "pickType": "Choisissez un type de contenu à parcourir, ou cherchez dans tous à la fois.",
+    "empty": "Le compendium de ce système est encore vide.",
+    "noMatches": "Aucune entrée ne correspond.",
+    "emptyEditor": "Le compendium de ce système est encore vide. Liez-lui un pack de contenu depuis Modifier.",
+    "notInstalled": "non installé",
+    "linksHeading": "Compendium",
+    "linksHelp": "Les packs de contenu qui remplissent l'onglet Compendium de ce système, et les fiches de personnage de ses joueurs. Chaque modification est enregistrée aussitôt.",
+    "packsLegend": "Packs de contenu",
+    "packsHelp": "Leurs entrées, et les ensembles de règles écrits pour les mêmes fiches, apparaissent dans le Compendium.",
+    "noPacks": "Aucun pack de contenu n'est installé. Un administrateur les installe depuis le catalogue des modules.",
+    "sheetsLegend": "Fiches de personnage",
+    "sheetsHelp": "Affichées sur la page du système comme raccourcis vers un nouveau personnage.",
+    "noSheets": "Vous n'avez aucune fiche de personnage installée.",
+    "characterSheets": "Fiches de personnage",
+    "newCharacterOn": "Nouveau personnage sur {{name}}",
+    "sheetNotInstalled": "Vous n'avez pas installé cette fiche"
+  },
+  "bestiary": {
+    "title": "Bestiaire",
+    "searchPlaceholder": "Rechercher des monstres…",
+    "empty": "Le bestiaire est vide : importez vos monstres comme jeu de règles personnel d'un schéma ne déclarant que des monstres."
   }
 }

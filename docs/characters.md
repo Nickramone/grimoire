@@ -97,6 +97,25 @@ Pasting is not a way around the safety rules: a pasted layout goes through the
 same tag allowlist as a downloaded one, and a pasted stylesheet through the same
 property filter.
 
+### Sheets for everyone (admin)
+
+An admin can install a sheet for **everyone on the server**, so a new player can
+start a character straight away and a system's [compendium](compendium.md) has
+the sheet to read its content types from. In **Browse sheets**, an admin sees
+**Install for everyone** beside each sheet's own **Install**, and **Update
+everyone** when the catalogue has a newer version. A pasted sheet goes to
+everyone when **Install for everyone on this server** is ticked.
+
+A sheet installed for everyone is listed in every account's **Manage sheets**,
+marked *for everyone*. Only an admin can update or remove it, and removing it
+keeps every character built on it, as uninstalling your own copy does. For
+anyone else the catalogue shows it as **Available to everyone** rather than
+offering an install.
+
+Your own copy of the same sheet still wins: someone who installed or pasted
+their own keeps using it, so an edit they made survives the admin installing
+the stock sheet. Removing your own copy puts you back on the one for everyone.
+
 ## Building a character
 
 **New character** opens a dialog: give the character a name, pick the sheet it
@@ -165,6 +184,33 @@ Change your mind and it follows: swap one background for another and the first
 one's skills and feat come off again. Only what a pick added is taken back, so
 a skill you gave yourself stays put. A choice it asks for can always be put off
 and made by hand later.
+
+### Buttons and questions
+
+A sheet can also carry buttons, and ask you a few questions at once.
+
+- **A button** makes several changes in one press - a long rest that clears
+  every counter it recovers and puts hit points back to their maximum. Some ask
+  you to confirm first. What a button writes is saved like an edit of your own,
+  so anything it changed can be typed over afterwards.
+- **A prompt** is a window of questions whose answers the sheet writes down: a
+  level gained asks for hit points, then an ability increase or a feat picked
+  from the catalog. A pick can open one, and so can a button or a box you tick.
+  Everything is on one page, phone included.
+
+A prompt can always be put off with **Choose later**. One that a pick opened is
+then listed above the sheet under **Choices to make**, to open again or
+dismiss; one a button opened is simply closed, since the button opens it again.
+What a prompt added because of a pick comes off again when you change that
+pick, like the pick's own additions.
+
+A field can react to being changed by hand, too - tick Concentrating and the
+sheet asks which spell. For a field you type in, it waits until you stop
+typing. Changes the sheet makes itself, through a button or a prompt, do not
+set these off.
+
+Which buttons and prompts exist is up to the sheet; a sheet without any works
+as before.
 
 ### You can set any value
 
@@ -243,6 +289,13 @@ edit reaches every character that chose it. Anything a pack does not have you
 can still type in by hand: every catalog field that allows it has an **Add
 custom** button, so the catalog is there when you want it and ignorable when you
 do not.
+
+A pack's content can also be read on its own, outside any character: link the
+pack to a library system and it fills that system's [Compendium](compendium.md)
+tab, where its spells, conditions, monsters and rules can be browsed and
+searched. A pack can declare content types its sheet does not have, which is
+how the SRD packs carry conditions, rules and monsters. A GM can add entries of
+those types to a ruleset too.
 
 ## Rulesets
 

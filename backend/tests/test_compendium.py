@@ -1,60 +1,115 @@
-"""Tests for the compendium: one schema's readable entries, across content types.
+"""Tests for a system's compendium (issue #835) and pack-declared content types.
 
-What matters is that it shows exactly what the caller may read (server and
-campaign rulesets, never someone else's personal one), that a player without
-the character sheet installed can still browse, and that search ranks a name
-match above a match in the text.
+A compendium is the rules content linked to a library system: the content
+packs an editor links to it, plus the rulesets written for the sheets those
+packs and the system's linked sheets serve. These cover the links, how a type
+gets its definition (sheet, pack declaration, inferred), browsing and search,
+and that everything follows who may see the system and its rulesets.
 """
-import datetime
+import json
+import os
 
 import pytest
 
 from backend.config import SessionLocal
 from backend.models import (
-    AppSetting,
-    Campaign,
-    CampaignMember,
     CharacterSchema,
     GameSystem,
     Ruleset,
     RulesetEntry,
+    SystemCharacterSheet,
+    SystemContentPack,
 )
+from backend.services.characters import packs
+from backend.services.characters.schema import SchemaError, validate_content_types
+from backend.services.characters.user_schemas import catalog_document
 
+from .conftest import make_game_system
 
-SCHEMA = {
-    "id": "comp-demo",
+SHEET_ID = "compendium-demo"
+
+SHEET = {
+    "id": SHEET_ID,
     "name": "Compendium Demo",
+    "system": "Demo RPG",
     "content_types": {
         "spell": {
             "label": "Spell",
+            "label_plural": "Spells",
             "identity_field": "name",
-            "search_fields": ["name", "description"],
-            "filter_fields": ["level"],
             "sort_default": ["level", "name"],
-            "compact_display": "{name} — level {level}",
-            "fields": {
-                "name": {"type": "text", "label": "Name"},
-                "level": {"type": "number", "label": "Level"},
-                "description": {"type": "text", "label": "Description"},
-            },
-        },
-        "item": {
-            "label": "Item",
-            "identity_field": "name",
             "search_fields": ["name", "description"],
+            "filter_fields": ["level", "school"],
+            "compact_display": "{school} {level}",
             "fields": {
-                "name": {"type": "text", "label": "Name"},
-                "description": {"type": "text", "label": "Description"},
+                "name": {"type": "text"},
+                "level": {"type": "number"},
+                "school": {"type": "text"},
+                "description": {"type": "textarea"},
             },
-        },
-        "monster": {
-            "label": "Monster",
-            "identity_field": "name",
-            "fields": {"name": {"type": "text", "label": "Name"}},
-        },
+        }
     },
-    "fields": {},
+    "fields": {"spells": {"type": "content_list", "content_type": "spell"}},
 }
+
+#: Reference material no sheet declares: the pack describes it itself.
+DECLARED = {
+    "condition": {
+        "label": "Condition",
+        "label_plural": "Conditions",
+        "identity_field": "name",
+        "search_fields": ["name", "description"],
+        "fields": {"name": {"type": "text"}, "description": {"type": "textarea"}},
+    },
+    # A clash with the sheet: the sheet's definition must win.
+    "spell": {
+        "label": "Pack Spell",
+        "identity_field": "name",
+        "fields": {"name": {"type": "text"}, "secret": {"type": "text"}},
+    },
+}
+
+SPELLS = [
+    {"_id": "fireball", "name": "Fireball", "level": 3, "school": "Evocation",
+     "description": "A bright streak flashes to a point you choose.", "secret": "dropped"},
+    {"_id": "shield", "name": "Shield", "level": 1, "school": "Abjuration",
+     "description": "An invisible barrier of magical force appears."},
+    {"_id": "wish", "name": "Wish", "level": 9, "school": "Conjuration",
+     "description": "The mightiest spell a mortal can cast."},
+]
+CONDITIONS = [
+    {"_id": "prone", "name": "Prone", "description": "You are lying on the ground."},
+    {"_id": "blinded", "name": "Blinded", "description": "You cannot see."},
+]
+
+
+def _write_pack(root, pack_id, *, schema_id=SHEET_ID, content=None, meta=None):
+    directory = os.path.join(root, pack_id)
+    os.makedirs(directory, exist_ok=True)
+    payload = {
+        "pack_id": pack_id,
+        "schema_id": schema_id,
+        "name": f"Pack {pack_id}",
+        "license": "CC-BY-4.0",
+        "attribution": f"{pack_id} credit, CC BY 4.0.",
+        "source": "srd",
+        "content_types": DECLARED,
+    }
+    payload.update(meta or {})
+    payload = {key: value for key, value in payload.items() if value is not None}
+    with open(os.path.join(directory, "_meta.json"), "w") as handle:
+        json.dump(payload, handle)
+    for content_type, rows in (content or {"spell": SPELLS, "condition": CONDITIONS}).items():
+        with open(os.path.join(directory, f"{content_type}.json"), "w") as handle:
+            json.dump(rows, handle)
+    return directory
+
+
+@pytest.fixture
+def pack_root(tmp_path, monkeypatch):
+    root = str(tmp_path / "character-content")
+    monkeypatch.setattr(packs, "CONTENT_DIR", root)
+    return root
 
 
 @pytest.fixture(autouse=True)
@@ -62,438 +117,416 @@ def _clean():
     yield
     db = SessionLocal()
     try:
+        db.execute(packs.text("DELETE FROM content_search"))
+        db.query(packs.ContentEntry).delete()
+        db.query(packs.ContentPack).delete()
+        db.query(SystemContentPack).delete()
+        db.query(SystemCharacterSheet).delete()
         db.query(RulesetEntry).delete()
         db.query(Ruleset).delete()
+        db.query(CharacterSchema).filter(
+            CharacterSchema.schema_id.in_([SHEET_ID, "other-sheet"])
+        ).delete(synchronize_session=False)
+        db.commit()
+    finally:
+        db.close()
+
+
+def _sync(pack_root, *pack_ids, **kwargs):
+    for pack_id in pack_ids:
+        _write_pack(pack_root, pack_id, **kwargs)
+    db = SessionLocal()
+    try:
+        packs.sync_packs(db)
+    finally:
+        db.close()
+
+
+def _install_sheet(client, headers, document=SHEET, **params):
+    response = client.post(
+        "/api/characters/schemas", json={"document": document}, headers=headers, params=params
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _link(client, headers, system_id, **body):
+    return client.put(f"/api/systems/{system_id}/compendium/links", json=body, headers=headers)
+
+
+@pytest.fixture
+def system():
+    row = make_game_system()
+    yield row
+    db = SessionLocal()
+    try:
+        db.query(GameSystem).filter_by(id=row.id).delete()
         db.commit()
     finally:
         db.close()
 
 
 @pytest.fixture
-def schema(client, admin_headers, gm_headers):
-    """Installed by the admin and the GM only: the player has no sheet."""
-    for headers in (admin_headers, gm_headers):
-        client.post("/api/characters/schemas", json={"document": SCHEMA}, headers=headers)
-    yield
-    for headers in (admin_headers, gm_headers):
-        client.delete("/api/characters/schemas/comp-demo", headers=headers)
+def srd(client, admin_headers, pack_root, system):
+    """The demo SRD installed and linked to the system, the sheet server-wide."""
+    _install_sheet(client, admin_headers, server_wide="true")
+    _sync(pack_root, "demo-srd")
+    response = _link(client, admin_headers, system.id, pack_ids=["demo-srd"], sheet_ids=[SHEET_ID])
+    assert response.status_code == 200, response.text
+    return system
 
 
-def _ruleset(client, headers, name, **extra):
-    payload = {"schema_id": "comp-demo", "name": name}
-    payload.update(extra)
-    resp = client.post("/api/rulesets", json=payload, headers=headers)
-    assert resp.status_code == 200, resp.text
-    return resp.json()["id"]
+# --- pack-declared content types ---------------------------------------------
 
 
-def _entry(client, headers, ruleset_id, content_type, **data):
-    resp = client.post(
-        f"/api/rulesets/{ruleset_id}/entries",
-        json={"content_type": content_type, "data": data},
-        headers=headers,
-    )
-    assert resp.status_code == 200, resp.text
+class TestPackDeclaredTypes:
+    def test_declared_types_are_validated_like_a_sheets(self):
+        assert validate_content_types(DECLARED) is DECLARED
+        with pytest.raises(SchemaError, match="identity_field"):
+            validate_content_types({"rule": {"identity_field": "title", "fields": {"name": {"type": "text"}}}})
+        with pytest.raises(SchemaError, match="must be an object"):
+            validate_content_types(["condition"])
+
+    def test_a_bad_declaration_refuses_the_pack(self, pack_root):
+        directory = _write_pack(
+            pack_root, "bad-decl", meta={"content_types": {"rule": {"fields": {}}}}
+        )
+        db = SessionLocal()
+        try:
+            with pytest.raises(packs.PackError, match="needs at least one field"):
+                packs.load_pack(db, directory)
+        finally:
+            db.rollback()
+            db.close()
+
+    def test_declared_types_coerce_entries_and_the_sheet_wins_a_clash(self, pack_root):
+        directory = _write_pack(pack_root, "declared")
+        db = SessionLocal()
+        try:
+            pack = packs.load_pack(db, directory, schema_document=SHEET)
+            db.commit()
+            assert set(pack.content_types) == {"condition", "spell"}
+            rows = {
+                row.entry_id: row
+                for row in db.query(packs.ContentEntry).filter_by(pack_id=pack.id).all()
+            }
+            # The sheet's spell has no `secret`, so the pack's clashing
+            # declaration did not get to keep it.
+            assert "secret" not in rows["fireball"].data
+            assert rows["fireball"].data["level"] == 3
+            assert rows["prone"].data == {
+                "name": "Prone", "description": "You are lying on the ground."
+            }
+        finally:
+            db.close()
+
+    def test_without_the_sheet_the_pack_declaration_coerces(self, pack_root):
+        directory = _write_pack(pack_root, "alone")
+        db = SessionLocal()
+        try:
+            pack = packs.load_pack(db, directory)
+            db.commit()
+            fireball = (
+                db.query(packs.ContentEntry)
+                .filter_by(pack_id=pack.id, entry_id="fireball")
+                .one()
+            )
+            assert fireball.data == {"name": "Fireball", "secret": "dropped"}
+        finally:
+            db.close()
+
+    def test_catalog_document_adds_pack_types_under_the_sheet(
+        self, client, player_headers, player_id, pack_root
+    ):
+        _sync(pack_root, "demo-srd")
+        db = SessionLocal()
+        try:
+            # No sheet: the packs' own types still describe a catalog.
+            alone = catalog_document(db, player_id, SHEET_ID)
+            assert set(alone["content_types"]) == {"condition", "spell"}
+            assert alone["content_types"]["spell"]["label"] == "Pack Spell"
+        finally:
+            db.close()
+        _install_sheet(client, player_headers)
+        db = SessionLocal()
+        try:
+            merged = catalog_document(db, player_id, SHEET_ID)
+            assert merged["content_types"]["spell"]["label"] == "Spell"
+            assert "condition" in merged["content_types"]
+            assert merged["fields"]  # the rest of the sheet is untouched
+        finally:
+            db.close()
+
+    def test_a_ruleset_can_hold_a_pack_declared_type(
+        self, client, admin_headers, pack_root
+    ):
+        _sync(pack_root, "demo-srd")
+        ruleset = client.post(
+            "/api/rulesets", json={"name": "Table rules", "schema_id": SHEET_ID},
+            headers=admin_headers,
+        ).json()
+        response = client.post(
+            f"/api/rulesets/{ruleset['id']}/entries",
+            json={"content_type": "condition", "data": {"name": "Dazed", "description": "Reeling."}},
+            headers=admin_headers,
+        )
+        assert response.status_code == 200, response.text
+        types = client.get(f"/api/content/{SHEET_ID}/types", headers=admin_headers).json()
+        assert "condition" in {row["name"] for row in types["content_types"]}
 
 
-@pytest.fixture
-def server_rules(client, admin_headers, schema):
-    rid = _ruleset(client, admin_headers, "Core")
-    _entry(client, admin_headers, rid, "spell", name="Fireball", level=3,
-           description="A bright streak flashes.")
-    _entry(client, admin_headers, rid, "spell", name="Shield", level=1,
-           description="An invisible barrier of magical force.")
-    _entry(client, admin_headers, rid, "spell", name="Fire Bolt", level=0,
-           description="You hurl a mote of fire.")
-    _entry(client, admin_headers, rid, "item", name="Flame Tongue",
-           description="Fire damage when you speak the command word.")
-    return rid
+# --- links -------------------------------------------------------------------
 
 
-def _get(client, headers, **params):
-    resp = client.get("/api/content/compendium", params=params, headers=headers)
-    assert resp.status_code == 200, resp.text
-    return resp.json()
+class TestLinks:
+    def test_an_editor_links_packs_and_sheets(self, client, gm_headers, pack_root, system):
+        _install_sheet(client, gm_headers)
+        _sync(pack_root, "demo-srd", "extra")
+        response = _link(
+            client, gm_headers, system.id, pack_ids=["extra", "demo-srd"], sheet_ids=[SHEET_ID]
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert [pack["pack_id"] for pack in body["packs"]] == ["extra", "demo-srd"]
+        assert body["packs"][1]["attribution"] == "demo-srd credit, CC BY 4.0."
+        assert body["sheets"] == [
+            {"schema_id": SHEET_ID, "name": "Compendium Demo", "system": "Demo RPG",
+             "available": True, "server_wide": False}
+        ]
+        assert body["can_edit"] is True
+        client.delete(f"/api/characters/schemas/{SHEET_ID}", headers=gm_headers)
+
+    def test_leaving_a_list_out_leaves_it_alone(self, client, admin_headers, srd):
+        response = _link(client, admin_headers, srd.id, sheet_ids=[])
+        body = response.json()
+        assert [pack["pack_id"] for pack in body["packs"]] == ["demo-srd"]
+        assert body["sheets"] == []
+
+    def test_a_player_cannot_change_links(self, client, player_headers, srd):
+        assert _link(client, player_headers, srd.id, pack_ids=[]).status_code == 403
+
+    def test_a_new_link_must_name_something_installed(self, client, admin_headers, srd):
+        response = _link(client, admin_headers, srd.id, pack_ids=["demo-srd", "nope"])
+        assert response.status_code == 400
+        assert "nope" in response.json()["detail"]
+        response = _link(client, admin_headers, srd.id, sheet_ids=["not-a-sheet"])
+        assert response.status_code == 400
+
+    def test_a_link_outlives_its_pack(self, client, admin_headers, pack_root, srd):
+        db = SessionLocal()
+        try:
+            packs.uninstall_pack(db, "demo-srd")
+        finally:
+            db.close()
+        body = client.get(f"/api/systems/{srd.id}/compendium", headers=admin_headers).json()
+        assert body["packs"] == [
+            {"pack_id": "demo-srd", "name": "demo-srd", "schema_id": "", "version": "",
+             "description": "", "license": "", "license_url": "", "attribution": "",
+             "source_url": "", "entry_count": 0, "installed": False}
+        ]
+        # Re-saving keeps the stale link rather than refusing it.
+        assert _link(client, admin_headers, srd.id, pack_ids=["demo-srd"]).status_code == 200
+        _sync(pack_root, "demo-srd")
+        body = client.get(f"/api/systems/{srd.id}/compendium", headers=admin_headers).json()
+        assert body["packs"][0]["installed"] is True
+
+    def test_too_many_links_are_refused(self, client, admin_headers, srd):
+        response = _link(client, admin_headers, srd.id, pack_ids=[f"p{i}" for i in range(60)])
+        assert response.status_code == 400
+
+    def test_links_go_with_their_system(self, client, admin_headers, srd):
+        db = SessionLocal()
+        try:
+            db.query(GameSystem).filter_by(id=srd.id).delete()
+            db.commit()
+            assert db.query(SystemContentPack).filter_by(game_system_id=srd.id).count() == 0
+            assert db.query(SystemCharacterSheet).filter_by(game_system_id=srd.id).count() == 0
+        finally:
+            db.close()
+
+
+# --- reading it ----------------------------------------------------------------
 
 
 class TestCompendium:
-    def test_it_lists_every_type_with_its_count(self, client, admin_headers, server_rules):
-        body = _get(client, admin_headers, schema_id="comp-demo")
-        assert body["schema_id"] == "comp-demo"
-        counts = {t["name"]: t["entry_count"] for t in body["content_types"]}
-        # A type with no readable entries gets no chip.
-        assert counts == {"spell": 3, "item": 1}
-        assert body["total"] == 4
-        # Without a type the list is alphabetical across types.
-        assert [e["name"] for e in body["entries"]] == [
-            "Fire Bolt", "Fireball", "Flame Tongue", "Shield"
-        ]
-        assert body["filters_available"] == {}
+    def test_lists_each_type_with_its_count(self, client, player_headers, srd):
+        body = client.get(f"/api/systems/{srd.id}/compendium", headers=player_headers).json()
+        types = {row["name"]: row for row in body["content_types"]}
+        assert types["spell"]["entry_count"] == 3
+        assert types["spell"]["label_plural"] == "Spells"  # the sheet's, not the pack's
+        assert types["condition"]["entry_count"] == 2
+        assert body["can_edit"] is False
+        # The server-wide sheet is one every player can start a character on.
+        assert body["sheets"][0]["available"] is True
+        assert body["sheets"][0]["server_wide"] is True
 
-    def test_it_defaults_to_the_schema_with_content(self, client, admin_headers, server_rules):
-        body = _get(client, admin_headers)
-        assert body["schema_id"] == "comp-demo"
-        assert {
-            "schema_id": "comp-demo",
-            "name": "Compendium Demo",
-            "entry_count": 4,
-            "systems": [],
-            "bestiary": False,
-        } in body["schemas"]
+    def test_browse_sorts_filters_and_pages(self, client, player_headers, srd):
+        url = f"/api/systems/{srd.id}/compendium/spell"
+        body = client.get(url, headers=player_headers).json()
+        assert [row["name"] for row in body["entries"]] == ["Shield", "Fireball", "Wish"]
+        assert body["entries"][0]["display"] == "Abjuration 1"
+        assert body["entries"][0]["origin"] == "demo-srd"
+        assert {o["value"] for o in body["filters_available"]["school"]} == {
+            "Abjuration", "Conjuration", "Evocation"
+        }
+        filtered = client.get(url, params={"filter[school]": "evocation"}, headers=player_headers)
+        assert [row["name"] for row in filtered.json()["entries"]] == ["Fireball"]
+        paged = client.get(url, params={"page": 2, "page_size": 2}, headers=player_headers).json()
+        assert [row["name"] for row in paged["entries"]] == ["Wish"]
+        assert paged["total"] == 3
 
-    def test_one_type_sorts_by_its_default_and_offers_facets(
-        self, client, admin_headers, server_rules
-    ):
-        body = _get(client, admin_headers, schema_id="comp-demo", content_type="spell")
-        assert [e["name"] for e in body["entries"]] == ["Fire Bolt", "Shield", "Fireball"]
-        assert {f["value"] for f in body["filters_available"]["level"]} == {"0", "1", "3"}
-
-        filtered = client.get(
-            "/api/content/compendium",
-            params={"schema_id": "comp-demo", "content_type": "spell", "filter[level]": "3"},
-            headers=admin_headers,
+    def test_browse_searches(self, client, player_headers, srd):
+        body = client.get(
+            f"/api/systems/{srd.id}/compendium/spell",
+            params={"search": "barri"},
+            headers=player_headers,
         ).json()
-        assert [e["name"] for e in filtered["entries"]] == ["Fireball"]
+        assert [row["name"] for row in body["entries"]] == ["Shield"]
 
-    def test_search_ranks_name_matches_first(self, client, admin_headers, server_rules):
-        body = _get(client, admin_headers, schema_id="comp-demo", search="fire")
-        # Names starting with "fire" first, then the item that mentions fire.
-        assert [e["name"] for e in body["entries"]] == ["Fire Bolt", "Fireball", "Flame Tongue"]
-
-    def test_the_summary_leaves_out_the_name(self, client, admin_headers, server_rules):
-        body = _get(client, admin_headers, schema_id="comp-demo", content_type="spell",
-                    search="fireball")
-        assert body["entries"][0]["display"] == "level 3"
-
-    def test_it_pages(self, client, admin_headers, server_rules):
-        body = _get(client, admin_headers, schema_id="comp-demo", page=2, page_size=3)
-        assert body["total"] == 4
-        assert [e["name"] for e in body["entries"]] == ["Shield"]
-
-    def test_a_player_without_the_sheet_still_reads_it(
-        self, client, player_headers, server_rules
-    ):
-        body = _get(client, player_headers, schema_id="comp-demo")
-        assert body["total"] == 4
-        assert {t["name"] for t in body["content_types"]} == {"spell", "item"}
-
-    def test_someone_elses_personal_ruleset_stays_out(
-        self, client, gm_headers, player_headers, gm_id, server_rules
-    ):
-        # Personal rulesets are not created through the API any more, only
-        # carried over from older versions, so this one goes in directly.
-        db = SessionLocal()
-        try:
-            mine = Ruleset(owner_id=gm_id, schema_id="comp-demo", name="GM's notes")
-            db.add(mine)
-            db.flush()
-            db.add(RulesetEntry(ruleset_id=mine.id, schema_id="comp-demo", content_type="monster",
-                                entry_id="secret-dragon", name="Secret Dragon",
-                                data={"name": "Secret Dragon"}))
-            db.commit()
-        finally:
-            db.close()
-        gm_body = _get(client, gm_headers, schema_id="comp-demo")
-        player_body = _get(client, player_headers, schema_id="comp-demo")
-        assert "Secret Dragon" in [e["name"] for e in gm_body["entries"]]
-        assert "Secret Dragon" not in [e["name"] for e in player_body["entries"]]
-
-    def test_a_campaign_ruleset_reaches_its_table_only(
-        self, client, admin_headers, gm_headers, player_headers, gm_id, player_id, server_rules
-    ):
-        db = SessionLocal()
-        try:
-            campaign = Campaign(name="Table", owner_id=gm_id)
-            db.add(campaign)
-            db.flush()
-            db.add(CampaignMember(campaign_id=campaign.id, user_id=player_id, status="accepted"))
-            db.commit()
-            campaign_id = campaign.id
-        finally:
-            db.close()
-        rid = _ruleset(client, gm_headers, "Table rules", campaign_id=campaign_id)
-        _entry(client, gm_headers, rid, "item", name="Table Relic")
-        assert "Table Relic" in [
-            e["name"] for e in _get(client, player_headers, search="relic")["entries"]
-        ]
-        assert "Table Relic" not in [
-            e["name"] for e in _get(client, admin_headers, search="relic")["entries"]
-        ]
-
-    def test_nothing_readable_is_an_empty_compendium(self, client, player_headers):
-        body = _get(client, player_headers, schema_id="nope")
-        assert body["entries"] == []
-        assert body["total"] == 0
-
-
-class TestCompendiumEntry:
-    def test_a_player_without_the_sheet_opens_an_entry(
-        self, client, player_headers, server_rules
-    ):
-        resp = client.get(
-            "/api/content/compendium/spell/fireball",
-            params={"schema_id": "comp-demo"},
-            headers=player_headers,
+    def test_an_entry_comes_with_its_definition(self, client, player_headers, srd):
+        response = client.get(
+            f"/api/systems/{srd.id}/compendium/condition/prone", headers=player_headers
         )
-        assert resp.status_code == 200, resp.text
-        body = resp.json()
-        assert body["entry"]["name"] == "Fireball"
-        assert body["content_type"]["name"] == "spell"
-        assert "level" in body["content_type"]["fields"]
+        assert response.status_code == 200
+        body = response.json()
+        assert body["name"] == "Prone"
+        assert body["type_definition"]["label"] == "Condition"
+        assert set(body["type_definition"]["fields"]) == {"name", "description"}
+        missing = client.get(
+            f"/api/systems/{srd.id}/compendium/condition/nope", headers=player_headers
+        )
+        assert missing.status_code == 404
 
-    def test_an_unknown_entry_or_type_is_404(self, client, player_headers, server_rules):
-        for path in ("/api/content/compendium/spell/nope", "/api/content/compendium/nope/fireball"):
-            resp = client.get(path, params={"schema_id": "comp-demo"}, headers=player_headers)
-            assert resp.status_code == 404
+    def test_a_type_nobody_declares_is_inferred(self, client, player_headers, pack_root, system,
+                                                admin_headers):
+        _sync(
+            pack_root,
+            "bare",
+            schema_id="other-sheet",
+            meta={"content_types": None},
+            content={"rule": [
+                {"_id": "cover", "name": "Cover", "bonus": 2,
+                 "description": "Walls, trees and creatures can provide cover.\nHalf or more."},
+            ]},
+        )
+        _link(client, admin_headers, system.id, pack_ids=["bare"])
+        body = client.get(f"/api/systems/{system.id}/compendium", headers=player_headers).json()
+        rule = next(row for row in body["content_types"] if row["name"] == "rule")
+        assert rule["label"] == "Rule"
+        assert rule["fields"]["bonus"]["type"] == "number"
+        assert rule["fields"]["description"]["type"] == "textarea"
+        entry = client.get(
+            f"/api/systems/{system.id}/compendium/rule/cover", headers=player_headers
+        ).json()
+        assert entry["data"]["bonus"] == 2
 
-
-class TestCompendiumSchemaFallback:
-    def test_a_broken_copy_is_skipped_for_a_valid_one(
-        self, client, player_headers, player_id, server_rules
+    def test_rulesets_join_in_and_unchanged_copies_do_not(
+        self, client, admin_headers, gm_headers, player_headers, gm_id, srd
     ):
-        """The player's own copy is unreadable, so the newest valid one stands in."""
         db = SessionLocal()
         try:
-            db.add(CharacterSchema(user_id=player_id, schema_id="comp-demo", name="Broken",
-                                   document={"broken": True},
-                                   updated_at=datetime.datetime(2999, 1, 1)))
+            server = Ruleset(name="SRD copy", schema_id=SHEET_ID, source_pack_id="demo-srd")
+            house = Ruleset(name="GM's notes", schema_id=SHEET_ID, owner_id=gm_id)
+            db.add_all([server, house])
+            db.flush()
+            shield = next(row for row in SPELLS if row["_id"] == "shield")
+            db.add_all([
+                # The SRD's shield, imported as is: shown once, as the pack's.
+                RulesetEntry(ruleset_id=server.id, schema_id=SHEET_ID, content_type="spell",
+                             entry_id="shield", name="Shield",
+                             data={k: v for k, v in shield.items() if k != "_id"}),
+                # A house version of fireball: shown beside the SRD's.
+                RulesetEntry(ruleset_id=server.id, schema_id=SHEET_ID, content_type="spell",
+                             entry_id="fireball", name="Fireball",
+                             data={"name": "Fireball", "level": 4, "school": "Evocation"}),
+                # Personal to the GM: nobody else sees it.
+                RulesetEntry(ruleset_id=house.id, schema_id=SHEET_ID, content_type="condition",
+                             entry_id="marked", name="Marked",
+                             data={"name": "Marked", "description": "Hunted."}),
+            ])
+            db.commit()
+            server_id = server.id
+        finally:
+            db.close()
+
+        url = f"/api/systems/{srd.id}/compendium/spell"
+        entries = client.get(url, headers=player_headers).json()["entries"]
+        assert [(row["name"], row["ruleset"]) for row in entries] == [
+            # Sorted by level: the house Fireball is a 4th-level spell.
+            ("Shield", False), ("Fireball", False), ("Fireball", True), ("Wish", False)
+        ]
+        house_fireball = client.get(
+            f"{url}/fireball", params={"origin": f"ruleset:{server_id}"}, headers=player_headers
+        ).json()
+        assert house_fireball["data"]["level"] == 4
+        assert house_fireball["ruleset_name"] == "SRD copy"
+        # Without an origin the pack's entry wins.
+        assert client.get(f"{url}/fireball", headers=player_headers).json()["data"]["level"] == 3
+
+        def conditions(headers):
+            body = client.get(f"/api/systems/{srd.id}/compendium", headers=headers).json()
+            return next(r for r in body["content_types"] if r["name"] == "condition")["entry_count"]
+
+        assert conditions(gm_headers) == 3
+        assert conditions(player_headers) == 2
+
+    def test_search_covers_every_type(self, client, player_headers, srd):
+        body = client.get(
+            f"/api/systems/{srd.id}/compendium/search", params={"q": "ground"},
+            headers=player_headers,
+        ).json()
+        assert [(row["name"], row["type_label"]) for row in body["results"]] == [
+            ("Prone", "Condition")
+        ]
+        assert body["results"][0]["systems"] == [{"id": srd.id, "name": srd.name}]
+
+
+class TestAccess:
+    def test_a_hidden_system_hides_its_compendium(self, client, player_headers, admin_headers, srd):
+        db = SessionLocal()
+        try:
+            db.query(GameSystem).filter_by(id=srd.id).update({"access_level": "gm"})
             db.commit()
         finally:
             db.close()
-        try:
-            body = _get(client, player_headers, schema_id="comp-demo", content_type="spell")
-            assert body["total"] == 3
-        finally:
-            db = SessionLocal()
-            try:
-                db.query(CharacterSchema).filter_by(user_id=player_id, schema_id="comp-demo").delete()
-                db.commit()
-            finally:
-                db.close()
+        for path in ("", "/spell", "/spell/fireball", "/search?q=fire"):
+            url = f"/api/systems/{srd.id}/compendium{path}"
+            assert client.get(url, headers=player_headers).status_code == 404, path
+        assert client.get(f"/api/systems/{srd.id}/compendium", headers=admin_headers).status_code == 200
+        results = client.get("/api/compendium/search", params={"q": "fire"},
+                             headers=player_headers).json()["results"]
+        assert results == []
 
-    def test_a_schema_nobody_installed_has_no_entries(self, client, player_headers):
-        resp = client.get(
-            "/api/content/compendium/spell/fireball",
-            params={"schema_id": "nobody-has-it"},
-            headers=player_headers,
-        )
-        assert resp.status_code == 404
+    def test_a_missing_system_is_404(self, client, player_headers):
+        assert client.get("/api/systems/nope/compendium", headers=player_headers).status_code == 404
 
 
 class TestGlobalSearch:
-    def test_the_search_page_lists_compendium_entries(
-        self, client, player_headers, server_rules
-    ):
-        resp = client.get("/api/search", params={"q": "fire"}, headers=player_headers)
-        assert resp.status_code == 200, resp.text
-        hits = resp.json()["compendium"]
-        assert [h["name"] for h in hits] == ["Fire Bolt", "Fireball", "Flame Tongue"]
-        assert hits[0]["content_type"] == "spell"
-        assert hits[0]["type_label"] == "Spell"
-        assert hits[0]["schema_id"] == "comp-demo"
-        assert hits[0]["schema_name"] == "Compendium Demo"
-        assert hits[0]["display"] == "level 0"
-        assert resp.json()["total"] >= 3
+    def test_finds_entries_across_systems_once(self, client, admin_headers, player_headers, srd):
+        second = make_game_system()
+        try:
+            _link(client, admin_headers, second.id, pack_ids=["demo-srd"])
+            body = client.get(
+                "/api/compendium/search", params={"q": "fire"}, headers=player_headers
+            ).json()
+            assert [row["name"] for row in body["results"]] == ["Fireball"]
+            assert {s["id"] for s in body["results"][0]["systems"]} == {srd.id, second.id}
 
-    def test_it_honours_the_limit(self, client, player_headers, server_rules):
-        resp = client.get("/api/search", params={"q": "fire", "limit": 2}, headers=player_headers)
-        assert len(resp.json()["compendium"]) == 2
+            only = client.get(
+                "/api/compendium/search", params={"q": "fire", "system_id": second.id},
+                headers=player_headers,
+            ).json()
+            assert [s["id"] for s in only["results"][0]["systems"]] == [second.id]
+        finally:
+            db = SessionLocal()
+            db.query(GameSystem).filter_by(id=second.id).delete()
+            db.commit()
+            db.close()
 
-    def test_a_metadata_search_leaves_it_out(self, client, player_headers, server_rules):
-        resp = client.get("/api/search", params={"q": "title:fire"}, headers=player_headers)
-        assert resp.json()["compendium"] == []
+    def test_a_short_query_finds_nothing(self, client, player_headers, srd):
+        body = client.get("/api/compendium/search", params={"q": "f"}, headers=player_headers)
+        assert body.json() == {"results": []}
 
-    def test_a_book_scoped_search_leaves_it_out(self, client, player_headers, server_rules):
-        resp = client.get(
-            "/api/search", params={"q": "fire", "book_id": "any"}, headers=player_headers
-        )
-        assert resp.json()["compendium"] == []
-
-
-@pytest.mark.parametrize("template, expected", [
-    ("{name} — {school} {level}", "evocation 3"),
-    ("{school} · {name}", "evocation"),
-    ("{name}", ""),
-    ("{school} {level}", "evocation 3"),
-])
-def test_render_summary_drops_the_name(template, expected):
-    from backend.routers.content._helpers import render_summary
-    data = {"name": "Fireball", "school": "evocation", "level": 3}
-    assert render_summary(template, data) == expected
-
-
-@pytest.fixture
-def linked_systems():
-    """An open and an admin-only system linked to the schema, one unlinked."""
-    from backend.tests.conftest import make_game_system
-
-    from backend.services import compendium_links
-
-    made = {
-        "open": make_game_system(name="Demo 2024"),
-        "hidden": make_game_system(name="Demo Restricted", access_level="admin"),
-        "other": make_game_system(name="Other Game"),
-    }
-    db = SessionLocal()
-    try:
-        compendium_links.link(db, made["open"].id, "comp-demo")
-        compendium_links.link(db, made["hidden"].id, "comp-demo")
-        db.commit()
-    finally:
-        db.close()
-    yield {key: system.id for key, system in made.items()}
-    db = SessionLocal()
-    try:
-        db.query(AppSetting).filter_by(key=compendium_links.KEY).delete()
-        db.query(GameSystem).filter(GameSystem.id.in_([s.id for s in made.values()])).delete(
-            synchronize_session=False
-        )
-        db.commit()
-    finally:
-        db.close()
-
-
-class TestLinkedSystems:
-    def test_a_schema_lists_the_systems_the_caller_can_see(
-        self, client, player_headers, admin_headers, server_rules, linked_systems
-    ):
-        player = _get(client, player_headers)["schemas"][0]["systems"]
-        assert player == [{"id": linked_systems["open"], "name": "Demo 2024"}]
-        admin = _get(client, admin_headers)["schemas"][0]["systems"]
-        assert [s["name"] for s in admin] == ["Demo 2024", "Demo Restricted"]
-
-    def test_the_schema_list_carries_them_too(
-        self, client, player_headers, server_rules, linked_systems
-    ):
-        resp = client.get("/api/content/compendium/schemas", headers=player_headers)
-        assert resp.status_code == 200, resp.text
-        assert resp.json()[0]["schema_id"] == "comp-demo"
-        assert resp.json()[0]["systems"][0]["id"] == linked_systems["open"]
-
-    def test_search_hits_carry_the_systems(
-        self, client, player_headers, server_rules, linked_systems
-    ):
-        hits = client.get("/api/search", params={"q": "fire"}, headers=player_headers).json()
-        assert hits["compendium"][0]["game_systems"] == [
-            {"id": linked_systems["open"], "name": "Demo 2024"}
-        ]
-
-    def test_a_system_filter_keeps_only_its_schema(
-        self, client, player_headers, server_rules, linked_systems
-    ):
-        def search(system_id):
-            resp = client.get(
-                "/api/search", params={"q": "fire", "system_id": system_id}, headers=player_headers
-            )
-            return resp.json()["compendium"]
-
-        assert len(search(linked_systems["open"])) == 3
-        assert search(linked_systems["other"]) == []
-
-    def test_a_gm_links_a_system_to_a_schema(self, client, gm_headers, linked_systems):
-        system_id = linked_systems["other"]
-        resp = client.patch(
-            f"/api/systems/{system_id}", json={"compendium_schema_id": "comp-demo"}, headers=gm_headers
-        )
-        assert resp.status_code == 200, resp.text
-        assert client.get(f"/api/systems/{system_id}", headers=gm_headers).json()[
-            "compendium_schema_id"
-        ] == "comp-demo"
-        client.patch(f"/api/systems/{system_id}", json={"compendium_schema_id": ""}, headers=gm_headers)
-        assert client.get(f"/api/systems/{system_id}", headers=gm_headers).json()[
-            "compendium_schema_id"
-        ] == ""
-
-
-def test_a_malformed_link_setting_is_ignored():
-    from backend.services import compendium_links
-
-    db = SessionLocal()
-    try:
-        for value in ("not json", "[1, 2]", '{"sys": 3}'):
-            compendium_links.set_raw(db, compendium_links.KEY, value)
-            assert compendium_links.schema_by_system(db) == {}
-        compendium_links.link(db, "sys", "comp-demo")
-        assert compendium_links.schema_for(db, "sys") == "comp-demo"
-        compendium_links.link(db, "sys", "")
-        assert compendium_links.schema_for(db, "sys") == ""
-    finally:
-        db.rollback()
-        db.close()
-
-
-BESTIARY = {
-    "id": "comp-demo-bestiary",
-    "name": "Demo Bestiary",
-    "content_types": {
-        "monster": {
-            "label": "Monster",
-            "identity_field": "name",
-            "search_fields": ["name"],
-            "fields": {"name": {"type": "text", "label": "Name"}},
-        }
-    },
-    "fields": {},
-}
-
-
-@pytest.fixture
-def gm_bestiary(client, gm_headers, server_rules):
-    """The GM's monsters, in a personal ruleset of a monsters-only schema."""
-    client.post("/api/characters/schemas", json={"document": BESTIARY}, headers=gm_headers)
-    resp = client.post(
-        "/api/rulesets",
-        json={"schema_id": "comp-demo-bestiary", "name": "Monsters", "personal": True},
-        headers=gm_headers,
-    )
-    assert resp.status_code == 200, resp.text
-    _entry(client, gm_headers, resp.json()["id"], "monster", name="Fire Giant")
-    _entry(client, gm_headers, resp.json()["id"], "monster", name="Goblin")
-    yield
-    client.delete("/api/characters/schemas/comp-demo-bestiary", headers=gm_headers)
-
-
-class TestBestiary:
-    def test_the_bestiary_page_lists_only_bestiaries(self, client, gm_headers, gm_bestiary):
-        body = _get(client, gm_headers, bestiary="true")
-        assert [s["schema_id"] for s in body["schemas"]] == ["comp-demo-bestiary"]
-        assert body["schemas"][0]["bestiary"] is True
-        assert [e["name"] for e in body["entries"]] == ["Fire Giant", "Goblin"]
-
-    def test_the_compendium_leaves_them_out(self, client, gm_headers, gm_bestiary):
-        body = _get(client, gm_headers)
-        assert [s["schema_id"] for s in body["schemas"]] == ["comp-demo"]
-        assert _get(client, gm_headers, schema_id="comp-demo-bestiary")["schema_id"] == "comp-demo"
-        schemas = client.get("/api/content/compendium/schemas", headers=gm_headers).json()
-        assert [s["schema_id"] for s in schemas] == ["comp-demo"]
-
-    def test_a_rules_edition_opens_its_bestiary(self, client, gm_headers, gm_bestiary):
-        body = _get(client, gm_headers, bestiary="true", schema_id="comp-demo")
-        assert body["schema_id"] == "comp-demo-bestiary"
-
-    def test_it_follows_the_systems_of_its_rules_schema(
-        self, client, gm_headers, gm_bestiary, linked_systems
-    ):
-        body = _get(client, gm_headers, bestiary="true")
-        assert [s["name"] for s in body["schemas"][0]["systems"]] == ["Demo 2024"]
-
-    def test_players_and_admins_see_no_bestiary(
-        self, client, player_headers, admin_headers, gm_bestiary
-    ):
-        for headers in (player_headers, admin_headers):
-            assert _get(client, headers, bestiary="true")["schemas"] == []
-            resp = client.get(
-                "/api/content/compendium/monster/goblin",
-                params={"schema_id": "comp-demo-bestiary"},
-                headers=headers,
-            )
-            assert resp.status_code == 404
-            hits = client.get("/api/search", params={"q": "giant"}, headers=headers).json()
-            assert hits["compendium"] == []
-
-    def test_the_gm_finds_monsters_in_the_global_search(self, client, gm_headers, gm_bestiary):
-        hits = client.get("/api/search", params={"q": "fire"}, headers=gm_headers).json()["compendium"]
-        giant = next(h for h in hits if h["name"] == "Fire Giant")
-        assert giant["bestiary"] is True
-        assert giant["schema_id"] == "comp-demo-bestiary"
-        assert all(not h["bestiary"] for h in hits if h["name"] != "Fire Giant")
+    def test_no_linked_systems_finds_nothing(self, client, player_headers):
+        body = client.get("/api/compendium/search", params={"q": "fire"}, headers=player_headers)
+        assert body.json() == {"results": []}

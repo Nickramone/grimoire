@@ -2,7 +2,8 @@
 
 Kept separate from ``_schemas.py`` (the request models) because the campaigns
 package serves the largest route surface in the app and one combined file would
-be unwieldy — see the "prefer smaller, focused files" rule in ``CLAUDE.md``.
+be unwieldy — larger router packages add focused modules, as "Router package
+shape" in ``docs/architecture.md`` describes.
 
 ``response_model`` makes FastAPI *filter and validate* what a handler returns, so
 every field below is typed against what the handler actually builds:
@@ -52,7 +53,12 @@ class CampaignMemberOut(BaseModel):
     is_guest: Optional[bool] = None
     guest_code: Optional[str] = None
     has_art: Optional[bool] = None
+    # On the owner row too: the owner's token is kept on the campaign
+    # (`/campaigns/{id}/owner/token`), since they have no membership.
     has_token: Optional[bool] = None
+    # The token was made in the token editor and kept its recipe, so it can be
+    # reopened there (`/campaigns/{id}/token-recipes/...`).
+    token_editable: Optional[bool] = None
     has_sheet: Optional[bool] = None
     character_sheet_filename: Optional[str] = None
     character_sheet_url: Optional[str] = None
@@ -280,6 +286,9 @@ class LinkedResourceOut(BaseModel):
     # Omitted by the upload handlers, which return an image/file row directly.
     has_thumbnail: Optional[bool] = None
     is_image: bool
+    # An image made in the token editor that kept its recipe: the editor can
+    # reopen it and update the file in place.
+    token_editable: Optional[bool] = None
     visibility: Optional[str] = None
     category_id: Optional[str] = None
     # `sort_order` is `default=0` rather than NOT NULL.
@@ -313,6 +322,44 @@ class MemberArtUploadOut(BaseModel):
 
 class MemberTokenUploadOut(BaseModel):
     character_token_path: str
+
+
+class OwnerTokenUploadOut(BaseModel):
+    owner_token_path: str
+
+
+class TokenRecipeTransformOut(BaseModel):
+    scale: float
+    offsetX: float
+    offsetY: float
+    rotation: float
+    flipX: bool
+    flipY: bool
+
+
+class TokenRecipeSourceOut(BaseModel):
+    # "token" or "map" (a library item, by `id`) or "upload" (art kept with the
+    # token, served from the recipe's `/source`).
+    type: str
+    id: Optional[str] = None
+
+
+class TokenRecipeOut(BaseModel):
+    """How a stored token was made in the token editor."""
+
+    size: int
+    frame_id: Optional[str] = None
+    frame_color: str = ""
+    background: str = ""
+    transform: TokenRecipeTransformOut
+    source: TokenRecipeSourceOut
+
+
+class TokenFileUpdateOut(BaseModel):
+    """Returned when a token filed as a campaign resource is updated in place."""
+
+    id: str
+    token_editable: bool
 
 
 class MemberSheetOut(BaseModel):
@@ -538,8 +585,9 @@ class WikiMapOut(BaseModel):
 
     ``source`` is ``library`` (a library map, by ``id``), ``file`` (the
     campaign's own image, by ``id``), ``missing`` (its picture has gone, so
-    the page renders a placeholder with Replace map and keeps its pins), or
-    ``none`` (no picture chosen yet).
+    the page renders a placeholder with Replace map and keeps its pins),
+    ``none`` (no picture chosen yet), or ``hidden`` (a picture this viewer may
+    not see, such as a map the campaign links as GM-only; no id or name).
     """
 
     source: str
@@ -803,6 +851,9 @@ __all__ = [
     "LinkedResourceOut",
     "MemberArtUploadOut",
     "MemberTokenUploadOut",
+    "OwnerTokenUploadOut",
+    "TokenFileUpdateOut",
+    "TokenRecipeOut",
     "MemberInviteOut",
     "MemberSheetOut",
     "MemberStatusOut",

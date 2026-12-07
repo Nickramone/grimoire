@@ -247,7 +247,8 @@ export default function CharacterDetailView() {
 
   const schedule = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(flush, SAVE_DELAY_MS)
+    // save() catches its own failure into `error`, so the flush never rejects.
+    timerRef.current = setTimeout(() => void flush(), SAVE_DELAY_MS)
   }, [flush])
 
   const applyPatch = useCallback(
@@ -297,7 +298,15 @@ export default function CharacterDetailView() {
       const before = dataRef.current
       const definition = document?.fields?.[name]
       const followUp = definition?.on_change
-      if (
+      // `on_change` follows a change the player makes by hand. A write the
+      // sheet makes - an action's, a prompt's pick - comes marked `written`
+      // and is saved as it is.
+      const written = Boolean(
+        meta && typeof meta === 'object' && (meta as { written?: unknown }).written
+      )
+      if (written) {
+        applyPatch({ [name]: value })
+      } else if (
         Array.isArray(followUp) &&
         followUp.length &&
         TYPED_FIELDS.has(definition?.type ?? 'text')
@@ -618,7 +627,9 @@ export default function CharacterDetailView() {
     }
     // Each pick goes the way a pick by hand goes, so its own on_pick runs -
     // a feat's prompt joining the queue after this one.
-    for (const pick of plan.picks) await onChange(pick.field, pick.value, { entry: pick.entry })
+    for (const pick of plan.picks) {
+      await onChange(pick.field, pick.value, { entry: pick.entry, written: true })
+    }
     // The grants last, worked out against the sheet as the picks left it: a
     // pick then neither writes over a grant into its list nor takes back a
     // grant recorded under the field it picks. Grants ask the catalog which
@@ -839,7 +850,7 @@ export default function CharacterDetailView() {
         >
           <button
             type="button"
-            onClick={() => navigate('/characters')}
+            onClick={() => void navigate('/characters')}
             aria-label={t('characters.backToList')}
             title={t('characters.backToList')}
             style={iconBtn}
@@ -865,7 +876,7 @@ export default function CharacterDetailView() {
                 onChange={(e) =>
                   setCharacter((prev) => (prev ? { ...prev, name: e.target.value } : prev))
                 }
-                onBlur={(e) => rename(e.target.value)}
+                onBlur={(e) => void rename(e.target.value)}
                 aria-label={t('characters.name')}
                 style={{
                   width: '100%',
@@ -949,7 +960,7 @@ export default function CharacterDetailView() {
             ) : null}
             <button
               type="button"
-              onClick={exportCharacter}
+              onClick={() => void exportCharacter()}
               aria-label={t('characters.export')}
               title={t('characters.export')}
               style={actionBtn}

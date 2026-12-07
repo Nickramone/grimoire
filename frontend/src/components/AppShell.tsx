@@ -147,11 +147,13 @@ export default function AppShell() {
       .catch(() => {})
     void refreshUiSettings()
     const handleResize = () => setIsMobile(window.innerWidth < 768)
+    // refreshUiSettings never rejects: a failed reload keeps the settings in hand.
+    const handleSettingsChanged = () => void refreshUiSettings()
     window.addEventListener('resize', handleResize)
-    window.addEventListener('grimoire:settings-changed', refreshUiSettings)
+    window.addEventListener('grimoire:settings-changed', handleSettingsChanged)
     return () => {
       window.removeEventListener('resize', handleResize)
-      window.removeEventListener('grimoire:settings-changed', refreshUiSettings)
+      window.removeEventListener('grimoire:settings-changed', handleSettingsChanged)
     }
   }, [])
 
@@ -273,9 +275,18 @@ export default function AppShell() {
                   />
                   <Route path="/library" element={<LibraryView gameType="ttrpg" />} />
                   <Route path="/library/system/:systemId" element={<SystemDetailView />} />
+                  {/* A system's Compendium tab, a type in it, and one entry. */}
+                  <Route
+                    path="/library/system/:systemId/compendium/:contentType?/:entryId?"
+                    element={<SystemDetailView />}
+                  />
                   {/* The Armory: the same views over the wargame books in armory/. */}
                   <Route path="/armory" element={<LibraryView key="armory" gameType="wargame" />} />
                   <Route path="/armory/system/:systemId" element={<SystemDetailView />} />
+                  <Route
+                    path="/armory/system/:systemId/compendium/:contentType?/:entryId?"
+                    element={<SystemDetailView />}
+                  />
                   <Route path="/library/book/:bookId" element={<BookReader />} />
                   <Route path="/compendium" element={<CompendiumView />} />
                   <Route path="/compendium/:contentType/:entryId" element={<CompendiumView />} />

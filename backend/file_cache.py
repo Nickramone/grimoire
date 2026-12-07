@@ -25,6 +25,8 @@ from typing import Any
 from fastapi import Request
 from fastapi.responses import FileResponse, Response
 
+from .http_headers import content_disposition
+
 
 def md5_hexdigest(data: bytes, *, usedforsecurity: bool = True) -> str:
     """Same digest Starlette's FileResponse uses for its ETag.
@@ -38,9 +40,13 @@ def md5_hexdigest(data: bytes, *, usedforsecurity: bool = True) -> str:
 # keeps these access-controlled responses out of shared/proxy caches.
 UPLOAD_CACHE_CONTROL = "private, max-age=300, must-revalidate"
 
-# Per-response policy headers a 304 repeats, so they replace the app-wide
-# defaults the middleware would otherwise add to it.
-_REVALIDATED_HEADERS = frozenset({"content-security-policy", "x-frame-options"})
+# Per-response headers a 304 repeats: the content policy, so it replaces the
+# app-wide defaults the middleware would otherwise add, and the disposition, so
+# a browser that cached a file as a download learns it now opens inline (a
+# cached copy keeps every stored header a 304 leaves out, RFC 9111 §4.3.4).
+_REVALIDATED_HEADERS = frozenset(
+    {"content-security-policy", "x-frame-options", "content-disposition"}
+)
 
 
 def _validators(stat_result: os.stat_result) -> tuple[str, str]:
@@ -104,6 +110,13 @@ def cached_file_response(request: Request, path: str, **kwargs: Any) -> Response
     # Applied here rather than left to each caller, as serve_user_file does,
     # so an uploaded SVG is always inert whichever route serves it.
     headers.update(inert_svg_headers(kwargs.get("media_type"), path))
+    # Built here rather than left to FileResponse, so the 304 below can repeat
+    # it; FileResponse keeps a disposition it is handed. The shared builder
+    # also sends an ASCII fallback name and drops control characters.
+    if kwargs.get("filename") is not None:
+        headers["Content-Disposition"] = content_disposition(
+            kwargs["filename"], kwargs.get("content_disposition_type", "attachment")
+        )
 
     if _not_modified(request, etag, last_modified):
         return Response(

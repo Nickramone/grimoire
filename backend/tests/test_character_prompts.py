@@ -444,3 +444,30 @@ class TestCoerceRecords:
     def test_keeps_at_most_forty_records(self):
         value = {f"level:{n}": {"granted": {"skills": ["a"]}} for n in range(50)}
         assert len(self._coerce(value)) == 40
+
+
+@pytest.mark.parametrize("kind", [[], {}, 1, None, True])
+def test_a_step_type_that_is_not_text_is_refused(kind):
+    with pytest.raises(svc.SchemaError, match="'type'"):
+        _validate(_document(_with_step({"key": "x", "type": kind})))
+
+
+def test_a_step_type_that_is_not_text_is_a_400(client, player_headers):
+    document = {
+        "id": "d",
+        "name": "D",
+        "fields": {"hp": {"type": "number"}},
+        "prompts": {
+            "p": {
+                "label": "P",
+                "steps": [{"key": "k", "type": []}],
+                "apply": [{"set": "hp", "to": "1"}],
+            }
+        },
+    }
+    res = client.post(
+        "/api/characters/schemas",
+        json={"document": document},
+        headers=player_headers,
+    )
+    assert res.status_code == 400

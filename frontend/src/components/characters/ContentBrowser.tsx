@@ -84,7 +84,7 @@ export default function ContentBrowser({
   )
   // The presets as first worked out, so the facet can offer them back once cleared.
   const [presets] = useState<Record<string, string[]>>(() => ({ ...(defaultFilters || {}) }))
-  const facetsLoaded = useRef(false)
+  const [withoutParent, setWithoutParent] = useState<Record<string, boolean>>({})
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -92,6 +92,7 @@ export default function ContentBrowser({
 
   const noteOf = (entry: CatalogEntry) =>
     entryNote ? entryNote({ ...(entry.data || {}), name: entry.name }) : ''
+  const requestId = useRef(0)
 
   const searchRef = useRef<HTMLInputElement>(null)
   // Serialised, so a definition rebuilt on every render does not reload.
@@ -101,6 +102,7 @@ export default function ContentBrowser({
   // rulesets, and a house-rule rewrite in place of the original.
   const characterId = useCharacterMedia()?.character.id
   const load = useCallback(async () => {
+    const current = ++requestId.current
     setLoading(true)
     try {
       const result = await contentApi.browse(schemaId, contentType, {
@@ -109,42 +111,32 @@ export default function ContentBrowser({
         character_id: characterId || undefined,
         filters: { ...filters, ...(JSON.parse(fixedKey) as Record<string, unknown>) },
       })
+      if (current !== requestId.current) return
       setEntries(result.entries || [])
       setTotal(result.total || 0)
-      // Facets describe the whole catalog, so they are only refreshed when the
-      // filters are not narrowing it — otherwise picking one value would empty
-      // every other facet and leave no way back.
-      // Opened on preset filters, the whole catalog's facets are asked for once.
+      // The server narrows each facet by the other filters, so they are taken
+      // as they come; the fixed filters are not the player's to change.
       const fixed = JSON.parse(fixedKey) as Record<string, unknown>
-      let available = Object.keys(filters).length ? undefined : result.filters_available
-      if (!available && !facetsLoaded.current) {
-        available = (
-          await contentApi.browse(schemaId, contentType, {
-            search: '',
-            page: 1,
-            character_id: characterId || undefined,
-            filters: fixed,
-          })
-        ).filters_available
-      }
-      if (available) {
-        facetsLoaded.current = true
-        setFacets(
-          Object.fromEntries(
-            Object.entries(available || {}).filter(([field]) => !(field in fixed))
-          ) as Facets
-        )
-      }
+      setFacets(
+        Object.fromEntries(
+          Object.entries(result.filters_available || {}).filter(([field]) => !(field in fixed))
+        ) as Facets
+      )
+      setWithoutParent(result.filters_without_parent || {})
       setError('')
     } catch (e) {
+      if (current !== requestId.current) return
       setError((e as Error).message || t('characters.catalogFailed'))
     } finally {
-      setLoading(false)
+      if (current === requestId.current) setLoading(false)
     }
   }, [schemaId, contentType, search, page, filters, fixedKey, characterId, t])
 
   useEffect(() => {
     void load()
+    return () => {
+      requestId.current += 1
+    }
   }, [load])
 
   // Close on Escape, the way every other dialog in the app does.
@@ -158,6 +150,7 @@ export default function ContentBrowser({
   }, [onClose])
 
   const chosenIds = new Set(chosen.map((item) => item?._ref).filter(Boolean))
+  const dependencies = typeDefinition.filter_depends || {}
   const pageSize = 50
   const pages = Math.max(1, Math.ceil(total / pageSize))
 
@@ -180,6 +173,11 @@ export default function ContentBrowser({
     setPage(1)
     setFilters((prev) => {
       const next = { ...prev }
+      if (value !== prev[field]) {
+        for (const [child, parent] of Object.entries(dependencies)) {
+          if (parent === field) delete next[child]
+        }
+      }
       if (!value) delete next[field]
       else if (value === presetLabel(field)) next[field] = presets[field]
       else next[field] = value
@@ -272,10 +270,24 @@ export default function ContentBrowser({
                   </label>
                   <select
                     id={`facet-${field}`}
+                    disabled={Boolean(
+                      dependencies[field] &&
+                      facets[dependencies[field]]?.length &&
+                      !filters[dependencies[field]] &&
+                      !withoutParent[field]
+                    )}
                     value={
                       Array.isArray(filters[field])
                         ? (filters[field] as string[]).join(', ')
-                        : (filters[field] as string) || ''
+                        : String(
+                            options.find(
+                              (option) =>
+                                String(option.value).trim().toLowerCase() ===
+                                String(filters[field] || '').trim().toLowerCase()
+                            )?.value ??
+                              filters[field] ??
+                              ''
+                          )
                     }
                     onChange={(event) => setFilter(field, event.target.value)}
                     style={fieldInput}

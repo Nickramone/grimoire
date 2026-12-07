@@ -9,7 +9,7 @@ const mockBrowse = vi.fn()
 const mockEntry = vi.fn()
 
 vi.mock('../api', () => ({
-  compendium: {
+  rulesCompendium: {
     browse: (...a: unknown[]) => mockBrowse(...a),
     entry: (...a: unknown[]) => mockEntry(...a),
   },

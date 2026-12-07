@@ -4,6 +4,7 @@ import { sanitizeLoginMessage } from '../utils/sanitizeLoginMessage'
 import { auth as authApi, type ApiError } from '../api'
 import type { AuthUser } from '../context/AuthContext'
 import OidcLoginButton from '../components/OidcLoginButton'
+import { goToOidcProvider } from '../utils/oidcLogin'
 
 interface LoginConfig {
   password_auth_enabled: boolean
@@ -97,7 +98,7 @@ export default function LoginView({ onLogin }: LoginViewProps) {
         }
         setConfig(next)
         if (next.oidc_enabled && next.oidc_auto_launch && !suppressAutoLaunch && !err) {
-          window.location.assign('/api/auth/openid/login')
+          goToOidcProvider()
         }
       })
       .catch(() => {})
@@ -106,7 +107,7 @@ export default function LoginView({ onLogin }: LoginViewProps) {
 
   const handleOidcLogin = () => {
     sessionStorage.removeItem('grimoire:suppress_oidc_autolaunch')
-    window.location.assign('/api/auth/openid/login')
+    goToOidcProvider()
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -244,7 +245,7 @@ export default function LoginView({ onLogin }: LoginViewProps) {
           ) : (
             <>
               {config.password_auth_enabled && (
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={(e) => void handleSubmit(e)}>
                   <div style={{ marginBottom: 16 }}>
                     <label htmlFor="login-username" style={labelStyle}>
                       {t('login.username')}
@@ -359,7 +360,7 @@ export default function LoginView({ onLogin }: LoginViewProps) {
                   {t('login.haveInviteCode')}
                 </button>
               ) : (
-                <form onSubmit={handleGuestSubmit}>
+                <form onSubmit={(e) => void handleGuestSubmit(e)}>
                   <label htmlFor="guest-code" style={labelStyle}>
                     {t('login.inviteCode')}
                   </label>

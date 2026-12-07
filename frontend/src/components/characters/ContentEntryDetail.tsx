@@ -8,6 +8,7 @@ export interface ContentTypeDefinition {
   label_plural?: string
   identity_field?: string
   compact_display?: string
+  filter_depends?: Record<string, string>
   fields?: Record<string, FieldDefinition>
   [key: string]: unknown
 }
@@ -33,6 +34,10 @@ export interface ContentEntryDetailProps {
   // A catalog entry, or anything carrying an entry's values under `data`.
   entry: { data?: Record<string, unknown> }
   typeDefinition: ContentTypeDefinition
+  // Leave out fields the entry has no value for. A compendium entry is read,
+  // not filled in, and a stat block's dozen empty resistances are noise. The
+  // Nickramone fork always leaves them out, so this changes nothing there.
+  hideEmpty?: boolean
 }
 
 /**
@@ -85,7 +90,12 @@ export default function ContentEntryDetail({ entry, typeDefinition }: ContentEnt
         .map(([name, definition]) => (
           <div
             key={name}
-            style={definition.type === 'textarea' ? { gridColumn: '1 / -1' } : undefined}
+            // A text area spans the row and keeps its paragraphs.
+            style={
+              definition.type === 'textarea'
+                ? { gridColumn: '1 / -1', whiteSpace: 'pre-wrap' }
+                : undefined
+            }
           >
             {definition.type === 'textarea' && typeof entry.data?.[name] === 'string' ? (
               // Long text reads as Markdown (tables, lists, images) rather than

@@ -530,27 +530,6 @@ describe('per-row forms', () => {
     expect(evaluate("count_each(gear, contains('shield,rope', row._ref))", context)).toBe(1)
   })
 
-  it('reads plain list rows and a single reference', () => {
-    const attacks = [{ bonus: 5, magic: true }, { bonus: 3 }, 'junk']
-    expect(evaluate('sum_each(attacks, row.bonus * 2, row.magic)', { attacks })).toBe(10)
-    expect(evaluate('max_each(attacks, row.bonus)', { attacks })).toBe(5)
-    expect(evaluate('sum_each(armor, row.ac_base)', ctx({ armor: { _ref: 'leather' } }))).toBe(11)
-  })
-
-  it('reads nonsense as zero', () => {
-    expect(evaluate('sum_each(missing, row.x)', {})).toBe(0)
-    expect(evaluate('sum_each(5, row.x)', {})).toBe(0)
-    expect(evaluate('sum_each()', {})).toBe(0)
-    expect(evaluate('sum_each(gear)', { gear: [{ x: 1 }] })).toBe(0)
-    expect(evaluate('sum_each(gear, row.x, true, 1)', { gear: [{ x: 1 }] })).toBe(0)
-  })
-
-  it('scopes row to the form, nested forms seeing their own row', () => {
-    expect(evaluate('row + sum_each(gear, row.x)', { row: 7, gear: [{ x: 1 }, { x: 2 }] })).toBe(10)
-    const groups = [{ items: [{ x: 1 }, { x: 2 }] }, { items: [{ x: 5 }] }]
-    expect(evaluate('sum_each(groups, max_each(row.items, row.x))', { groups })).toBe(7)
-  })
-
   it('names the row around a nested form outer', () => {
     const spells = [
       { name: 'a', src: 'wand' },
@@ -572,8 +551,129 @@ describe('per-row forms', () => {
     ).toBe(1)
   })
 
+  it('reads plain list rows and a single reference', () => {
+    const attacks = [{ bonus: 5, magic: true }, { bonus: 3 }, 'junk']
+    expect(evaluate('sum_each(attacks, row.bonus * 2, row.magic)', { attacks })).toBe(10)
+    expect(evaluate('max_each(attacks, row.bonus)', { attacks })).toBe(5)
+    expect(evaluate('sum_each(armor, row.ac_base)', ctx({ armor: { _ref: 'leather' } }))).toBe(11)
+  })
+
+  it('reads nonsense as zero', () => {
+    expect(evaluate('sum_each(missing, row.x)', {})).toBe(0)
+    expect(evaluate('sum_each(5, row.x)', {})).toBe(0)
+    expect(evaluate('sum_each()', {})).toBe(0)
+    expect(evaluate('sum_each(gear)', { gear: [{ x: 1 }] })).toBe(0)
+    expect(evaluate('sum_each(gear, row.x, true, 1)', { gear: [{ x: 1 }] })).toBe(0)
+  })
+
+  it('scopes row to the form, nested forms seeing their own row', () => {
+    expect(evaluate('row + sum_each(gear, row.x)', { row: 7, gear: [{ x: 1 }, { x: 2 }] })).toBe(10)
+    const groups = [{ items: [{ x: 1 }, { x: 2 }] }, { items: [{ x: 5 }] }]
+    expect(evaluate('sum_each(groups, max_each(row.items, row.x))', { groups })).toBe(7)
+  })
+
   it('ignores rows past the limit', () => {
     const rows = Array.from({ length: MAX_EACH_ROWS + 50 }, () => ({ x: 1 }))
     expect(evaluate('sum_each(gear, row.x)', { gear: rows })).toBe(MAX_EACH_ROWS)
+  })
+})
+
+describe('per-row work budget', () => {
+  // Mirrors the backend's TestEachWorkBudget cases: the two evaluators must agree.
+  const nested = (depth: number) => {
+    let formula = 'row.x'
+    for (let i = 0; i < depth; i += 1) formula = `sum_each(g, ${formula})`
+    return formula
+  }
+  const rows = (count: number) => Array.from({ length: count }, () => ({ x: 1 }))
+
+  it('stops nested forms at the budget', () => {
+    const context = { g: rows(10) }
+    expect(evaluate(nested(4), context)).toBe(10_000)
+    expect(evaluate(nested(6), context, null)).toBeNull()
+  })
+
+  it('charges a row formula that rescans the list', () => {
+    const context = { g: rows(500) }
+    const scans = Array.from({ length: 50 }, () => "count_where(g, 'x')").join(' + ')
+    expect(evaluate(`sum_each(g, ${scans})`, context, null)).toBeNull()
+    expect(evaluate("sum_each(g, count_where(g, 'x'))", context)).toBe(250_000)
+  })
+
+  it('shares the budget across every form in one formula', () => {
+    const context = { g: rows(1000) }
+    expect(evaluate('sum_each(g, row.x)', context)).toBe(1000)
+    const siblings = Array.from({ length: 600 }, () => 'sum_each(g, row.x)').join(' + ')
+    expect(evaluate(siblings, context, null)).toBeNull()
+    // A fresh evaluation starts with a fresh budget.
+    expect(evaluate('sum_each(g, row.x)', context)).toBe(1000)
+  })
+
+  it('fits a realistic nested form', () => {
+    const groups = Array.from({ length: 20 }, () => ({ items: rows(50) }))
+    expect(evaluate('sum_each(groups, sum_each(row.items, row.x))', { groups })).toBe(1000)
+  })
+
+  it('charges reading a whole list or a long string', () => {
+    const M = Array.from({ length: 350 }, (_, i) => ({ name: `item${i}`, w: i }))
+    const context = { M, notes: ' '.repeat(300_000) + 'x' }
+    expect(evaluate("count_each(M, count_each(M, '' == M))", context, null)).toBeNull()
+    expect(evaluate('count_each(M, count_each(M, notes))', context, null)).toBeNull()
+  })
+
+  it('cuts a list past the row cap before walking it', () => {
+    const context = { M: Array.from({ length: 100_000 }, () => ({})) }
+    expect(evaluate('count_each(M)', context)).toBe(MAX_EACH_ROWS)
+    expect(evaluate('count_each(M, count_each(M, false))', context, null)).toBeNull()
+  })
+
+  it('covers a whole sheet with one budget', () => {
+    const formula = nested(4) // 10,000 rows, about 22,000 units
+    const fields = { g: { type: 'list', columns: [{ key: 'x', type: 'number' }] } }
+    const data = { g: rows(10) }
+    expect(computeValues({ fields, computed: { c: formula } }, data)).toEqual({ c: 10_000 })
+    const computed = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`c${i}`, formula]))
+    const many = computeValues({ fields, computed }, data)
+    expect(many.c0).toBe(10_000)
+    expect(many.c99).toBe(0) // the sheet's budget ran out before it got here
+  })
+
+  it('covers every pass of a sheet with one budget', () => {
+    const formula = nested(4) // 25 of these fit in one budget once, not twice
+    const fields = { g: { type: 'list', columns: [{ key: 'x', type: 'number' }] } }
+    const computed: Record<string, string> = { a: 'b + 1', b: 'a + 1' }
+    for (let i = 0; i < 25; i += 1) computed[`c${i}`] = formula
+    const values = computeValues({ fields, computed }, { g: rows(10) })
+    expect(values.a).toBe(23) // the pair never settles, so every pass ran
+    // Refused on the second pass, each keeps what the first worked out.
+    for (let i = 0; i < 25; i += 1) expect(values[`c${i}`]).toBe(10_000)
+  })
+
+  it('never finds a list equal to text', () => {
+    const context = { L: [{ tags: [] }, { tags: ['x'] }] }
+    expect(evaluate("count_each(L, row.tags == '')", context)).toBe(0)
+    expect(evaluate('count_each(L, row.tags == 0)', context)).toBe(1)
+    expect(evaluate("L == ''", context)).toBe(false)
+  })
+
+  it('runs inside a computed sheet', () => {
+    const DOC = {
+      fields: { g: { type: 'list', columns: [{ key: 'x', type: 'number' }] } },
+      computed: { total: { formula: 'sum_each(g, row.x)' } },
+    }
+    expect(computeValues(DOC, { g: rows(3) }).total).toBe(3)
+  })
+})
+
+describe('at arity', () => {
+  // Mirrors the backend's TestAtArity: a wrong number of arguments reads as 0 in both.
+  it.each([
+    ['at(L)', 0],
+    ['at()', 0],
+    ["at(L, 0, 'a', 'zz')", 0],
+    ["at(L, 0, 'constructor')", ''],
+    ["ref(L, 'a', 'b')", 0],
+  ])('%s evaluates to %s', (formula, expected) => {
+    expect(evaluate(formula, { L: [{ a: 1 }] })).toBe(expected)
   })
 })

@@ -29,6 +29,15 @@ vi.mock('../api', () => ({
     setFolderTags: vi.fn(() => Promise.resolve({ folders: [] })),
   },
   tags: { list: vi.fn(() => Promise.resolve({ tags: [] })) },
+  // The compendium's links (issue #835): nothing linked unless a test says so.
+  compendium: {
+    get: vi.fn(() =>
+      Promise.resolve({ system_id: 's', packs: [], sheets: [], content_types: [], can_edit: true })
+    ),
+    setLinks: vi.fn(() => Promise.resolve({})),
+  },
+  content: { packs: vi.fn(() => Promise.resolve({ packs: [] })) },
+  characters: { listSchemas: vi.fn(() => Promise.resolve({ schemas: [] })) },
   mediaUrl: (path: string) => `http://localhost${path}`,
   // The cover is set through the shared image picker (issue #286).
   imageSources: {
@@ -1262,6 +1271,8 @@ describe('SystemDetailView — system containers (issues #261, #262)', () => {
     const file = new File([new Uint8Array([137, 80, 78, 71])], 'c.png', { type: 'image/png' })
     // The cover now goes through the image picker dialog rather than a bare input.
     await userEvent.click(screen.getByText('Choose image'))
+    // The picker opens on browsing the library (issue #891); switch to upload.
+    await userEvent.click(screen.getByRole('button', { name: 'Upload' }))
     await userEvent.upload(screen.getByTestId('image-picker-input'), file)
     await userEvent.click(screen.getByText('Set image'))
 

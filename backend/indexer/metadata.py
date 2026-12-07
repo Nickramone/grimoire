@@ -11,6 +11,7 @@ import defusedxml.ElementTree as SafeElementTree
 from ..metadata.formats import COVER_SUFFIX
 from ..models import Book
 from ..models.game_types import ARMORY_FOLDER_NAMES, ARMORY_SECTION
+from ..models.languages import stored_language
 from .constants import (
     IMAGE_EXTS,
     _AUDIO_COVER_STEMS,
@@ -45,6 +46,10 @@ def _read_audio_metadata(filepath: str) -> dict:
     (ints, 0 when absent) and ``embedded_art`` (bool — whether the file carries
     embedded cover art).  Never raises; on any failure it returns zeroed/empty
     values so scanning continues.
+
+    ``read`` says whether the file's tags were actually parsed. A file that
+    could not be opened comes back looking exactly like one with no tags, and a
+    caller about to overwrite stored values needs to tell the two apart.
     """
     info = {
         "duration": 0.0,
@@ -54,6 +59,7 @@ def _read_audio_metadata(filepath: str) -> dict:
         "track_number": 0,
         "disc_number": 0,
         "embedded_art": False,
+        "read": False,
     }
     try:
         from mutagen import File as MutagenFile  # local import keeps startup light
@@ -84,6 +90,7 @@ def _read_audio_metadata(filepath: str) -> dict:
             info["album"] = _first("album")
             info["track_number"] = _leading_number(_first("tracknumber"))
             info["disc_number"] = _leading_number(_first("discnumber"))
+            info["read"] = True
 
         info["embedded_art"] = _has_embedded_art(filepath)
     except Exception as exc:
@@ -300,8 +307,12 @@ def opf_fields(root: ElementTree.Element) -> dict:
 
     description = _find_text("description")
     if description:
-        # Strip any embedded HTML tags from Calibre descriptions
-        description = re.sub(r"<[^>]+>", "", description).strip()
+        # Strip any embedded HTML tags from Calibre descriptions. Every tag ends
+        # at a `>`, so only the text up to the last one is searched: a `<` after
+        # it can start no tag, and searching there would rescan to the end once
+        # per `<`.
+        end = description.rfind(">") + 1
+        description = (re.sub(r"<[^>]+>", "", description[:end]) + description[end:]).strip()
         if description:
             meta["description"] = description
 
@@ -377,6 +388,13 @@ def _apply_opf_to_book(book: Book, opf_meta: dict, mode: str) -> bool:
         if field not in opf_meta:
             continue
         new_value = opf_meta[field]
+        if field == "language":
+            # Compare in the stored form, or "de" would differ from "german"
+            # and rewrite the book on every rescan. One naming no listed
+            # language is no value at all.
+            new_value = stored_language(new_value)
+            if not new_value:
+                continue
         if mode == "missing" and getattr(book, field, None):
             continue
         if getattr(book, field, None) != new_value:

@@ -41,7 +41,49 @@
     "librarySize": "Größe (Bibliothek)",
     "version": "Version",
     "audio": "Audio",
-    "models": "Models"
+    "models": "Models",
+    "ttrpgSystems": "Rollenspiel-Systeme",
+    "wargameSystems": "Tabletop-Systeme",
+    "ttrpgBooks": "Rollenspiel-Bücher",
+    "wargameBooks": "Tabletop-Bücher",
+    "ttrpgPages": "Rollenspiel-Seiten",
+    "wargamePages": "Tabletop-Seiten",
+    "indexedBooks": "Indizierte Bücher",
+    "ttrpgSize": "Größe (Rollenspiel-Bücher)",
+    "wargameSize": "Größe (Tabletop-Bücher)",
+    "mapsSize": "Größe (Karten)",
+    "tokensSize": "Größe (Tokens)",
+    "modelsSize": "Größe (Models)",
+    "audioSize": "Größe (Audio)",
+    "showAll": "Alle Statistiken",
+    "allTitle": "Bibliotheksstatistik",
+    "byGameType": "Systeme, Bücher und Seiten",
+    "ttrpg": "Rollenspiel",
+    "wargaming": "Tabletop",
+    "total": "Gesamt",
+    "sizeTitle": "Speicherplatz",
+    "collectionsTitle": "Einträge und Varianten",
+    "yourSidebarOwn": "Diese Statistiken hast du gewählt. Mit „Standard verwenden“ kehrst du zu denen deines Admins zurück.",
+    "yourSidebarDefault": "Das sind die Standard-Statistiken deines Admins. Ändere sie, um die Seitenleiste anzupassen.",
+    "chosenCount": "{{count}} von {{max}} gewählt",
+    "noneChosen": "Keine Statistiken gewählt - die Seitenleiste zeigt keine.",
+    "chosenList": "Statistiken in der Seitenleiste",
+    "save": "Speichern",
+    "useDefault": "Standard verwenden",
+    "saved": "Gespeichert",
+    "reorder": "{{name}} verschieben",
+    "reorderHint": "Hake die Statistiken an, die angezeigt werden sollen. Ziehe eine angehakte Statistik am Griff, um sie zu verschieben, oder fokussiere den Griff und nutze die Pfeiltasten nach oben und unten.",
+    "moved": "An Position {{position}} von {{total}} verschoben",
+    "fullHint": "entferne einen Haken, um eine andere zu wählen",
+    "items": "Einträge",
+    "variants": "Varianten",
+    "bookVariants": "Buchvarianten",
+    "mapVariants": "Kartenvarianten",
+    "tokenVariants": "Token-Varianten",
+    "modelVariants": "Model-Varianten",
+    "audioVariants": "Audio-Varianten",
+    "groupCollections": "Sammlungen",
+    "groupSizes": "Größen"
   },
   "about": {
     "title": "Über Grimoire",
@@ -282,7 +324,23 @@
     "textUnavailable": "This document's text could not be loaded.",
     "shortcutExport": "Seiten & Ausschnitte exportieren",
     "notFound": "Dieses Buch wurde nicht gefunden. Es wurde möglicherweise verschoben oder entfernt.",
-    "loadFailed": "Dieses Buch konnte nicht geladen werden."
+    "loadFailed": "Dieses Buch konnte nicht geladen werden.",
+    "pdfViewer": {
+      "toolbar": "PDF-Werkzeuge",
+      "tools": "Anmerkungswerkzeuge",
+      "tool": {
+        "none": "Lesen",
+        "highlight": "Markieren",
+        "text": "Text hinzufügen",
+        "draw": "Zeichnen"
+      },
+      "fitWidth": "An Breite anpassen",
+      "save": "Kopie speichern",
+      "saveHint": "Dieses PDF mit deinen Anmerkungen herunterladen",
+      "saveFailed": "Die Kopie konnte nicht gespeichert werden. Versuche es erneut.",
+      "loadFailed": "Dieses PDF konnte nicht geöffnet werden.",
+      "discardConfirm": "Deine Anmerkungen wurden nicht gespeichert und gehen verloren. Trotzdem verlassen?"
+    }
   },
   "pageExport": {
     "menuItem": "Seiten & Ausschnitte exportieren",
@@ -394,8 +452,6 @@
     "results_one": "{{count}} Ergebnis für \"{{query}}\"",
     "results_other": "{{count}} Ergebnisse für \"{{query}}\"",
     "books": "Bücher",
-    "compendium": "Kompendium",
-    "compendiumAll": "Alle im Kompendium anzeigen",
     "maps": "Karten",
     "tokens": "Tokens",
     "noResults": "Keine Ergebnisse gefunden. Andere Suchbegriffe versuchen oder sicherstellen, dass die Bücher indiziert sind.",
@@ -428,7 +484,9 @@
         "text": "Nur Seiteninhalt",
         "code": "Produktcode des Verlags (SKU)"
       }
-    }
+    },
+    "compendium": "Kompendium",
+    "compendiumAll": "Alle im Kompendium anzeigen"
   },
   "favorites": {
     "title": "Favoriten",
@@ -1062,27 +1120,6 @@
       "noTags": "None"
     }
   },
-  "compendium": {
-    "title": "Kompendium",
-    "subtitle_one": "{{count}} Eintrag im Kompendium",
-    "subtitle_other": "{{count}} Einträge im Kompendium",
-    "subtitleFiltered_one": "{{count}} von {{total}} Einträgen",
-    "subtitleFiltered_other": "{{count}} von {{total}} Einträgen",
-    "searchPlaceholder": "Zauber, Gegenstände, Talente suchen…",
-    "edition": "Edition",
-    "categories": "Kategorien",
-    "all": "Alle",
-    "filters": "Filter",
-    "any": "Beliebig",
-    "empty": "Das Kompendium ist leer: Importiere ein Regelwerk, um es zu füllen.",
-    "noMatches": "Keine passenden Einträge.",
-    "loadFailed": "Das Kompendium konnte nicht geladen werden."
-  },
-  "bestiary": {
-    "title": "Bestiarium",
-    "searchPlaceholder": "Monster suchen…",
-    "empty": "Das Bestiarium ist leer: Importiere deine Monster als persönliches Regelwerk eines Schemas, das nur Monster enthält."
-  },
   "settings": {
     "title": "Einstellungen",
     "quickActions": {
@@ -1458,7 +1495,7 @@
       "title": "Leser",
       "description": "Standardverhalten beim Öffnen eines Buches.",
       "defaultViewMode": "Standard-Ansichtsmodus",
-      "viewModeHint": "\"Pro Buch\" merkt sich den zuletzt verwendeten Modus für jedes Buch. Auf kleinen Bildschirmen wird unabhängig von dieser Einstellung immer die Seitenansicht verwendet.",
+      "viewModeHint": "\"Pro Buch\" merkt sich den zuletzt verwendeten Modus für jedes Buch. Auf kleinen Bildschirmen gibt es keine Doppelseitenansicht, dort wird stattdessen die Seitenansicht verwendet.",
       "perBook": "Pro Buch",
       "page": "Seite",
       "spread": "Doppelseite",
@@ -1531,6 +1568,10 @@
       "description": "Alle Links, die du erstellt hast. Kopiere einen erneut oder widerrufe ihn, damit er nicht mehr funktioniert.",
       "noPermission": "Du kannst gerade keine Freigabelinks erstellen. Bestehende Links sind pausiert, nicht gelöscht, und funktionieren wieder, wenn ein Admin dir die Berechtigung zurückgibt.",
       "none": "Du hast noch keine Freigabelinks erstellt."
+    },
+    "sidebarStats": {
+      "title": "Statistiken in der Seitenleiste",
+      "description": "Die Statistiken unten in deiner Seitenleiste, bis zu 10, in der Reihenfolge deiner Wahl."
     }
   },
   "appSettings": {
@@ -1550,7 +1591,7 @@
     },
     "sidebarStats": {
       "title": "Seitenleisten-Statistiken",
-      "description": "Wähle, welche Statistiken in der Seitenleiste angezeigt werden."
+      "description": "Wähle bis zu 10 Statistiken für die Seitenleiste, in Reihenfolge. Das ist der Standard für alle; jede Person kann in ihren Einstellungen unter „Präferenzen“ eigene wählen."
     },
     "apiKeys": {
       "title": "API-Schlüssel",
@@ -1559,6 +1600,11 @@
       "allTitle": "Alle API-Schlüssel",
       "allDescription": "Die API-Schlüssel aller Benutzer. Widerrufe jeden Schlüssel, der nicht mehr verwendet werden soll; jeder Benutzer verwaltet seine eigenen in den Kontoeinstellungen.",
       "empty": "Noch keine API-Schlüssel.",
+      "apps": {
+        "title": "Verbundene Apps",
+        "description": "Apps, denen du die Anmeldung an deinem Konto erlaubt hast, etwa Claude. Widerrufe eine, um sie zu trennen.",
+        "allDescription": "Apps, denen Personen auf diesem Server die Anmeldung an ihrem Konto erlaubt haben. Widerrufe eine, um sie zu trennen."
+      },
       "create": "API-Schlüssel erstellen",
       "loadFailed": "API-Schlüssel konnten nicht geladen werden.",
       "actionFailed": "Das hat nicht geklappt. Bitte versuche es erneut.",
@@ -1578,7 +1624,8 @@
         "edit": "Bearbeiten",
         "regenerate": "Neu generieren",
         "revoke": "Widerrufen",
-        "owner": "Besitzer: {{name}}"
+        "owner": "Besitzer: {{name}}",
+        "signsInThrough": "über {{host}}"
       },
       "dialog": {
         "createTitle": "API-Schlüssel erstellen",
@@ -1615,7 +1662,8 @@
         "regenerateTitle": "„{{name}}“ neu generieren?",
         "regenerateMessage": "Es wird ein neuer Schlüssel mit demselben Namen und denselben Berechtigungen ausgestellt. Der aktuelle Schlüssel funktioniert sofort nicht mehr - alles, was ihn verwendet, muss aktualisiert werden.",
         "revokeTitle": "„{{name}}“ widerrufen?",
-        "revokeMessage": "Der Schlüssel wird gelöscht und funktioniert sofort nicht mehr. Das kann nicht rückgängig gemacht werden."
+        "revokeMessage": "Der Schlüssel wird gelöscht und funktioniert sofort nicht mehr. Das kann nicht rückgängig gemacht werden.",
+        "revokeAppMessage": "Die App wird sofort getrennt. Sie bittet dich erneut um Anmeldung, bevor sie deine Bibliothek nutzen kann."
       },
       "groups": {
         "library": "Bibliothek",
@@ -1638,7 +1686,7 @@
         },
         "systems": {
           "label": "Spielsysteme",
-          "description": "Spielsysteme, ihre Cover und Buchordner"
+          "description": "Spielsysteme, ihre Cover, Buchordner und Kompendien"
         },
         "search": {
           "label": "Suche",
@@ -2427,6 +2475,17 @@
     "saveCopy": "Kopie speichern",
     "sheetEditError": "Dieses Blatt konnte nicht geöffnet oder gespeichert werden. Möglicherweise ist es keine gültige PDF-Datei.",
     "setArt": "Charakterbild festlegen",
+    "makeToken": "Token erstellen",
+    "makeTokenFor": "Token für {{name}} erstellen",
+    "remakeToken": "Neues Token erstellen",
+    "remakeTokenFor": "Neues Token für {{name}} erstellen",
+    "downloadToken": "Token herunterladen",
+    "downloadTokenFor": "Token von {{name}} herunterladen",
+    "removeToken": "Token entfernen",
+    "removeTokenFor": "Token von {{name}} entfernen",
+    "removeTokenConfirm": "Token von {{name}} entfernen? Das lässt sich nicht rückgängig machen.",
+    "editToken": "Token bearbeiten",
+    "editTokenFor": "Token von {{name}} bearbeiten",
     "createToken": "Token erstellen …"
   },
   "sessions": {
@@ -2475,6 +2534,7 @@
       "weekly": "Wöchentlich",
       "biweekly": "Zweiwöchentlich",
       "monthly": "Monatlich",
+      "rotation": "Rotierend",
       "custom": "Benutzerdefiniert"
     },
     "dayOfWeek": "Wochentag",
@@ -2485,6 +2545,11 @@
     "setSessionTime": "Sitzungszeit festlegen ({{tz}})",
     "referenceDate": "Referenzdatum - Anker für die aktiven Wochen",
     "monthlyPattern": "{{week}} {{day}} jeden Monats",
+    "rotationLength": "Wochen im Zyklus",
+    "rotationWeek": "Woche {{n}}",
+    "rotationWeekPattern": "Woche {{n}}: {{days}}",
+    "rotationOff": "frei",
+    "rotationReference": "Woche 1 ist die Woche vom",
     "saveSchedule": "Zeitplan speichern",
     "remove": "Entfernen",
     "saving": "Speichern...",
@@ -2725,6 +2790,7 @@
     "isbnLabel": "ISBN",
     "versionLabel": "Version",
     "languageLabel": "Language",
+    "languageNotSet": "Nicht angegeben",
     "monthLabel": "Month",
     "dayLabel": "Day",
     "urlsLabel": "Links",
@@ -2982,6 +3048,7 @@
     "editHint": "Klicke auf die Karte, um eine Markierung zu setzen. Ziehe eine Markierung, um sie zu verschieben, oder fokussiere sie und nutze die Pfeiltasten (mit Umschalt in größeren Schritten).",
     "missing": "Diese Karte ist nicht mehr in der Bibliothek.",
     "noMap": "Für diese Seite wurde noch keine Karte gewählt.",
+    "hidden": "Der GM hat diese Karte nicht mit dir geteilt.",
     "pinsKept": "Ihre {{count}} Markierung bleibt erhalten und erscheint auf der neuen Karte wieder.",
     "pinsKept_other": "Ihre {{count}} Markierungen bleiben erhalten und erscheinen auf der neuen Karte wieder.",
     "locations": "Orte",
@@ -3457,7 +3524,7 @@
       "patternPlaceholder": "{system} - [{publisher}] - {*} - {title}< (v{version}, {year})>",
       "fieldsLabel": "Felder",
       "insertField": "{{field}} einfügen",
-      "syntaxHint": "Fester Text plus Felder. {*} passt auf alles und wird ignoriert. Setze einen Teil in < >, um ihn optional zu machen. Neue Bücher im Ordner übernehmen ihren Titel aus dem Dateinamen, wenn er passt.",
+      "syntaxHint": "Fester Text plus Felder. {*} passt auf alles und wird ignoriert. Setze einen Teil in < >, um ihn optional zu machen. {title:80} schreibt beim Umbenennen höchstens 80 Zeichen des Titels. Neue Bücher im Ordner übernehmen ihren Titel aus dem Dateinamen, wenn er passt.",
       "unsaved": "Speichere das Muster, um es auf die Bücher oben anzuwenden.",
       "saved": "Muster gespeichert. Neue Bücher in diesem Ordner übernehmen ihren Titel daraus.",
       "saveFailed": "Das Muster konnte nicht gespeichert werden.",
@@ -3702,6 +3769,7 @@
       "audio": "Audio-Cover"
     },
     "searchPlaceholder": "Nach Name oder Ordner suchen…",
+    "scopeToSystem": "Nur {{name}} und seine Unterordner",
     "noResults": "Keine Bilder gefunden",
     "loadMore": "{{count}} weitere anzeigen",
     "chooseFile": "Bild auswählen",
@@ -3898,6 +3966,10 @@
     "sendToCharacter": "An eine Figur senden",
     "sendToOwnedCampaign": "An eine von dir geleitete Kampagne senden",
     "pickCharacterNext": "Danach Figur wählen",
+    "updateToken": "Token aktualisieren",
+    "recipeFailed": "Die Einstellungen dieses Tokens konnten nicht geladen werden. Du kannst es mit neuem Bild neu beginnen.",
+    "recipeSourceGone": "Das Bild, aus dem dieses Token entstand, ist nicht mehr verfügbar. Rahmen und Farben bleiben erhalten - wähle ein neues Bild, um es fertigzustellen.",
+    "ownTokenHint": "Dein eigenes Token in dieser Kampagne",
     "chooseCharacter": "Figur wählen",
     "chooseCharacterHint": "Wessen Token dies in {{name}} wird.",
     "frameVersions": "Versionen"
@@ -3913,6 +3985,7 @@
   "campaignCharacters": {
     "title": "Charaktere",
     "add": "Charakter hinzufügen",
+    "yourToken": "Dein Token",
     "addTitle": "Einen deiner Charaktere mitbringen",
     "noneToAdd": "Alle deine Charaktere sind schon hier, oder du hast noch keine.",
     "goToCharacters": "Zu den Charakteren",
@@ -4027,6 +4100,7 @@
     "emptyBrowseFirst": "Keine Bögen installiert. Durchsuche den Katalog oder importiere einen.",
     "sourceProblems": "Katalogprobleme",
     "sourceUnreachable": "{{url}} konnte nicht gelesen werden — die Bögen fehlen in dieser Liste.",
+    "sourceUnreadable": "Ein Katalog konnte nicht gelesen werden — einige Einträge fehlen in dieser Liste.",
     "catalogueSources": "Aus {{count}} Katalogen",
     "manageSheets": "Bögen verwalten",
     "manageSheetsTab": "Bögen",
@@ -4154,7 +4228,15 @@
     "giveToPlayerHelp": "Übergib diesen Charakter an einen Spieler deiner Runde. Du kannst ihn weiter bearbeiten, bis er das abschaltet.",
     "confirmGive": "{{name}} an {{player}} übergeben? Der Charakter gehört dann ihnen. Du kannst ihn weiter bearbeiten, bis sie das abschalten.",
     "outOfSource": "außerhalb der Quellen",
-    "outOfSourceHint": "Aus einem Buch, das diese Kampagne nicht zulässt: bleibt und zählt, wird aber nicht mehr angeboten."
+    "outOfSourceHint": "Aus einem Buch, das diese Kampagne nicht zulässt: bleibt und zählt, wird aber nicht mehr angeboten.",
+    "installForEveryone": "Für alle installieren",
+    "updateForEveryone": "Für alle auf v{{version}} aktualisieren",
+    "installedForEveryone": "Für alle installiert",
+    "availableToEveryone": "Für alle verfügbar",
+    "forEveryone": "für alle",
+    "pasteForEveryone": "Für alle auf diesem Server installieren",
+    "confirmUninstallForEveryone": "{{name}} für alle entfernen? Charaktere damit bleiben erhalten, und wer eine eigene Kopie hat, behält sie.",
+    "uninstallForEveryone": "{{name}} für alle entfernen"
   },
   "contentPacks": {
     "title": "Inhaltspakete",
@@ -4377,6 +4459,27 @@
     "download": "Herunterladen",
     "open": "Öffnen",
     "sharedFrom": "Geteilt über Grimoire"
+  },
+  "mcpConsent": {
+    "title": "{{app}} möchte deine Grimoire-Bibliothek verwenden",
+    "signedInAs": "Angemeldet als {{name}}",
+    "hostLabel": "Nach deiner Antwort geht es weiter zu",
+    "hostHint": "Prüfe, ob das die erwartete Seite ist. Eine App kann sich beliebig nennen, aber nicht ändern, wohin sie dich schickt.",
+    "accessTitle": "Zugriff",
+    "readOnly": "Nur lesen (empfohlen)",
+    "readOnlyHint": "Sie kann alles lesen, was dein Konto lesen kann, und nichts ändern.",
+    "customise": "Anpassen",
+    "cannotApprove": "Du kannst dies nicht erlauben, weil API-Schlüssel für dein Konto nicht aktiviert sind. Du kannst es trotzdem ablehnen, damit die App nicht weiter wartet.",
+    "eitherWay": "Beide Antworten schicken dich zu {{host}}.",
+    "denyGoesTo": "Ablehnen schickt dich zu {{host}}.",
+    "deny": "Ablehnen",
+    "approve": "Erlauben",
+    "answerFailed": "Das hat nicht funktioniert. Versuche es erneut.",
+    "permissionsFailed": "Die Berechtigungen konnten nicht geladen werden. Wähle erneut „Anpassen“.",
+    "goneTitle": "Diese Anmeldeanfrage ist nicht verfügbar",
+    "goneBody": "Sie ist abgelaufen, wurde schon beantwortet oder in einem anderen Browser gestartet, oder die App-Anmeldung ist ausgeschaltet. Starte die Verbindung in der App neu, in diesem Browser.",
+    "failedTitle": "Diese Anmeldeanfrage konnte nicht geladen werden",
+    "failedBody": "Lade die Seite neu."
   },
   "merge": {
     "action": "Zusammenführen…",
@@ -4603,6 +4706,8 @@
       "removeMember": "{{name}} aus der Kampagne entfernen",
       "removeMemberConfirm": "{{name}} aus dieser Kampagne entfernen?",
       "removeNamed": "{{name}} entfernen",
+      "downloadNamed": "{{name}} herunterladen",
+      "editTokenNamed": "{{name}} im Token-Editor bearbeiten",
       "removeSheetConfirm": "Charakterbogen von {{name}} entfernen? Das lässt sich nicht rückgängig machen.",
       "removeSheetFor": "Charakterbogen von {{name}} entfernen",
       "replaceSheetFor": "Charakterbogen von {{name}} ersetzen",
@@ -5056,5 +5161,61 @@
     "showAll": "Alle Notizen",
     "loadFailed": "Die Notizen konnten nicht geladen werden.",
     "retry": "Erneut versuchen"
+  },
+  "compendium": {
+    "title": "Kompendium",
+    "subtitle_one": "{{count}} Eintrag im Kompendium",
+    "subtitle_other": "{{count}} Einträge im Kompendium",
+    "subtitleFiltered_one": "{{count}} von {{total}} Einträgen",
+    "subtitleFiltered_other": "{{count}} von {{total}} Einträgen",
+    "searchPlaceholder": "Zauber, Gegenstände, Talente suchen…",
+    "edition": "Edition",
+    "categories": "Kategorien",
+    "all": "Alle",
+    "tab": "Kompendium",
+    "booksTab": "Bücher",
+    "systemSections": "Bereiche des Systems",
+    "credits": "Quellenangaben",
+    "fromRuleset": "aus {{name}}",
+    "entryFailed": "Dieser Eintrag konnte nicht geladen werden.",
+    "loadFailed": "Das Kompendium konnte nicht geladen werden.",
+    "backTo": "Zurück zu {{label}}",
+    "entryCount": "{{count}} Eintrag",
+    "entryCount_other": "{{count}} Einträge",
+    "resultCount": "{{count}} Ergebnis",
+    "resultCount_other": "{{count}} Ergebnisse",
+    "searchType": "{{label}} durchsuchen",
+    "searchAll": "Kompendium durchsuchen",
+    "searchResults": "Suchergebnisse im Kompendium",
+    "filters": "Filter",
+    "any": "Beliebig",
+    "filterAny": "Alle",
+    "noEntries": "Keine passenden Einträge.",
+    "pages": "Seiten",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "pageOf": "Seite {{page}} von {{pages}}",
+    "types": "Inhaltstypen",
+    "pickType": "Wähle einen Inhaltstyp zum Durchblättern, oder durchsuche alle auf einmal.",
+    "empty": "Im Kompendium dieses Systems ist noch nichts.",
+    "noMatches": "Keine passenden Einträge.",
+    "emptyEditor": "Im Kompendium dieses Systems ist noch nichts. Verknüpfe unter Bearbeiten ein Inhaltspaket.",
+    "notInstalled": "nicht installiert",
+    "linksHeading": "Kompendium",
+    "linksHelp": "Die Inhaltspakete, die den Kompendium-Tab dieses Systems füllen, und die Charakterbögen seiner Spieler. Jede Änderung wird sofort gespeichert.",
+    "packsLegend": "Inhaltspakete",
+    "packsHelp": "Ihre Einträge und alle Regelwerke für dieselben Bögen erscheinen im Kompendium.",
+    "noPacks": "Es sind keine Inhaltspakete installiert. Ein Admin installiert sie aus dem Add-on-Katalog.",
+    "sheetsLegend": "Charakterbögen",
+    "sheetsHelp": "Werden auf der Seite des Systems als Abkürzung zu einem neuen Charakter angezeigt.",
+    "noSheets": "Du hast keine Charakterbögen installiert.",
+    "characterSheets": "Charakterbögen",
+    "newCharacterOn": "Neuer Charakter mit {{name}}",
+    "sheetNotInstalled": "Du hast diesen Bogen nicht installiert"
+  },
+  "bestiary": {
+    "title": "Bestiarium",
+    "searchPlaceholder": "Monster suchen…",
+    "empty": "Das Bestiarium ist leer: Importiere deine Monster als persönliches Regelwerk eines Schemas, das nur Monster enthält."
   }
 }

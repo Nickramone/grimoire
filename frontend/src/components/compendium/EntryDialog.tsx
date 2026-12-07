@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { compendium as compendiumApi } from '../../api'
+import { rulesCompendium as compendiumApi } from '../../api'
 import type { Schema } from '../../api'
 import Spinner from '../Spinner'
 import ContentEntryDetail from '../characters/ContentEntryDetail'

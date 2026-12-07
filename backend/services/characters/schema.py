@@ -18,7 +18,14 @@ import math
 import re
 from typing import Any, Callable, Optional
 
-from .expressions import EVALUATION_ERRORS, evaluate, parse, referenced_names
+from .expressions import (
+    EVALUATION_ERRORS,
+    each_work_budget,
+    each_work_refusals,
+    evaluate,
+    parse,
+    referenced_names,
+)
 from .layout_html import LayoutHtmlError, parse_layout_html
 from .styles import StylesError, scope_styles
 
@@ -27,6 +34,7 @@ __all__ = [
     "FIELD_TYPES",
     "COLUMN_TYPES",
     "validate_schema",
+    "validate_content_types",
     "compute_values",
     "computed_overrides",
     "OVERRIDES_KEY",
@@ -149,7 +157,7 @@ def _validate_column(field_name: str, index: int, column: Any) -> None:
 
     what = f"Field {field_name!r} column {key!r}"
     column_type = column.get("type", "text")
-    if column_type not in COLUMN_TYPES:
+    if not isinstance(column_type, str) or column_type not in COLUMN_TYPES:
         allowed = ", ".join(sorted(COLUMN_TYPES))
         raise SchemaError(
             f"{what} has unknown type {column_type!r} (expected one of: {allowed})"
@@ -300,7 +308,7 @@ def _validate_definition(
     definition = _require_dict(definition, what)
 
     field_type = definition.get("type", "text")
-    if field_type not in FIELD_TYPES:
+    if not isinstance(field_type, str) or field_type not in FIELD_TYPES:
         allowed = ", ".join(sorted(FIELD_TYPES))
         raise SchemaError(
             f"{what} has unknown type {field_type!r} (expected one of: {allowed})"
@@ -647,6 +655,7 @@ def _validate_write_steps(
     *,
     prompts: set[str],
     prompt_verbs: bool = False,
+    may_open_prompts: bool = True,
     content_types: dict | None = None,
 ) -> None:
     """Check a list of writes, as an action's `steps` or a prompt's `apply`.
@@ -724,8 +733,12 @@ def _validate_write_steps(
                 raise SchemaError(f"{where} writes {key!r}, which {target!r} does not have")
             _validate_formula(source, f"{where} {key!r}", names_known, images)
 
-    verbs_allowed = ["each", "append", "prompt", "revert", "pop"] + (
-        ["add", "pick", "unpick", "grant"] if prompt_verbs else []
+    # An `on_skip` only writes: it runs because a prompt was put aside, so it
+    # opens none of its own.
+    verbs_allowed = (
+        ["each", "append", "revert", "pop"]
+        + (["prompt"] if may_open_prompts else [])
+        + (["add", "pick", "unpick", "grant"] if prompt_verbs else [])
     )
     for step_index, step in enumerate(steps):
         step = _require_dict(step, f"{what} step {step_index}")
@@ -1046,7 +1059,7 @@ def _validate_prompts(
             keys.add(key)
             where = f"{what} step {key!r}"
             kind = step.get("type")
-            if kind not in _PROMPT_STEP_TYPES:
+            if not isinstance(kind, str) or kind not in _PROMPT_STEP_TYPES:
                 allowed = ", ".join(sorted(_PROMPT_STEP_TYPES))
                 raise SchemaError(f"{where} needs a 'type': one of {allowed}")
             _validate_label(step.get("label"), where, MAX_PROMPT_LABEL, required=False)
@@ -1142,7 +1155,13 @@ def _validate_prompts(
         # a box ticked to open it, unticked again.
         if "on_skip" in prompt:
             _validate_write_steps(
-                prompt["on_skip"], f"{what} 'on_skip'", fields, known, images, prompts=names
+                prompt["on_skip"],
+                f"{what} 'on_skip'",
+                fields,
+                known,
+                images,
+                prompts=names,
+                may_open_prompts=False,
             )
         _validate_prompt_pages(prompt, what, name, names)
 
@@ -1370,7 +1389,7 @@ def _validate_content_type(name: str, definition: Any) -> None:
 
     # The entry's "name" — what a reference shows and what the catalog sorts by.
     identity = definition.get("identity_field", "name")
-    if identity not in fields:
+    if not isinstance(identity, str) or identity not in fields:
         raise SchemaError(
             f"{what} identity_field {identity!r} is not one of its fields"
         )
@@ -1383,7 +1402,7 @@ def _validate_content_type(name: str, definition: Any) -> None:
             continue
         if not isinstance(names, list):
             raise SchemaError(f"{what} {key!r} must be a list of field names")
-        unknown = [n for n in names if n not in fields]
+        unknown = [n for n in names if not isinstance(n, str) or n not in fields]
         if unknown:
             raise SchemaError(
                 f"{what} {key!r} names unknown "
@@ -1395,6 +1414,23 @@ def _validate_content_type(name: str, definition: Any) -> None:
     source = definition.get("source_field")
     if source is not None and (not isinstance(source, str) or source not in fields):
         raise SchemaError(f"{what} source_field {source!r} is not one of its fields")
+    # `{"origin": "class"}`: the origin filter narrows within a chosen class.
+    # One level only, so a chain or a cycle is refused rather than half-honoured.
+    dependencies = definition.get("filter_depends", {})
+    if not isinstance(dependencies, dict):
+        raise SchemaError(f"{what} 'filter_depends' must be a mapping")
+    filter_fields = definition.get("filter_fields") or []
+    for child, parent in dependencies.items():
+        if (
+            not isinstance(child, str)
+            or not isinstance(parent, str)
+            or child == parent
+            or child not in filter_fields
+            or parent not in filter_fields
+        ):
+            raise SchemaError(f"{what} 'filter_depends' must map distinct filter fields")
+        if parent in dependencies:
+            raise SchemaError(f"{what} 'filter_depends' cannot contain chains or cycles")
 
     display = definition.get("compact_display")
     if display is not None:
@@ -1406,6 +1442,22 @@ def _validate_content_type(name: str, definition: Any) -> None:
                 f"{what} compact_display references unknown "
                 f"{'fields' if len(unknown) > 1 else 'field'}: {', '.join(unknown)}"
             )
+
+
+def validate_content_types(value: Any, *, what: str = "'content_types'") -> dict:
+    """Check a table of content types outside a sheet, and return it.
+
+    A content pack may declare types of its own in its ``_meta.json`` - the
+    reference material no sheet picks from, like conditions or monsters. They
+    are the same objects a sheet's ``content_types`` holds, so they pass the
+    same check: one renderer draws both.
+    """
+    content_types = _require_dict(value, what)
+    if len(content_types) > MAX_CONTENT_TYPES:
+        raise SchemaError(f"{what} has more than {MAX_CONTENT_TYPES} content types")
+    for type_name, type_definition in content_types.items():
+        _validate_content_type(str(type_name), type_definition)
+    return content_types
 
 
 #: The keys validate_schema works out from ``layout_html``/``styles`` and their
@@ -1916,6 +1968,10 @@ def image_fields(document: Any) -> set[str]:
     }
 
 
+# Every formula a sheet computation runs shares one per-row budget (see
+# MAX_EACH_WORK in expressions.py), so each entry point below opens it and the
+# ones they call join it.
+@each_work_budget()
 def _build_context(document: dict, data: dict, entries: Optional[dict] = None) -> dict:
     """The value of every field, for evaluating formulas and conditions against.
 
@@ -2030,6 +2086,7 @@ def computed_overrides(document: dict, data: dict) -> dict:
     return {name: value for name, value in stored.items() if name in computed}
 
 
+@each_work_budget()
 def compute_values(document: dict, data: dict, entries: Optional[dict] = None) -> dict:
     """Evaluate a schema's computed values against a character's data.
 
@@ -2054,25 +2111,33 @@ def compute_values(document: dict, data: dict, entries: Optional[dict] = None) -
 
     results: dict[str, Any] = dict(overrides)
     context.update(overrides)
-    for _ in range(MAX_COMPUTE_PASSES):
-        changed = False
-        for computed_name, definition in computed.items():
-            if computed_name in overrides:
-                continue
-            formula = (
-                definition.get("formula") if isinstance(definition, dict) else definition
-            )
-            value = evaluate(formula, context)
-            if results.get(computed_name) != value:
-                results[computed_name] = value
-                context[computed_name] = value
-                changed = True
-        if not changed:
-            break
+    # One budget for every pass, so a schema that never settles costs no more
+    # than one that does. A formula the budget refuses on a later pass keeps
+    # the value an earlier pass worked out rather than falling to its default.
+    with each_work_budget(fresh=True):
+        for _ in range(MAX_COMPUTE_PASSES):
+            changed = False
+            for computed_name, definition in computed.items():
+                if computed_name in overrides:
+                    continue
+                formula = (
+                    definition.get("formula") if isinstance(definition, dict) else definition
+                )
+                refused = each_work_refusals()
+                value = evaluate(formula, context)
+                if each_work_refusals() > refused and computed_name in results:
+                    continue
+                if results.get(computed_name) != value:
+                    results[computed_name] = value
+                    context[computed_name] = value
+                    changed = True
+            if not changed:
+                break
 
     return results
 
 
+@each_work_budget()
 def run_validators(document: dict, data: dict, entries: Optional[dict] = None) -> list[dict]:
     """Evaluate a schema's validators against a character.
 
@@ -2128,6 +2193,7 @@ def run_validators(document: dict, data: dict, entries: Optional[dict] = None) -
     return fired
 
 
+@each_work_budget()
 def visible_fields(document: dict, data: dict, entries: Optional[dict] = None) -> dict[str, bool]:
     """Which fields a `visible_if` currently shows, keyed by field name.
 

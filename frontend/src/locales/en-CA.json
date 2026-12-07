@@ -41,7 +41,49 @@
     "librarySize": "Library Size",
     "version": "Version",
     "audio": "Audio",
-    "models": "Models"
+    "models": "Models",
+    "ttrpgSystems": "TTRPG Systems",
+    "wargameSystems": "Wargame Systems",
+    "ttrpgBooks": "TTRPG Books",
+    "wargameBooks": "Wargame Books",
+    "ttrpgPages": "TTRPG Pages",
+    "wargamePages": "Wargame Pages",
+    "indexedBooks": "Indexed Books",
+    "ttrpgSize": "TTRPG Books Size",
+    "wargameSize": "Wargame Books Size",
+    "mapsSize": "Maps Size",
+    "tokensSize": "Tokens Size",
+    "modelsSize": "Models Size",
+    "audioSize": "Audio Size",
+    "showAll": "All stats",
+    "allTitle": "Library statistics",
+    "byGameType": "Systems, books and pages",
+    "ttrpg": "TTRPG",
+    "wargaming": "Wargaming",
+    "total": "Total",
+    "sizeTitle": "Size on disk",
+    "collectionsTitle": "Items and variants",
+    "yourSidebarOwn": "You chose these stats. Use the default to go back to the ones your admin set.",
+    "yourSidebarDefault": "These are the default stats your admin chose. Change them to make the sidebar your own.",
+    "chosenCount": "{{count}} of {{max}} chosen",
+    "noneChosen": "No stats chosen - the sidebar shows none.",
+    "chosenList": "Stats in the sidebar",
+    "save": "Save",
+    "useDefault": "Use the default",
+    "saved": "Saved",
+    "reorder": "Reorder {{name}}",
+    "reorderHint": "Tick the stats to show. Drag a ticked stat by its handle to move it, or focus the handle and use the up and down arrow keys.",
+    "moved": "Moved to position {{position}} of {{total}}",
+    "fullHint": "untick one to choose another",
+    "items": "Items",
+    "variants": "Variants",
+    "bookVariants": "Book Variants",
+    "mapVariants": "Map Variants",
+    "tokenVariants": "Token Variants",
+    "modelVariants": "Model Variants",
+    "audioVariants": "Audio Variants",
+    "groupCollections": "Collections",
+    "groupSizes": "Sizes"
   },
   "about": {
     "title": "About Grimoire",
@@ -282,7 +324,23 @@
     "textUnavailable": "This document's text could not be loaded.",
     "shortcutExport": "Export pages & cut-outs",
     "notFound": "This book could not be found. It may have been moved or removed.",
-    "loadFailed": "This book could not be loaded."
+    "loadFailed": "This book could not be loaded.",
+    "pdfViewer": {
+      "toolbar": "PDF tools",
+      "tools": "Annotation tools",
+      "tool": {
+        "none": "Read",
+        "highlight": "Highlight",
+        "text": "Add text",
+        "draw": "Draw"
+      },
+      "fitWidth": "Fit to width",
+      "save": "Save a copy",
+      "saveHint": "Download this PDF with your annotations in it",
+      "saveFailed": "Couldn't save a copy. Try again.",
+      "loadFailed": "This PDF couldn't be opened.",
+      "discardConfirm": "Your annotations haven't been saved and will be lost. Leave anyway?"
+    }
   },
   "pageExport": {
     "menuItem": "Export pages & cut-outs",
@@ -394,8 +452,6 @@
     "results_one": "{{count}} result for \"{{query}}\"",
     "results_other": "{{count}} results for \"{{query}}\"",
     "books": "Books",
-    "compendium": "Compendium",
-    "compendiumAll": "Show all in the Compendium",
     "maps": "Maps",
     "tokens": "Tokens",
     "noResults": "No results found. Try different keywords, or make sure your books are indexed.",
@@ -428,7 +484,9 @@
         "text": "Page content only",
         "code": "The publisher's product code (SKU)"
       }
-    }
+    },
+    "compendium": "Compendium",
+    "compendiumAll": "Show all in the Compendium"
   },
   "favorites": {
     "title": "Favourites",
@@ -1062,27 +1120,6 @@
       "noTags": "None"
     }
   },
-  "compendium": {
-    "title": "Compendium",
-    "subtitle_one": "{{count}} entry in the compendium",
-    "subtitle_other": "{{count}} entries in the compendium",
-    "subtitleFiltered_one": "Displaying {{count}} of {{total}} entries",
-    "subtitleFiltered_other": "Displaying {{count}} of {{total}} entries",
-    "searchPlaceholder": "Search spells, items, feats…",
-    "edition": "Edition",
-    "categories": "Categories",
-    "all": "All",
-    "filters": "Filters",
-    "any": "Any",
-    "empty": "The compendium is empty: import a ruleset to fill it.",
-    "noMatches": "No entries match.",
-    "loadFailed": "Could not load the compendium."
-  },
-  "bestiary": {
-    "title": "Bestiary",
-    "searchPlaceholder": "Search monsters…",
-    "empty": "The bestiary is empty: import your monsters as a personal ruleset of a monsters-only schema."
-  },
   "settings": {
     "title": "Settings",
     "quickActions": {
@@ -1458,7 +1495,7 @@
       "title": "Reader",
       "description": "Default behaviour when opening a book.",
       "defaultViewMode": "Default view mode",
-      "viewModeHint": "\"Per-book\" remembers the last mode used for each book individually. On small screens, page view is always used regardless of this setting.",
+      "viewModeHint": "\"Per-book\" remembers the last mode used for each book individually. On small screens, spread view isn't available, so page view is used instead.",
       "perBook": "Per-book",
       "page": "Page",
       "spread": "Spread",
@@ -1531,6 +1568,10 @@
       "description": "Every link you've made. Copy one again, or revoke it to stop it working.",
       "noPermission": "You can't create share links right now. Links you made before are paused, not deleted, and work again if an admin restores your permission.",
       "none": "You haven't made any share links."
+    },
+    "sidebarStats": {
+      "title": "Sidebar stats",
+      "description": "The stats at the foot of your sidebar, up to 10, in the order you choose."
     }
   },
   "appSettings": {
@@ -1550,7 +1591,7 @@
     },
     "sidebarStats": {
       "title": "Sidebar Stats",
-      "description": "Choose which stats appear in the sidebar footer."
+      "description": "Choose up to 10 stats for the sidebar footer, in order. This is the default for everyone; each person can choose their own under Preferences in their settings."
     },
     "apiKeys": {
       "title": "API Keys",
@@ -1559,6 +1600,11 @@
       "allTitle": "All API Keys",
       "allDescription": "Every user's API keys. Revoke any key that shouldn't be in use; each user manages their own from their account settings.",
       "empty": "No API keys yet.",
+      "apps": {
+        "title": "Connected apps",
+        "description": "Apps you allowed to sign in to your account, such as Claude. Revoke one to disconnect it.",
+        "allDescription": "Apps people on this server have allowed to sign in to their accounts. Revoke one to disconnect it."
+      },
       "create": "Create API key",
       "loadFailed": "Could not load API keys.",
       "actionFailed": "That didn't work. Please try again.",
@@ -1578,7 +1624,8 @@
         "edit": "Edit",
         "regenerate": "Regenerate",
         "revoke": "Revoke",
-        "owner": "Owner: {{name}}"
+        "owner": "Owner: {{name}}",
+        "signsInThrough": "via {{host}}"
       },
       "dialog": {
         "createTitle": "Create API key",
@@ -1615,7 +1662,8 @@
         "regenerateTitle": "Regenerate “{{name}}”?",
         "regenerateMessage": "A new key is issued with the same name and permissions. The current key stops working immediately, so anything using it must be updated.",
         "revokeTitle": "Revoke “{{name}}”?",
-        "revokeMessage": "The key is deleted and stops working immediately. This can't be undone."
+        "revokeMessage": "The key is deleted and stops working immediately. This can't be undone.",
+        "revokeAppMessage": "The app is disconnected at once. It will ask you to sign in again before it can use your library."
       },
       "groups": {
         "library": "Library",
@@ -1638,7 +1686,7 @@
         },
         "systems": {
           "label": "Game systems",
-          "description": "Game systems, their covers and book folders"
+          "description": "Game systems, their covers, book folders and compendiums"
         },
         "search": {
           "label": "Search",
@@ -2427,6 +2475,17 @@
     "saveCopy": "Save copy",
     "sheetEditError": "Could not open or save this sheet. It may not be a valid PDF.",
     "setArt": "Set character art",
+    "makeToken": "Make a token",
+    "makeTokenFor": "Make a token for {{name}}",
+    "remakeToken": "Make a new token",
+    "remakeTokenFor": "Make a new token for {{name}}",
+    "downloadToken": "Download token",
+    "downloadTokenFor": "Download {{name}}'s token",
+    "removeToken": "Remove token",
+    "removeTokenFor": "Remove {{name}}'s token",
+    "removeTokenConfirm": "Remove {{name}}'s token? This cannot be undone.",
+    "editToken": "Edit token",
+    "editTokenFor": "Edit {{name}}'s token",
     "createToken": "Create a token…"
   },
   "sessions": {
@@ -2475,6 +2534,7 @@
       "weekly": "Weekly",
       "biweekly": "Bi-weekly",
       "monthly": "Monthly",
+      "rotation": "Rotating",
       "custom": "Custom"
     },
     "dayOfWeek": "Day of week",
@@ -2485,6 +2545,11 @@
     "setSessionTime": "Set session time ({{tz}})",
     "referenceDate": "Reference date - anchor for which weeks are \"on\"",
     "monthlyPattern": "{{week}} {{day}} of each month",
+    "rotationLength": "Weeks in the cycle",
+    "rotationWeek": "Week {{n}}",
+    "rotationWeekPattern": "Week {{n}}: {{days}}",
+    "rotationOff": "off",
+    "rotationReference": "Week 1 is the week of",
     "saveSchedule": "Save Schedule",
     "remove": "Remove",
     "saving": "Saving...",
@@ -2725,6 +2790,7 @@
     "isbnLabel": "ISBN",
     "versionLabel": "Version",
     "languageLabel": "Language",
+    "languageNotSet": "Not set",
     "monthLabel": "Month",
     "dayLabel": "Day",
     "urlsLabel": "Links",
@@ -2982,6 +3048,7 @@
     "editHint": "Click the map to add a pin. Drag a pin to move it, or focus it and use the arrow keys (Shift for bigger steps).",
     "missing": "This map is no longer in the library.",
     "noMap": "No map has been chosen for this page yet.",
+    "hidden": "The GM hasn't shared this map with you.",
     "pinsKept": "Its {{count}} pin is kept and comes back on the new map.",
     "pinsKept_other": "Its {{count}} pins are kept and come back on the new map.",
     "locations": "Locations",
@@ -3457,7 +3524,7 @@
       "patternPlaceholder": "{system} - [{publisher}] - {*} - {title}< (v{version}, {year})>",
       "fieldsLabel": "Fields",
       "insertField": "Insert {{field}}",
-      "syntaxHint": "Literal text plus fields. {*} matches anything and is ignored. Wrap a part in < > to make it optional. New books in the folder take their title from the filename when it fits.",
+      "syntaxHint": "Literal text plus fields. {*} matches anything and is ignored. Wrap a part in < > to make it optional. {title:80} writes at most 80 characters of the title when renaming. New books in the folder take their title from the filename when it fits.",
       "unsaved": "Save the pattern to apply it to the books above.",
       "saved": "Pattern saved. New books in this folder take their titles from it.",
       "saveFailed": "Could not save the pattern.",
@@ -3702,6 +3769,7 @@
       "audio": "Audio art"
     },
     "searchPlaceholder": "Search by name or folder…",
+    "scopeToSystem": "Only {{name}} and its sub-folders",
     "noResults": "No images found",
     "loadMore": "Show {{count}} more",
     "chooseFile": "Choose an image",
@@ -3898,6 +3966,10 @@
     "sendToCharacter": "Send to a character",
     "sendToOwnedCampaign": "Send to a campaign you GM",
     "pickCharacterNext": "Choose a character next",
+    "updateToken": "Update token",
+    "recipeFailed": "This token's settings could not be loaded. You can start it again from new art.",
+    "recipeSourceGone": "The art this token was made from is no longer available. Its frame and colours are kept - choose new art to finish it.",
+    "ownTokenHint": "Your own token in this campaign",
     "chooseCharacter": "Choose a character",
     "chooseCharacterHint": "Whose token this becomes in {{name}}.",
     "frameVersions": "Versions"
@@ -3913,6 +3985,7 @@
   "campaignCharacters": {
     "title": "Characters",
     "add": "Add character",
+    "yourToken": "Your token",
     "addTitle": "Bring one of your characters",
     "noneToAdd": "All of your characters are already here, or you have none yet.",
     "goToCharacters": "Go to Characters",
@@ -4027,6 +4100,7 @@
     "emptyBrowseFirst": "No sheets installed yet. Open Manage sheets to browse the catalogue or paste one.",
     "sourceProblems": "Catalogue problems",
     "sourceUnreachable": "Could not read {{url}} — its sheets are missing from this list.",
+    "sourceUnreadable": "One of the catalogues couldn't be read — some entries are missing from this list.",
     "catalogueSources": "From {{count}} catalogues",
     "manageSheets": "Manage sheets",
     "manageSheetsTab": "Sheets",
@@ -4154,7 +4228,15 @@
     "giveToPlayerHelp": "Hand this character to a player at your table. You can keep editing it until they switch that off.",
     "confirmGive": "Give {{name}} to {{player}}? It becomes their character. You can keep editing it until they switch that off.",
     "outOfSource": "out of source",
-    "outOfSourceHint": "From a book this campaign does not admit: it stays and counts, but is no longer offered."
+    "outOfSourceHint": "From a book this campaign does not admit: it stays and counts, but is no longer offered.",
+    "installForEveryone": "Install for everyone",
+    "updateForEveryone": "Update everyone to v{{version}}",
+    "installedForEveryone": "Installed for everyone",
+    "availableToEveryone": "Available to everyone",
+    "forEveryone": "for everyone",
+    "pasteForEveryone": "Install for everyone on this server",
+    "confirmUninstallForEveryone": "Remove {{name}} for everyone? Characters built on it are kept, and anyone with their own copy keeps it.",
+    "uninstallForEveryone": "Remove {{name}} for everyone"
   },
   "contentPacks": {
     "title": "Content packs",
@@ -4377,6 +4459,27 @@
     "download": "Download",
     "open": "Open",
     "sharedFrom": "Shared from Grimoire"
+  },
+  "mcpConsent": {
+    "title": "{{app}} wants to use your Grimoire library",
+    "signedInAs": "Signed in as {{name}}",
+    "hostLabel": "After you answer, you go to",
+    "hostHint": "Check this is the site you expect. An app can call itself anything, but it can't change where it sends you.",
+    "accessTitle": "Access",
+    "readOnly": "Read only (recommended)",
+    "readOnlyHint": "It can read everything your account can read, and change nothing.",
+    "customise": "Customize",
+    "cannotApprove": "You can't allow this, because API keys aren't turned on for your account. You can still deny it, so the app stops waiting.",
+    "eitherWay": "Either answer sends you to {{host}}.",
+    "denyGoesTo": "Deny sends you to {{host}}.",
+    "deny": "Deny",
+    "approve": "Allow",
+    "answerFailed": "That didn't work. Try again.",
+    "permissionsFailed": "Couldn't load the permissions. Choose Customize to try again.",
+    "goneTitle": "This sign-in request isn't available",
+    "goneBody": "It has expired, was already answered or was started in another browser, or app sign-in is turned off. Start the connection again from the app, in this browser.",
+    "failedTitle": "Couldn't load this sign-in request",
+    "failedBody": "Try reloading the page."
   },
   "merge": {
     "action": "Merge…",
@@ -4603,6 +4706,8 @@
       "removeMember": "Remove {{name}} from the campaign",
       "removeMemberConfirm": "Remove {{name}} from this campaign?",
       "removeNamed": "Remove {{name}}",
+      "downloadNamed": "Download {{name}}",
+      "editTokenNamed": "Edit {{name}} in the token editor",
       "removeSheetConfirm": "Remove {{name}}’s character sheet? This can’t be undone.",
       "removeSheetFor": "Remove {{name}}’s character sheet",
       "replaceSheetFor": "Replace {{name}}’s character sheet",
@@ -5056,5 +5161,61 @@
     "showAll": "All notes",
     "loadFailed": "The notes could not be loaded.",
     "retry": "Retry"
+  },
+  "compendium": {
+    "title": "Compendium",
+    "subtitle_one": "{{count}} entry in the compendium",
+    "subtitle_other": "{{count}} entries in the compendium",
+    "subtitleFiltered_one": "Displaying {{count}} of {{total}} entries",
+    "subtitleFiltered_other": "Displaying {{count}} of {{total}} entries",
+    "searchPlaceholder": "Search spells, items, feats…",
+    "edition": "Edition",
+    "categories": "Categories",
+    "all": "All",
+    "tab": "Compendium",
+    "booksTab": "Books",
+    "systemSections": "System sections",
+    "credits": "Credits",
+    "fromRuleset": "from {{name}}",
+    "entryFailed": "This entry could not be loaded.",
+    "loadFailed": "The compendium could not be loaded.",
+    "backTo": "Back to {{label}}",
+    "entryCount": "{{count}} entry",
+    "entryCount_other": "{{count}} entries",
+    "resultCount": "{{count}} result",
+    "resultCount_other": "{{count}} results",
+    "searchType": "Search {{label}}",
+    "searchAll": "Search the compendium",
+    "searchResults": "Compendium search results",
+    "filters": "Filters",
+    "any": "Any",
+    "filterAny": "Any",
+    "noEntries": "No entries match.",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "types": "Content types",
+    "pickType": "Pick a content type to browse it, or search across all of them.",
+    "empty": "Nothing is in this system's compendium yet.",
+    "noMatches": "No entries match.",
+    "emptyEditor": "Nothing is in this system's compendium yet. Link a content pack to it from Edit.",
+    "notInstalled": "not installed",
+    "linksHeading": "Compendium",
+    "linksHelp": "The content packs that fill this system's Compendium tab, and the character sheets its players use. Each change is saved at once.",
+    "packsLegend": "Content packs",
+    "packsHelp": "Their entries, and any rulesets written for the same sheets, appear in the Compendium.",
+    "noPacks": "No content packs are installed. An admin installs them from the add-on catalogue.",
+    "sheetsLegend": "Character sheets",
+    "sheetsHelp": "Shown on the system's page as shortcuts to a new character.",
+    "noSheets": "You have no character sheets installed.",
+    "characterSheets": "Character sheets",
+    "newCharacterOn": "New character on {{name}}",
+    "sheetNotInstalled": "You do not have this sheet installed"
+  },
+  "bestiary": {
+    "title": "Bestiary",
+    "searchPlaceholder": "Search monsters…",
+    "empty": "The bestiary is empty: import your monsters as a personal ruleset of a monsters-only schema."
   }
 }

@@ -41,7 +41,49 @@
     "librarySize": "Grootte (bibliotheek)",
     "version": "Versie",
     "audio": "Audio",
-    "models": "Models"
+    "models": "Models",
+    "ttrpgSystems": "Rollenspelsystemen",
+    "wargameSystems": "Wargamesystemen",
+    "ttrpgBooks": "Rollenspelboeken",
+    "wargameBooks": "Wargameboeken",
+    "ttrpgPages": "Rollenspelpagina's",
+    "wargamePages": "Wargamepagina's",
+    "indexedBooks": "Geïndexeerde boeken",
+    "ttrpgSize": "Grootte (rollenspelboeken)",
+    "wargameSize": "Grootte (wargameboeken)",
+    "mapsSize": "Grootte (kaarten)",
+    "tokensSize": "Grootte (tokens)",
+    "modelsSize": "Grootte (modellen)",
+    "audioSize": "Grootte (audio)",
+    "showAll": "Alle statistieken",
+    "allTitle": "Bibliotheekstatistieken",
+    "byGameType": "Systemen, boeken en pagina's",
+    "ttrpg": "Rollenspel",
+    "wargaming": "Wargaming",
+    "total": "Totaal",
+    "sizeTitle": "Schijfruimte",
+    "collectionsTitle": "Items en varianten",
+    "yourSidebarOwn": "Je hebt deze statistieken zelf gekozen. Gebruik de standaard om terug te gaan naar die van je beheerder.",
+    "yourSidebarDefault": "Dit zijn de standaardstatistieken die je beheerder koos. Wijzig ze om de zijbalk naar je hand te zetten.",
+    "chosenCount": "{{count}} van {{max}} gekozen",
+    "noneChosen": "Geen statistieken gekozen - de zijbalk toont er geen.",
+    "chosenList": "Statistieken in de zijbalk",
+    "save": "Opslaan",
+    "useDefault": "Standaard gebruiken",
+    "saved": "Opgeslagen",
+    "reorder": "{{name}} verplaatsen",
+    "reorderHint": "Vink de statistieken aan die je wilt tonen. Sleep een aangevinkte statistiek aan de greep om hem te verplaatsen, of zet de focus op de greep en gebruik de pijltjestoetsen omhoog en omlaag.",
+    "moved": "Verplaatst naar positie {{position}} van {{total}}",
+    "fullHint": "vink er een uit om een andere te kiezen",
+    "items": "Items",
+    "variants": "Varianten",
+    "bookVariants": "Boekvarianten",
+    "mapVariants": "Kaartvarianten",
+    "tokenVariants": "Tokenvarianten",
+    "modelVariants": "Modelvarianten",
+    "audioVariants": "Audiovarianten",
+    "groupCollections": "Collecties",
+    "groupSizes": "Groottes"
   },
   "about": {
     "title": "Over Grimoire",
@@ -282,7 +324,23 @@
     "textUnavailable": "This document's text could not be loaded.",
     "shortcutExport": "Pagina's en uitsneden exporteren",
     "notFound": "Dit boek is niet gevonden. Het is mogelijk verplaatst of verwijderd.",
-    "loadFailed": "Dit boek kon niet worden geladen."
+    "loadFailed": "Dit boek kon niet worden geladen.",
+    "pdfViewer": {
+      "toolbar": "PDF-hulpmiddelen",
+      "tools": "Annotatiehulpmiddelen",
+      "tool": {
+        "none": "Lezen",
+        "highlight": "Markeren",
+        "text": "Tekst toevoegen",
+        "draw": "Tekenen"
+      },
+      "fitWidth": "Aanpassen aan breedte",
+      "save": "Kopie opslaan",
+      "saveHint": "Deze PDF met je annotaties downloaden",
+      "saveFailed": "Kan de kopie niet opslaan. Probeer het opnieuw.",
+      "loadFailed": "Deze PDF kan niet worden geopend.",
+      "discardConfirm": "Je annotaties zijn niet opgeslagen en gaan verloren. Toch verlaten?"
+    }
   },
   "pageExport": {
     "menuItem": "Pagina's en uitsneden exporteren",
@@ -394,8 +452,6 @@
     "results_one": "{{count}} resultaat voor \"{{query}}\"",
     "results_other": "{{count}} resultaten voor \"{{query}}\"",
     "books": "Boeken",
-    "compendium": "Compendium",
-    "compendiumAll": "Alles tonen in het Compendium",
     "maps": "Kaarten",
     "tokens": "Tokens",
     "noResults": "Geen resultaten gevonden. Probeer andere zoekwoorden of controleer of je boeken zijn geïndexeerd.",
@@ -428,7 +484,9 @@
         "text": "Alleen pagina-inhoud",
         "code": "Productcode van de uitgever (SKU)"
       }
-    }
+    },
+    "compendium": "Compendium",
+    "compendiumAll": "Alles tonen in het Compendium"
   },
   "favorites": {
     "title": "Favorieten",
@@ -1062,27 +1120,6 @@
       "noTags": "None"
     }
   },
-  "compendium": {
-    "title": "Compendium",
-    "subtitle_one": "{{count}} item in het compendium",
-    "subtitle_other": "{{count}} items in het compendium",
-    "subtitleFiltered_one": "{{count}} van {{total}} items",
-    "subtitleFiltered_other": "{{count}} van {{total}} items",
-    "searchPlaceholder": "Zoek spreuken, voorwerpen, feats…",
-    "edition": "Editie",
-    "categories": "Categorieën",
-    "all": "Alle",
-    "filters": "Filters",
-    "any": "Alle",
-    "empty": "Het compendium is leeg: importeer een regelset om het te vullen.",
-    "noMatches": "Geen overeenkomende items.",
-    "loadFailed": "Het compendium kon niet worden geladen."
-  },
-  "bestiary": {
-    "title": "Bestiarium",
-    "searchPlaceholder": "Monsters zoeken…",
-    "empty": "Het bestiarium is leeg: importeer je monsters als persoonlijke regelset van een schema met alleen monsters."
-  },
   "settings": {
     "title": "Instellingen",
     "quickActions": {
@@ -1458,7 +1495,7 @@
       "title": "Lezer",
       "description": "Standaardgedrag bij het openen van een boek.",
       "defaultViewMode": "Standaardweergavemodus",
-      "viewModeHint": "\"Per boek\" onthoudt de laatst gebruikte modus voor elk boek afzonderlijk. Op kleine schermen wordt altijd de paginaweergave gebruikt, ongeacht deze instelling.",
+      "viewModeHint": "\"Per boek\" onthoudt de laatst gebruikte modus voor elk boek afzonderlijk. Op kleine schermen is de spreadweergave niet beschikbaar, dus wordt de paginaweergave gebruikt.",
       "perBook": "Per boek",
       "page": "Pagina",
       "spread": "Dubbele pagina",
@@ -1531,6 +1568,10 @@
       "description": "Alle links die je hebt gemaakt. Kopieer er een opnieuw, of trek hem in zodat hij niet meer werkt.",
       "noPermission": "Je kunt nu geen deellinks maken. Links die je eerder maakte zijn gepauzeerd, niet verwijderd, en werken weer als een admin je toestemming herstelt.",
       "none": "Je hebt nog geen deellinks gemaakt."
+    },
+    "sidebarStats": {
+      "title": "Statistieken in de zijbalk",
+      "description": "De statistieken onderaan je zijbalk, tot 10, in de volgorde die je kiest."
     }
   },
   "appSettings": {
@@ -1550,7 +1591,7 @@
     },
     "sidebarStats": {
       "title": "Statistieken in zijbalk",
-      "description": "Kies welke statistieken in de voettekst van de zijbalk verschijnen."
+      "description": "Kies tot 10 statistieken voor de voettekst van de zijbalk, in volgorde. Dit is de standaard voor iedereen; ieder kan eigen statistieken kiezen onder Voorkeuren in de eigen instellingen."
     },
     "apiKeys": {
       "title": "API-sleutels",
@@ -1559,6 +1600,11 @@
       "allTitle": "Alle API-sleutels",
       "allDescription": "De API-sleutels van alle gebruikers. Trek elke sleutel in die niet meer gebruikt hoort te worden; iedere gebruiker beheert zijn eigen sleutels in de accountinstellingen.",
       "empty": "Nog geen API-sleutels.",
+      "apps": {
+        "title": "Verbonden apps",
+        "description": "Apps die je hebt toegestaan zich bij je account aan te melden, zoals Claude. Trek er een in om de verbinding te verbreken.",
+        "allDescription": "Apps die mensen op deze server hebben toegestaan zich bij hun account aan te melden. Trek er een in om de verbinding te verbreken."
+      },
       "create": "API-sleutel aanmaken",
       "loadFailed": "Kan de API-sleutels niet laden.",
       "actionFailed": "Dat is niet gelukt. Probeer het opnieuw.",
@@ -1578,7 +1624,8 @@
         "edit": "Bewerken",
         "regenerate": "Opnieuw genereren",
         "revoke": "Intrekken",
-        "owner": "Eigenaar: {{name}}"
+        "owner": "Eigenaar: {{name}}",
+        "signsInThrough": "via {{host}}"
       },
       "dialog": {
         "createTitle": "API-sleutel aanmaken",
@@ -1615,7 +1662,8 @@
         "regenerateTitle": "‘{{name}}’ opnieuw genereren?",
         "regenerateMessage": "Er wordt een nieuwe sleutel uitgegeven met dezelfde naam en rechten. De huidige sleutel werkt meteen niet meer, dus alles wat hem gebruikt moet worden bijgewerkt.",
         "revokeTitle": "‘{{name}}’ intrekken?",
-        "revokeMessage": "De sleutel wordt verwijderd en werkt meteen niet meer. Dit kan niet ongedaan worden gemaakt."
+        "revokeMessage": "De sleutel wordt verwijderd en werkt meteen niet meer. Dit kan niet ongedaan worden gemaakt.",
+        "revokeAppMessage": "De app wordt meteen losgekoppeld. Hij vraagt je opnieuw aan te melden voordat hij je bibliotheek kan gebruiken."
       },
       "groups": {
         "library": "Bibliotheek",
@@ -1638,7 +1686,7 @@
         },
         "systems": {
           "label": "Spelsystemen",
-          "description": "Spelsystemen, hun covers en boekmappen"
+          "description": "Spelsystemen, hun covers, boekmappen en compendia"
         },
         "search": {
           "label": "Zoeken",
@@ -2427,6 +2475,17 @@
     "saveCopy": "Kopie opslaan",
     "sheetEditError": "Kan dit blad niet openen of opslaan. Mogelijk is het geen geldige PDF.",
     "setArt": "Personagebeeld instellen",
+    "makeToken": "Token maken",
+    "makeTokenFor": "Token maken voor {{name}}",
+    "remakeToken": "Nieuwe token maken",
+    "remakeTokenFor": "Nieuwe token maken voor {{name}}",
+    "downloadToken": "Token downloaden",
+    "downloadTokenFor": "Token van {{name}} downloaden",
+    "removeToken": "Token verwijderen",
+    "removeTokenFor": "Token van {{name}} verwijderen",
+    "removeTokenConfirm": "Token van {{name}} verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "editToken": "Token bewerken",
+    "editTokenFor": "Token van {{name}} bewerken",
     "createToken": "Token maken…"
   },
   "sessions": {
@@ -2475,6 +2534,7 @@
       "weekly": "Wekelijks",
       "biweekly": "Tweewekelijks",
       "monthly": "Maandelijks",
+      "rotation": "Roterend",
       "custom": "Aangepast"
     },
     "dayOfWeek": "Dag van de week",
@@ -2485,6 +2545,11 @@
     "setSessionTime": "Sessietijd instellen ({{tz}})",
     "referenceDate": "Referentiedatum - ankerpunt voor welke weken \"aan\" zijn",
     "monthlyPattern": "{{week}} {{day}} van elke maand",
+    "rotationLength": "Weken in de cyclus",
+    "rotationWeek": "Week {{n}}",
+    "rotationWeekPattern": "Week {{n}}: {{days}}",
+    "rotationOff": "vrij",
+    "rotationReference": "Week 1 is de week van",
     "saveSchedule": "Schema opslaan",
     "remove": "Verwijderen",
     "saving": "Opslaan...",
@@ -2725,6 +2790,7 @@
     "isbnLabel": "ISBN",
     "versionLabel": "Version",
     "languageLabel": "Language",
+    "languageNotSet": "Niet ingesteld",
     "monthLabel": "Month",
     "dayLabel": "Day",
     "urlsLabel": "Links",
@@ -2982,6 +3048,7 @@
     "editHint": "Klik op de kaart om een speld te plaatsen. Sleep een speld om hem te verplaatsen, of focus hem en gebruik de pijltjestoetsen (Shift voor grotere stappen).",
     "missing": "Deze kaart staat niet meer in de bibliotheek.",
     "noMap": "Voor deze pagina is nog geen kaart gekozen.",
+    "hidden": "De GM heeft deze kaart niet met je gedeeld.",
     "pinsKept": "Haar {{count}} speld blijft bewaard en komt terug op de nieuwe kaart.",
     "pinsKept_other": "Haar {{count}} spelden blijven bewaard en komen terug op de nieuwe kaart.",
     "locations": "Plaatsen",
@@ -3457,7 +3524,7 @@
       "patternPlaceholder": "{system} - [{publisher}] - {*} - {title}< (v{version}, {year})>",
       "fieldsLabel": "Velden",
       "insertField": "{{field}} invoegen",
-      "syntaxHint": "Vaste tekst plus velden. {*} past op alles en wordt genegeerd. Zet een deel tussen < > om het optioneel te maken. Nieuwe boeken in de map nemen hun titel uit de bestandsnaam als die past.",
+      "syntaxHint": "Vaste tekst plus velden. {*} past op alles en wordt genegeerd. Zet een deel tussen < > om het optioneel te maken. {title:80} schrijft bij het hernoemen hooguit 80 tekens van de titel. Nieuwe boeken in de map nemen hun titel uit de bestandsnaam als die past.",
       "unsaved": "Sla het patroon op om het op de boeken hierboven toe te passen.",
       "saved": "Patroon opgeslagen. Nieuwe boeken in deze map halen hun titel eruit.",
       "saveFailed": "Kon het patroon niet opslaan.",
@@ -3702,6 +3769,7 @@
       "audio": "Audiohoezen"
     },
     "searchPlaceholder": "Zoeken op naam of map…",
+    "scopeToSystem": "Alleen {{name}} en de submappen",
     "noResults": "Geen afbeeldingen gevonden",
     "loadMore": "Toon nog {{count}}",
     "chooseFile": "Kies een afbeelding",
@@ -3898,6 +3966,10 @@
     "sendToCharacter": "Naar een personage sturen",
     "sendToOwnedCampaign": "Naar een campagne die je leidt sturen",
     "pickCharacterNext": "Kies hierna een personage",
+    "updateToken": "Token bijwerken",
+    "recipeFailed": "De instellingen van deze token konden niet worden geladen. Je kunt opnieuw beginnen met een nieuwe afbeelding.",
+    "recipeSourceGone": "De afbeelding waarvan deze token is gemaakt, is niet meer beschikbaar. Kader en kleuren blijven bewaard - kies een nieuwe afbeelding om hem af te maken.",
+    "ownTokenHint": "Je eigen token in deze campagne",
     "chooseCharacter": "Personage kiezen",
     "chooseCharacterHint": "Van wie deze token wordt in {{name}}.",
     "frameVersions": "Versies"
@@ -3913,6 +3985,7 @@
   "campaignCharacters": {
     "title": "Personages",
     "add": "Personage toevoegen",
+    "yourToken": "Jouw token",
     "addTitle": "Breng een van je personages mee",
     "noneToAdd": "Al je personages zijn hier al, of je hebt er nog geen.",
     "goToCharacters": "Naar personages",
@@ -4027,6 +4100,7 @@
     "emptyBrowseFirst": "Geen bladen geïnstalleerd. Doorblader de catalogus of importeer er een.",
     "sourceProblems": "Catalogusproblemen",
     "sourceUnreachable": "Kon {{url}} niet lezen — de bladen ervan ontbreken in deze lijst.",
+    "sourceUnreadable": "Een van de catalogi kon niet worden gelezen — sommige items ontbreken in deze lijst.",
     "catalogueSources": "Van {{count}} catalogi",
     "manageSheets": "Bladen beheren",
     "manageSheetsTab": "Bladen",
@@ -4154,7 +4228,15 @@
     "giveToPlayerHelp": "Geef dit personage aan een speler aan je tafel. Je kunt het blijven bewerken tot zij dat uitzetten.",
     "confirmGive": "{{name}} aan {{player}} geven? Het wordt hun personage. Je kunt het blijven bewerken tot zij dat uitzetten.",
     "outOfSource": "buiten de bronnen",
-    "outOfSourceHint": "Uit een boek dat deze campagne niet toelaat: blijft en telt, maar wordt niet meer aangeboden."
+    "outOfSourceHint": "Uit een boek dat deze campagne niet toelaat: blijft en telt, maar wordt niet meer aangeboden.",
+    "installForEveryone": "Voor iedereen installeren",
+    "updateForEveryone": "Voor iedereen bijwerken naar v{{version}}",
+    "installedForEveryone": "Voor iedereen geïnstalleerd",
+    "availableToEveryone": "Beschikbaar voor iedereen",
+    "forEveryone": "voor iedereen",
+    "pasteForEveryone": "Voor iedereen op deze server installeren",
+    "confirmUninstallForEveryone": "{{name}} voor iedereen verwijderen? Personages die erop gebouwd zijn blijven bestaan, en wie een eigen kopie heeft houdt die.",
+    "uninstallForEveryone": "{{name}} voor iedereen verwijderen"
   },
   "contentPacks": {
     "title": "Inhoudspakketten",
@@ -4377,6 +4459,27 @@
     "download": "Downloaden",
     "open": "Openen",
     "sharedFrom": "Gedeeld via Grimoire"
+  },
+  "mcpConsent": {
+    "title": "{{app}} wil je Grimoire-bibliotheek gebruiken",
+    "signedInAs": "Aangemeld als {{name}}",
+    "hostLabel": "Na je antwoord ga je naar",
+    "hostHint": "Controleer of dit de site is die je verwacht. Een app kan zich alles noemen, maar kan niet veranderen waar hij je heen stuurt.",
+    "accessTitle": "Toegang",
+    "readOnly": "Alleen lezen (aanbevolen)",
+    "readOnlyHint": "De app kan alles lezen wat je account kan lezen, en niets wijzigen.",
+    "customise": "Aanpassen",
+    "cannotApprove": "Je kunt dit niet toestaan, omdat API-sleutels niet zijn ingeschakeld voor je account. Je kunt het wel weigeren, zodat de app niet blijft wachten.",
+    "eitherWay": "Welk antwoord je ook geeft, je gaat naar {{host}}.",
+    "denyGoesTo": "Weigeren stuurt je naar {{host}}.",
+    "deny": "Weigeren",
+    "approve": "Toestaan",
+    "answerFailed": "Dat is niet gelukt. Probeer het opnieuw.",
+    "permissionsFailed": "De rechten konden niet worden geladen. Kies Aanpassen om het opnieuw te proberen.",
+    "goneTitle": "Dit aanmeldverzoek is niet beschikbaar",
+    "goneBody": "Het is verlopen, al beantwoord of in een andere browser gestart, of aanmelden voor apps staat uit. Start de verbinding opnieuw vanuit de app, in deze browser.",
+    "failedTitle": "Dit aanmeldverzoek kon niet worden geladen",
+    "failedBody": "Probeer de pagina opnieuw te laden."
   },
   "merge": {
     "action": "Samenvoegen…",
@@ -4603,6 +4706,8 @@
       "removeMember": "{{name}} uit de campagne verwijderen",
       "removeMemberConfirm": "{{name}} uit deze campagne verwijderen?",
       "removeNamed": "{{name}} verwijderen",
+      "downloadNamed": "{{name}} downloaden",
+      "editTokenNamed": "{{name}} bewerken in de token-editor",
       "removeSheetConfirm": "Personageblad van {{name}} verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "removeSheetFor": "Personageblad van {{name}} verwijderen",
       "replaceSheetFor": "Personageblad van {{name}} vervangen",
@@ -5056,5 +5161,61 @@
     "showAll": "Alle notities",
     "loadFailed": "De notities konden niet worden geladen.",
     "retry": "Opnieuw proberen"
+  },
+  "compendium": {
+    "title": "Compendium",
+    "subtitle_one": "{{count}} item in het compendium",
+    "subtitle_other": "{{count}} items in het compendium",
+    "subtitleFiltered_one": "{{count}} van {{total}} items",
+    "subtitleFiltered_other": "{{count}} van {{total}} items",
+    "searchPlaceholder": "Zoek spreuken, voorwerpen, feats…",
+    "edition": "Editie",
+    "categories": "Categorieën",
+    "all": "Alle",
+    "tab": "Compendium",
+    "booksTab": "Boeken",
+    "systemSections": "Onderdelen van het systeem",
+    "credits": "Bronvermelding",
+    "fromRuleset": "uit {{name}}",
+    "entryFailed": "Dit item kon niet worden geladen.",
+    "loadFailed": "Het compendium kon niet worden geladen.",
+    "backTo": "Terug naar {{label}}",
+    "entryCount": "{{count}} item",
+    "entryCount_other": "{{count}} items",
+    "resultCount": "{{count}} resultaat",
+    "resultCount_other": "{{count}} resultaten",
+    "searchType": "{{label}} doorzoeken",
+    "searchAll": "Het compendium doorzoeken",
+    "searchResults": "Zoekresultaten in het compendium",
+    "filters": "Filters",
+    "any": "Alle",
+    "filterAny": "Alle",
+    "noEntries": "Geen items gevonden.",
+    "pages": "Pagina's",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "pageOf": "Pagina {{page}} van {{pages}}",
+    "types": "Inhoudstypen",
+    "pickType": "Kies een inhoudstype om te bladeren, of zoek in alle tegelijk.",
+    "empty": "Het compendium van dit systeem is nog leeg.",
+    "noMatches": "Geen overeenkomende items.",
+    "emptyEditor": "Het compendium van dit systeem is nog leeg. Koppel er via Bewerken een inhoudspakket aan.",
+    "notInstalled": "niet geïnstalleerd",
+    "linksHeading": "Compendium",
+    "linksHelp": "De inhoudspakketten die het tabblad Compendium van dit systeem vullen, en de karakterbladen van de spelers. Elke wijziging wordt meteen opgeslagen.",
+    "packsLegend": "Inhoudspakketten",
+    "packsHelp": "Hun items, en regelsets voor dezelfde bladen, verschijnen in het Compendium.",
+    "noPacks": "Er zijn geen inhoudspakketten geïnstalleerd. Een beheerder installeert ze uit de add-oncatalogus.",
+    "sheetsLegend": "Karakterbladen",
+    "sheetsHelp": "Op de pagina van het systeem getoond als snelkoppeling naar een nieuw personage.",
+    "noSheets": "Je hebt geen karakterbladen geïnstalleerd.",
+    "characterSheets": "Karakterbladen",
+    "newCharacterOn": "Nieuw personage op {{name}}",
+    "sheetNotInstalled": "Je hebt dit blad niet geïnstalleerd"
+  },
+  "bestiary": {
+    "title": "Bestiarium",
+    "searchPlaceholder": "Monsters zoeken…",
+    "empty": "Het bestiarium is leeg: importeer je monsters als persoonlijke regelset van een schema met alleen monsters."
   }
 }

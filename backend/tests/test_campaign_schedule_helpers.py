@@ -7,6 +7,7 @@ and the date arithmetic in nth_weekday_of_month.
 import datetime
 import random
 import re
+import time
 
 import pytest
 from fastapi import HTTPException
@@ -14,6 +15,7 @@ from fastapi import HTTPException
 from backend.routers.campaigns._helpers import (
     escape_player_pipes,
     extract_snippet,
+    _secret_spans,
     merge_gm_secrets,
     strip_gm_secrets,
 )
@@ -65,6 +67,50 @@ class TestComputeNextSessions:
             n=2,
         )
         assert len(result) == 2
+
+    def test_rotation_alternates_friday_and_saturday(self):
+        # Week 1 (the reference's week) Friday, week 2 Saturday, and so on.
+        ref = datetime.date.today() - datetime.timedelta(weeks=7)
+        ref_monday = ref - datetime.timedelta(days=ref.weekday())
+        result = compute_next_sessions(
+            {"frequency": "rotation", "rotation": [[4], [5]], "rotation_reference": ref.isoformat()},
+            n=6,
+        )
+        assert len(result) == 6
+        for iso in result:
+            day = datetime.date.fromisoformat(iso)
+            week = ((day - ref_monday).days // 7) % 2
+            assert day.weekday() == (4 if week == 0 else 5), iso
+        # One session a week: each a week apart, give or take the day's shift.
+        dates = [datetime.date.fromisoformat(d) for d in result]
+        assert {(b - a).days for a, b in zip(dates, dates[1:])} <= {6, 8}
+
+    def test_rotation_with_a_week_off_and_several_days(self):
+        # Three-week cycle: Tue+Thu, off, Sat. A reference in the future still
+        # anchors the cycle (week arithmetic runs backwards too).
+        ref = datetime.date.today() + datetime.timedelta(weeks=5)
+        ref_monday = ref - datetime.timedelta(days=ref.weekday())
+        rotation = [[1, 3], [], [5]]
+        result = compute_next_sessions(
+            {"frequency": "rotation", "rotation": rotation, "rotation_reference": ref.isoformat()},
+            n=9,
+        )
+        assert len(result) == 9
+        for iso in result:
+            day = datetime.date.fromisoformat(iso)
+            assert day.weekday() in rotation[((day - ref_monday).days // 7) % 3], iso
+
+    def test_rotation_without_a_reference_anchors_on_this_week(self):
+        result = compute_next_sessions({"frequency": "rotation", "rotation": [[0], [0]]}, n=2)
+        assert len(result) == 2
+
+    @pytest.mark.parametrize(
+        "rotation",
+        [None, "fri", [[4]], [[4]] * 5, [[], []], [[9], [4]], [["4"], [5]], [4, 5]],
+    )
+    def test_rotation_the_editor_would_refuse_has_no_dates(self, rotation):
+        definition = {"frequency": "rotation", "rotation": rotation}
+        assert compute_next_sessions(definition) == []
 
     def test_monthly_nth_weekday(self):
         # 2nd Tuesday (weekday 1, week 2) of each month.
@@ -200,13 +246,36 @@ class TestBackslashBeforePipes:
             assert strip_gm_secrets(mine) == mine, typed
             assert strip_gm_secrets(f"{mine}\n||x||\n{mine}") == f"{mine}\n\n{mine}", typed
 
-    def test_an_edit_leaving_a_backslash_before_a_secret_is_refused(self):
-        # The secret goes back right after the player's backslash, where its
-        # opening marker would read as literal pipes: refused, not stored.
+    def test_an_edit_leaving_a_backslash_before_a_secret_keeps_it(self):
+        # Right after the player's backslash its opening marker would read as
+        # literal pipes, so the secret goes back before the backslash instead.
         stored = "ab||s||c"
         assert merge_gm_secrets(stored, "abc") == stored
-        with pytest.raises(HTTPException):
-            merge_gm_secrets(stored, escape_player_pipes("a\\c"))
+        merged = merge_gm_secrets(stored, escape_player_pipes("a\\c"))
+        assert merged == "a||s||\\c"
+        assert strip_gm_secrets(merged) == "a\\c"
+
+    def test_adjacent_secrets_after_backslashes_keep_their_order(self):
+        stored = "ab||one||||two||c"
+        merged = merge_gm_secrets(stored, "a\\\\c")
+        assert merged == "a||one||||two||\\\\c"
+        assert strip_gm_secrets(merged) == "a\\\\c"
+
+    @pytest.mark.parametrize("seed", range(4))
+    def test_whatever_a_player_types_the_secrets_stay_and_stay_hidden(self, seed):
+        rng = random.Random(seed)
+        stored = "a||one|| b ||two||c"
+        for _ in range(300):
+            typed = "".join(rng.choice("\\|ab \n") for _ in range(rng.randint(0, 10)))
+            new = escape_player_pipes(typed)
+            try:
+                merged = merge_gm_secrets(stored, new)
+            except HTTPException:
+                continue
+            # The player's text is stored as sent (a secret whose place was lost
+            # goes on a line of its own at the end), and both are still secrets.
+            assert strip_gm_secrets(merged).rstrip("\n") == new.rstrip("\n"), typed
+            assert sorted(merged[s:e] for s, e in _secret_spans(merged)) == ["||one||", "||two||"]
 
 
 class TestMergeGmSecrets:
@@ -334,6 +403,39 @@ class TestMergeGmSecrets:
         stored = "Public intro\n||\n```mermaid\nflowchart LR\n```\n||\nOutro\n"
         new = "```\ncode\n```\n" + self._seen(stored)
         assert merge_gm_secrets(stored, new) == "```\ncode\n```\n" + stored
+
+    def test_a_long_page_rewritten_whole_saves_quickly_and_keeps_the_secret(self):
+        rng = random.Random(7)
+        half = 100_000
+        stored = (
+            "".join(rng.choice("ab \n") for _ in range(half))
+            + "||the duke is a doppelganger||"
+            + "".join(rng.choice("ab \n") for _ in range(half))
+        )
+        new = "".join(rng.choice("ab \n") for _ in range(2 * half))
+        start = time.perf_counter()
+        merged = merge_gm_secrets(stored, new)
+        assert time.perf_counter() - start < 2
+        assert "||the duke is a doppelganger||" in merged
+        assert strip_gm_secrets(merged).rstrip("\n") == new.rstrip("\n")
+
+    def test_typo_fixes_at_both_ends_of_a_long_page_keep_the_secret_in_place(self):
+        paragraphs = [f"Paragraph {i} of the gazetteer." for i in range(2000)]
+        paragraphs[1000] += " ||the vault code||"
+        stored = "\n\n".join(paragraphs)
+        new = self._seen(stored).replace("Paragraph 0 ", "Paragraph zero ")
+        new = new.replace("Paragraph 1999 ", "Paragraph last ")
+        merged = merge_gm_secrets(stored, new)
+        assert "Paragraph 1000 of the gazetteer. ||the vault code||\n" in merged
+
+    def test_a_rewrite_too_large_to_compare_appends_the_secret(self, monkeypatch):
+        from backend.text import align
+
+        monkeypatch.setattr(align, "CHAR_DIFF_BUDGET", 10)
+        stored = "Start. Old words here ||hidden|| more old words. End."
+        new = "Start. Fresh text that replaced it all, every bit. End."
+        merged = merge_gm_secrets(stored, new)
+        assert merged == new + "\n||hidden||"
 
 
 # Pieces of a random wiki body: markers, fence lines and filler. Each body also

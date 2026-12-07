@@ -594,6 +594,97 @@ class TestAggregateFeed:
     def test_invalid_token_is_404(self, client):
         assert client.get("/api/campaigns/calendar/bogus/all.ics").status_code == 404
 
+    @pytest.mark.parametrize(
+        "definition",
+        [
+            {"frequency": "weekly", "days": [1], "time_local": "25:61"},
+            {"frequency": "weekly", "days": [1], "time_local": "18:00", "timezone": "Europe"},
+            {"frequency": "weekly", "days": [1], "timezone": "A" * 3000},
+            {"frequency": "monthly", "days": [1], "monthly_week": 2147483648},
+            {"frequency": "monthly", "days": ["x"], "monthly_week": 1},
+            {"frequency": "custom", "custom_dates": ["x", "2027-01-02T10:00", 5]},
+            {"frequency": "custom", "custom_dates": ["9999-12-31"]},
+            {"frequency": "custom", "custom_dates": ["2027-01-02", "9998-12-30"]},
+        ],
+    )
+    def test_a_bad_stored_schedule_does_not_break_the_feed(
+        self, client, gm_headers, scheduled_campaign, definition
+    ):
+        """A row saved before the schedule checks still leaves the feed working."""
+        import time
+
+        from backend.models import CampaignSchedule
+
+        bad = client.post(
+            "/api/campaigns",
+            json={"name": f"Bad {uid()}", "is_gm_campaign": True},
+            headers=gm_headers,
+        ).json()
+        with SessionLocal() as db:
+            db.add(CampaignSchedule(campaign_id=bad["id"], definition=definition, enabled=True))
+            db.commit()
+
+        tok = token_of(client, gm_headers)
+        start = time.perf_counter()
+        feed = client.get(f"/api/campaigns/calendar/{tok}/all.ics")
+        assert time.perf_counter() - start < 1
+        assert feed.status_code == 200
+        assert scheduled_campaign["name"] in feed.text.replace("\r\n ", "")
+        assert client.get(f"/api/campaigns/calendar/{tok}/{bad['id']}.ics").status_code == 200
+        download = client.get(f"/api/campaigns/{bad['id']}/calendar.ics", headers=gm_headers)
+        assert download.status_code == 200
+        for path in ("schedule", "availability"):
+            assert client.get(f"/api/campaigns/{bad['id']}/{path}", headers=gm_headers).status_code == 200
+
+    def test_a_bad_session_time_publishes_all_day_events(
+        self, client, gm_headers, gm_campaign
+    ):
+        from backend.models import CampaignSchedule
+
+        with SessionLocal() as db:
+            db.add(
+                CampaignSchedule(
+                    campaign_id=gm_campaign["id"],
+                    definition={"frequency": "weekly", "days": [1], "time_local": "25:61"},
+                    enabled=True,
+                )
+            )
+            db.commit()
+        tok = token_of(client, gm_headers)
+        body = client.get(f"/api/campaigns/calendar/{tok}/{gm_campaign['id']}.ics").text
+        assert "DTSTART;VALUE=DATE:" in body
+
+    def test_an_event_that_cannot_be_built_is_skipped(
+        self, client, gm_headers, scheduled_campaign, monkeypatch
+    ):
+        calls = []
+        real = calendar_mod.build_event
+
+        def flaky(**kwargs):
+            calls.append(kwargs["session_date"])
+            if len(calls) == 1:
+                raise OverflowError("date value out of range")
+            return real(**kwargs)
+
+        monkeypatch.setattr(calendar_mod, "build_event", flaky)
+        tok = token_of(client, gm_headers)
+        cid = scheduled_campaign["id"]
+        body = client.get(f"/api/campaigns/calendar/{tok}/{cid}.ics").text
+        assert body.count("BEGIN:VEVENT") == len(calls) - 1
+        assert f"-{calls[0]}@grimoire" not in body.replace("\r\n ", "")
+
+    def test_a_schedule_that_cannot_be_read_is_skipped(
+        self, client, gm_headers, scheduled_campaign, monkeypatch
+    ):
+        def broken(definition, n=10):
+            raise TypeError("unsupported operand")
+
+        monkeypatch.setattr(calendar_mod, "compute_next_sessions", broken)
+        tok = token_of(client, gm_headers)
+        feed = client.get(f"/api/campaigns/calendar/{tok}/{scheduled_campaign['id']}.ics")
+        assert feed.status_code == 200
+        assert "BEGIN:VEVENT" not in feed.text
+
     def test_head_is_allowed_on_both_feeds(self, client, gm_headers, scheduled_campaign):
         """Google Calendar probes a subscription URL with HEAD before accepting it.
 
@@ -749,3 +840,71 @@ class TestCalendarTokenAtRest:
         r = client.delete("/api/campaigns/calendar/subscription", headers=gm_headers)
         assert r.status_code == 200, r.text
         assert self._row(gm_id) == (None, None)
+
+
+class TestGuestFeed:
+    """A guest's feed lasts only as long as guest access and their invite."""
+
+    @staticmethod
+    def _set_guest_access(client, admin_headers, enabled):
+        r = client.patch(
+            "/api/settings", json={"guest_access_enabled": enabled}, headers=admin_headers
+        )
+        assert r.status_code == 200, r.text
+
+    @pytest.fixture()
+    def guest_feed(self, client, gm_headers, admin_headers, scheduled_campaign):
+        self._set_guest_access(client, admin_headers, True)
+        created = client.post(
+            f"/api/campaigns/{scheduled_campaign['id']}/guests",
+            json={"nickname": "Feed guest"},
+            headers=gm_headers,
+        )
+        assert created.status_code == 201, created.text
+        login = client.post("/api/auth/guest-login", json={"code": created.json()["guest_code"]})
+        assert login.status_code == 200, login.text
+        client.cookies.clear()
+        headers = {"Authorization": f"Bearer {login.json()['token']}"}
+        token = token_of(client, headers)
+        return {
+            "token": token,
+            "campaign_id": scheduled_campaign["id"],
+            "guest_id": created.json()["user_id"],
+        }
+
+    def _urls(self, feed):
+        token, campaign_id = feed["token"], feed["campaign_id"]
+        return (
+            f"/api/campaigns/calendar/{token}/all.ics",
+            f"/api/campaigns/calendar/{token}/{campaign_id}.ics",
+        )
+
+    def test_a_guest_feed_publishes_while_access_is_on(self, client, guest_feed):
+        for url in self._urls(guest_feed):
+            r = client.get(url)
+            assert r.status_code == 200, (url, r.text)
+            assert "BEGIN:VEVENT" in r.text
+
+    def test_turning_guest_access_off_stops_the_feed(self, client, admin_headers, guest_feed):
+        self._set_guest_access(client, admin_headers, False)
+        for url in self._urls(guest_feed):
+            assert client.get(url).status_code == 404, url
+        self._set_guest_access(client, admin_headers, True)
+        for url in self._urls(guest_feed):
+            assert client.get(url).status_code == 200, url
+
+    def test_removing_the_guest_stops_the_feed(self, client, gm_headers, guest_feed):
+        r = client.delete(
+            f"/api/campaigns/{guest_feed['campaign_id']}/members/{guest_feed['guest_id']}",
+            headers=gm_headers,
+        )
+        assert r.status_code in (200, 204), r.text
+        for url in self._urls(guest_feed):
+            assert client.get(url).status_code == 404, url
+
+    def test_a_regular_member_is_unaffected(
+        self, client, gm_headers, admin_headers, scheduled_campaign
+    ):
+        token = token_of(client, gm_headers)
+        self._set_guest_access(client, admin_headers, False)
+        assert client.get(f"/api/campaigns/calendar/{token}/all.ics").status_code == 200

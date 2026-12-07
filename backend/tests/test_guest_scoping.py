@@ -36,6 +36,10 @@ GUEST_REACHABLE = {
     "/api/api-keys/permissions": "GET",
     "/api/api-keys/{key_id}": "DELETE PATCH",
     "/api/api-keys/{key_id}/regenerate": "POST",
+    # MCP OAuth consent (issue #906): require_session_user refuses a guest.
+    "/api/oauth/requests/{request_id}": "GET",
+    "/api/oauth/requests/{request_id}/approve": "POST",
+    "/api/oauth/requests/{request_id}/deny": "POST",
     "/api/audio-sets": "GET POST",
     "/api/audio-sets/{set_id}": "DELETE GET PATCH",
     "/api/audio/{audio_id}": "GET",
@@ -135,6 +139,15 @@ TTRPG_GUEST_REACHABLE = {
     "/api/campaigns/{campaign_id}/members/{member_id}/sheet/duplicate": "POST",
     "/api/campaigns/{campaign_id}/members/{member_id}/token": "DELETE GET POST",
     "/api/campaigns/{campaign_id}/members/{user_id}": "DELETE PATCH",
+    # Writes are owner-only, and a guest never owns a campaign; reading it
+    # follows `can_view`, like a member's token.
+    "/api/campaigns/{campaign_id}/owner/token": "DELETE GET POST",
+    # Replacing a filed token is the GM's (`assert_can_manage`), never a guest's.
+    "/api/campaigns/{campaign_id}/files/{file_id}/token": "PUT",
+    # A recipe is read only by whoever may change its token: a guest reaches
+    # their own membership's, as they set their own token.
+    "/api/campaigns/{campaign_id}/token-recipes/{kind}/{target_id}": "GET",
+    "/api/campaigns/{campaign_id}/token-recipes/{kind}/{target_id}/source": "GET",
     "/api/campaigns/{campaign_id}/resource-group-order": "PUT",
     "/api/campaigns/{campaign_id}/resources": "GET POST",
     "/api/campaigns/{campaign_id}/resources/bulk": "POST",

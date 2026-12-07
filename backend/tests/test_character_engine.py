@@ -1605,6 +1605,18 @@ class TestEachForms:
         # ref() still reads the entry as it is: no id added to it.
         assert svc.evaluate("ref(gear, '_ref')", context) in ("", None, [])
 
+
+    def test_outer_names_the_row_around_a_nested_form(self):
+        context = {
+            "spells": [{"name": "a", "src": "wand"}, {"name": "b", "src": "ring"}, {"name": "c", "src": ""}],
+            "items": [{"id": "wand", "on": True}, {"id": "ring", "on": False}],
+        }
+        formula = "count_each(spells, count_each(items, row.id == outer.src and row.on) > 0)"
+        assert svc.evaluate(formula, context) == 1
+        # Under a repeat's row the outermost form sees that row as `outer`.
+        assert svc.evaluate("count_each(items, row.id == outer.src)", {**context, "row": {"src": "ring"}}) == 1
+
+
     def test_plain_list_rows_are_read_as_they_are(self):
         context = {"attacks": [{"bonus": 5, "magic": True}, {"bonus": 3}, "junk"]}
         assert svc.evaluate("sum_each(attacks, row.bonus * 2, row.magic)", context) == 10
@@ -1629,16 +1641,6 @@ class TestEachForms:
         context = {"groups": [{"items": [{"x": 1}, {"x": 2}]}, {"items": [{"x": 5}]}]}
         assert svc.evaluate("sum_each(groups, max_each(row.items, row.x))", context) == 7
 
-    def test_outer_names_the_row_around_a_nested_form(self):
-        context = {
-            "spells": [{"name": "a", "src": "wand"}, {"name": "b", "src": "ring"}, {"name": "c", "src": ""}],
-            "items": [{"id": "wand", "on": True}, {"id": "ring", "on": False}],
-        }
-        formula = "count_each(spells, count_each(items, row.id == outer.src and row.on) > 0)"
-        assert svc.evaluate(formula, context) == 1
-        # Under a repeat's row the outermost form sees that row as `outer`.
-        assert svc.evaluate("count_each(items, row.id == outer.src)", {**context, "row": {"src": "ring"}}) == 1
-
     def test_rows_past_the_limit_are_ignored(self):
         from backend.services.characters import expressions
 
@@ -1649,8 +1651,6 @@ class TestEachForms:
         ast = svc.parse("max_each(gear, row.ac_base + dexterity_mod, row.equipped, base)")
         assert svc.referenced_names(ast) == {"gear", "dexterity_mod", "base"}
         assert svc.referenced_names(svc.parse("row.x + 1")) == {"row"}
-        assert svc.referenced_names(svc.parse("sum_each(gear, outer.x)")) == {"gear"}
-        assert svc.referenced_names(svc.parse("outer.x")) == {"outer"}
 
     def test_a_schema_may_use_row_inside_a_form(self):
         document = _schema(
@@ -1664,3 +1664,140 @@ class TestEachForms:
         svc.validate_schema(document)
         with pytest.raises(svc.SchemaError, match="unknown name"):
             svc.validate_schema(_schema(computed={"x": {"formula": "row.ac + 1"}}))
+
+
+class TestEachWorkBudget:
+    """Mirrors the frontend's budget cases: the two evaluators must agree."""
+
+    @staticmethod
+    def _nested(depth):
+        formula = "row.x"
+        for _ in range(depth):
+            formula = f"sum_each(g, {formula})"
+        return formula
+
+    def test_nested_forms_stop_at_the_budget(self):
+        context = {"g": [{"x": 1}] * 10}
+        assert svc.evaluate(self._nested(4), context) == 10_000
+        assert svc.evaluate(self._nested(6), context, default=None) is None
+
+    def test_a_row_formula_that_rescans_the_list_is_charged_for_it(self):
+        context = {"g": [{"x": 1}] * 500}
+        scans = " + ".join(["count_where(g, 'x')"] * 50)
+        assert svc.evaluate(f"sum_each(g, {scans})", context, default=None) is None
+        assert svc.evaluate("sum_each(g, count_where(g, 'x'))", context) == 250_000
+
+    def test_every_form_in_one_formula_shares_the_budget(self):
+        context = {"g": [{"x": 1}] * 1000}
+        assert svc.evaluate("sum_each(g, row.x)", context) == 1000
+        siblings = " + ".join(["sum_each(g, row.x)"] * 600)
+        assert svc.evaluate(siblings, context, default=None) is None
+        # A fresh evaluation starts with a fresh budget.
+        assert svc.evaluate("sum_each(g, row.x)", context) == 1000
+
+    def test_a_realistic_nested_form_fits(self):
+        groups = [{"items": [{"x": 1}] * 50}] * 20
+        assert svc.evaluate("sum_each(groups, sum_each(row.items, row.x))", {"groups": groups}) == 1000
+
+    def test_the_walker_alone_still_gets_a_budget(self):
+        from backend.services.characters import expressions
+
+        node = svc.parse("sum_each(g, row.x)")
+        assert expressions._eval_node(node, {"g": [{"x": 2}] * 3}) == 6
+        assert expressions._each_work.get() is None
+        with pytest.raises(svc.ExpressionError):
+            expressions._eval_node(svc.parse(self._nested(6)), {"g": [{"x": 1}] * 10})
+        assert expressions._each_work.get() is None
+
+    def test_reading_a_whole_list_or_a_long_string_is_paid_for(self):
+        rows = [{"name": f"item{i}", "w": i} for i in range(350)]
+        context = {"M": rows, "notes": " " * 300_000 + "x"}
+        assert svc.evaluate("count_each(M, count_each(M, '' == M))", context, default=None) is None
+        assert svc.evaluate("count_each(M, count_each(M, notes))", context, default=None) is None
+
+    def test_a_list_past_the_row_cap_is_cut_before_it_is_walked(self):
+        from backend.services.characters import expressions
+
+        context = {"M": [{}] * 100_000}
+        assert svc.evaluate("count_each(M)", context) == expressions.MAX_EACH_ROWS
+        assert svc.evaluate("count_each(M, count_each(M, false))", context, default=None) is None
+
+    def test_one_budget_covers_a_whole_sheet(self):
+        from backend.services.characters import expressions
+        from backend.services.characters.schema import compute_values
+
+        formula = self._nested(4)  # 10,000 rows, about 22,000 units
+        fields = {"g": {"type": "list", "columns": [{"key": "x", "type": "number"}]}}
+        data = {"g": [{"x": 1}] * 10}
+        one = compute_values({"fields": fields, "computed": {"c": formula}}, data)
+        assert one == {"c": 10_000}
+        many = compute_values(
+            {"fields": fields, "computed": {f"c{i}": formula for i in range(100)}}, data
+        )
+        assert many["c0"] == 10_000
+        assert many["c99"] == 0  # the sheet's budget ran out before it got here
+        with expressions.each_work_budget():
+            costly = "sum_each(g, " + " + ".join(["count_where(g, 'x')"] * 20) + ")"
+            big = {"g": [{"x": 1}] * 150}
+            assert svc.evaluate(costly, big, default=None) == 150 * 20 * 150
+            assert svc.evaluate(costly, big, default=None) is None
+
+    def test_one_budget_covers_every_pass(self):
+        from backend.services.characters.schema import compute_values
+
+        formula = self._nested(4)  # 25 of these fit in one budget once, not twice
+        fields = {"g": {"type": "list", "columns": [{"key": "x", "type": "number"}]}}
+        computed = {"a": "b + 1", "b": "a + 1", **{f"c{i}": formula for i in range(25)}}
+        values = compute_values({"fields": fields, "computed": computed}, {"g": [{"x": 1}] * 10})
+        assert values["a"] == 23  # the pair never settles, so every pass ran
+        # Refused on the second pass, each keeps what the first worked out.
+        assert all(values[f"c{i}"] == 10_000 for i in range(25))
+
+    def test_a_schema_that_never_settles_costs_one_budget(self, monkeypatch):
+        import json
+
+        from backend.services.characters import expressions
+        from backend.services.characters.schema import compute_values
+
+        # Counted rather than timed, so the bound holds on a slow or traced run:
+        # about 0.3 s of work here, where a budget per pass was 12 times that.
+        spent = []
+        spend = expressions._EachWork.spend
+
+        def counting(self, amount):
+            spend(self, amount)
+            spent.append(amount)  # work the budget let through
+
+        monkeypatch.setattr(expressions._EachWork, "spend", counting)
+        fields = {"g": {"type": "list", "columns": [{"key": "x", "type": "number"}]}}
+        computed = {"a": "b + 1", "b": "a + 1"}
+        computed.update({f"c{i}": self._nested(5) for i in range(20)})
+        document = {"fields": fields, "computed": computed}
+        assert len(json.dumps(document)) < 4000
+        values = compute_values(document, {"g": [{"x": 1}] * 10})
+        assert values["c0"] == 100_000
+        assert values["a"] == 23  # every pass ran
+        assert sum(spent) <= expressions.MAX_EACH_WORK
+
+    def test_a_list_is_never_equal_to_text(self):
+        context = {"L": [{"tags": []}, {"tags": ["x"]}]}
+        assert svc.evaluate("count_each(L, row.tags == '')", context) == 0
+        assert svc.evaluate("count_each(L, row.tags == 0)", context) == 1
+        assert svc.evaluate("L == ''", context) is False
+
+
+class TestAtArity:
+    """Mirrors the frontend: a wrong number of arguments reads as 0 in both."""
+
+    @pytest.mark.parametrize(
+        "formula,expected",
+        [
+            ("at(L)", 0),
+            ("at()", 0),
+            ("at(L, 0, 'a', 'zz')", 0),
+            ("at(L, 0, 'constructor')", ""),
+            ("ref(L, 'a', 'b')", 0),
+        ],
+    )
+    def test_reads(self, formula, expected):
+        assert svc.evaluate(formula, {"L": [{"a": 1}]}) == expected

@@ -22,41 +22,12 @@ from ...services.characters import campaign_sources
 from ...services.characters import house_rules
 from ...services.characters import packs as pack_service
 from ...services.characters import rulesets as rs
-from ...services.characters.user_schemas import user_schema_document
+from ...services.characters import catalog_query as helpers
+from ...services.characters.catalog_query import CatalogRow
+from ...services.characters.user_schemas import catalog_document
 from .._character_access import readable_character_or_404
-from . import _helpers as helpers
 
 logger = logging.getLogger("grimoire.content")
-
-
-class _CatalogRow:
-    """A pack entry or a ruleset entry, seen the same way.
-
-    Ruleset content is first-class: it is the same data, so the catalog should
-    not care which table a row came from. This wrapper gives both the handful
-    of attributes the sort, filter and serialize helpers read, plus the markers
-    the UI uses to label which ruleset a row belongs to.
-    """
-
-    __slots__ = ("id", "entry_id", "source", "name", "data", "content_type",
-                 "ruleset", "owner_name", "row_id", "ruleset_id", "ruleset_name",
-                 "ruleset_campaign_id")
-
-    def __init__(self, *, id, entry_id, source, name, data, content_type,
-                 ruleset=False, owner_name="", row_id=None,
-                 ruleset_id=None, ruleset_name="", ruleset_campaign_id=None):
-        self.id = id
-        self.entry_id = entry_id
-        self.source = source
-        self.name = name
-        self.data = data
-        self.content_type = content_type
-        self.ruleset = ruleset
-        self.owner_name = owner_name
-        self.row_id = row_id
-        self.ruleset_id = ruleset_id
-        self.ruleset_name = ruleset_name
-        self.ruleset_campaign_id = ruleset_campaign_id
 
 
 def _catalog_rows(
@@ -75,7 +46,7 @@ def _catalog_rows(
     are on.
     """
     rows = [
-        _CatalogRow(
+        CatalogRow(
             id=row.id,
             entry_id=row.entry_id,
             source=row.source,
@@ -101,7 +72,7 @@ def _catalog_rows(
     )
 
     rows.extend(
-        _CatalogRow(
+        CatalogRow(
             id=entry.id,
             entry_id=entry.entry_id,
             source="ruleset",
@@ -168,7 +139,7 @@ def list_content_types(
     db: Session = Depends(get_db),
 ):
     """The content types this user's copy of a schema declares."""
-    document = user_schema_document(db, current_user.id, schema_id)
+    document = catalog_document(db, current_user.id, schema_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Schema not found")
 
@@ -190,6 +161,7 @@ def list_content_types(
                 "sort_default": definition.get("sort_default", []),
                 "search_fields": definition.get("search_fields", []),
                 "filter_fields": definition.get("filter_fields", []),
+                "filter_depends": definition.get("filter_depends", {}),
                 "compact_display": definition.get("compact_display", ""),
                 "fields": definition.get("fields", {}),
                 "entry_count": counts.get(name, 0),
@@ -221,7 +193,7 @@ def browse_content(
     handler takes the raw request — FastAPI cannot express that bracketed shape
     as a typed parameter.
     """
-    document = user_schema_document(db, current_user.id, schema_id)
+    document = catalog_document(db, current_user.id, schema_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Schema not found")
 
@@ -247,17 +219,17 @@ def browse_content(
             entries, scope.sources, content_types, content_type, scope.campaign_id
         )
 
-    # Facets describe the whole catalog, not the current page, so they are built
-    # before filtering — otherwise choosing one value would empty every other
-    # facet and leave no way back.
-    facets = helpers.build_facets(entries, definition.get("filter_fields", []))
-
     # A field may be filtered on several values at once, `filter[f]=a&filter[f]=b`,
-    # and then matches any of them.
-    filters: dict[str, list[str]] = {}
+    # and then matches any of them (Nickramone fork); one value stays a string.
+    many: dict[str, list[str]] = {}
     for key, value in request.query_params.multi_items():
         if key.startswith("filter[") and key.endswith("]") and value:
-            filters.setdefault(key[7:-1], []).append(value)
+            many.setdefault(key[7:-1], []).append(value)
+    filters: dict = {key: values if len(values) > 1 else values[0] for key, values in many.items()}
+    fields = definition.get("filter_fields", [])
+    depends = definition.get("filter_depends", {})
+    facets = helpers.narrowed_facets(entries, fields, filters, depends)
+    without_parent = helpers.unparented_values(entries, depends)
     if filters:
         entries = [
             entry
@@ -299,6 +271,7 @@ def browse_content(
         "page": current,
         "page_size": size,
         "filters_available": facets,
+        "filters_without_parent": without_parent,
     }
 
 
@@ -311,7 +284,7 @@ def get_entry(
     db: Session = Depends(get_db),
 ):
     """One catalog entry in full."""
-    document = user_schema_document(db, current_user.id, schema_id)
+    document = catalog_document(db, current_user.id, schema_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Schema not found")
 
@@ -355,7 +328,7 @@ def resolve_entries(
     allowed = scope.sources if scope is not None else None
     content_types = {}
     if allowed is not None:
-        document = user_schema_document(db, current_user.id, schema_id) or {}
+        document = catalog_document(db, current_user.id, schema_id) or {}
         content_types = document.get("content_types") or {}
 
     def out(row, own: bool = False) -> bool:

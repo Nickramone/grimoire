@@ -26,6 +26,7 @@ import {
   type MatchStrength,
 } from '../utils/duplicateGroups'
 import useIsMobile from '../hooks/useIsMobile'
+import useIdleAwareInterval from '../hooks/useIdleAwareInterval'
 
 type ScanStatus = Schema<'ScanStatus'>
 type Dismissal = Schema<'DismissalOut'>
@@ -119,6 +120,7 @@ export default function DuplicatesView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin])
 
+  const tickRef = useRef<() => void>(() => {})
   useEffect(() => {
     if (!isAdmin) return undefined
     let cancelled = false
@@ -145,13 +147,19 @@ export default function DuplicatesView() {
         })
         .catch(() => {})
     }
+    tickRef.current = tick
     tick()
-    const id = setInterval(tick, status.running ? POLL_ACTIVE : POLL_IDLE)
     return () => {
       cancelled = true
-      clearInterval(id)
+      tickRef.current = () => {}
     }
   }, [status.running, loadGroups, isAdmin])
+
+  // Not while nobody is using the tab: see useIdleAwareInterval.
+  useIdleAwareInterval(
+    () => tickRef.current(),
+    isAdmin ? (status.running ? POLL_ACTIVE : POLL_IDLE) : null
+  )
 
   useEffect(() => {
     void loadGroups()
@@ -299,7 +307,7 @@ export default function DuplicatesView() {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
-        <button onClick={() => navigate('/settings/library#duplicates')} style={ghostBtn}>
+        <button onClick={() => void navigate('/settings/library#duplicates')} style={ghostBtn}>
           <LuArrowLeft size={14} /> {t('files.backToSettings')}
         </button>
       </div>
@@ -402,7 +410,7 @@ export default function DuplicatesView() {
         >
           <button
             type="button"
-            onClick={startScan}
+            onClick={() => void startScan()}
             disabled={status.running || starting}
             style={{
               background: 'var(--gold-dim)',
@@ -422,7 +430,7 @@ export default function DuplicatesView() {
           {status.running && (
             <button
               type="button"
-              onClick={cancelScan}
+              onClick={() => void cancelScan()}
               disabled={stopping}
               style={{
                 background: 'var(--bg-deep)',

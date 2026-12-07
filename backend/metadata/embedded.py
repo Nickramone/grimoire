@@ -33,6 +33,7 @@ import defusedxml.ElementTree as SafeElementTree
 from ..indexer import comics
 from ..indexer.constants import _COMIC_ARCHIVE_EXTS, _OPF_NS
 from ..indexer.metadata import _valid_isbn, opf_fields
+from ..models.languages import stored_language
 from ..render import pool as render_pool
 
 # Formats this module can read, by extension.
@@ -54,8 +55,11 @@ _PLACEHOLDER_TITLES = frozenset({"untitled", "untitled document", "document", "t
 _PLACEHOLDER_AUTHORS = frozenset(
     {"unknown", "administrator", "admin", "user", "owner", "author", "default"}
 )
-_AUTHOR_SPLIT = re.compile(r"\s*(?:;|,|&|\band\b)\s*")
-_KEYWORD_SPLIT = re.compile(r"\s*[,;]\s*")
+# `(?:(?!\s)|(?<!\s))` lets a match start only at the first space of a run (or
+# with no space at all). The split is unchanged - the leftmost match already
+# starts there - but a long run of spaces is no longer rescanned from each one.
+_AUTHOR_SPLIT = re.compile(r"(?:(?!\s)|(?<!\s))\s*(?:;|,|&|\band\b)\s*")
+_KEYWORD_SPLIT = re.compile(r"(?:(?!\s)|(?<!\s))\s*[,;]\s*")
 _MAX_TAGS = 25
 _MAX_TAG_LENGTH = 50
 # "D:20190501..." in a PDF, "2019-05-01" / "2019-05" / "2019" in an OPF.
@@ -388,9 +392,9 @@ def _tags(values: list[str]) -> list[str]:
 
 
 def _language(value: Optional[str]) -> str:
-    language = _clean(value)
-    # The column holds 20 characters; a BCP 47 tag that long is not a real one.
-    return language if 0 < len(language) <= 20 else ""
+    # A BCP 47 tag or a name, resolved to the fixed list ("de-DE" -> "german");
+    # one naming no listed language is no value.
+    return stored_language(_clean(value))
 
 
 def _date_fields(value: Optional[str]) -> dict[str, int]:

@@ -12,7 +12,17 @@ from sqlalchemy import text
 
 from slowapi import _rate_limit_exceeded_handler
 
-from . import backup_scheduler, config, library_watch, scheduler, session_creator, session_purger
+from . import (
+    backup_scheduler,
+    config,
+    idle,
+    library_watch,
+    scheduler,
+    server_tick,
+    session_creator,
+    session_purger,
+    spa_fallback,
+)
 from ._health_schemas import HealthResponse
 from .auth import get_current_user, require_not_guest
 from .log_context import LogUserMiddleware
@@ -31,6 +41,7 @@ from .config import (
     API_KEYS_ENABLED,
     LIBRARY_PATH,
     MCP_ENABLED,
+    MCP_OAUTH_ENABLED,
     OPDS_ENABLED,
     SessionLocal,
     VERSION,
@@ -52,6 +63,7 @@ from .routers import (
     books as books_router,
     campaigns as campaigns_router,
     characters as characters_router,
+    compendium as compendium_router,
     content as content_router,
     rulesets as rulesets_router,
     downloads as downloads_router,
@@ -229,6 +241,8 @@ async def lifespan(app: FastAPI):
     # directories, migrations and the Valkey connection come first, since
     # everything below uses them.
     startup()
+    # An idle server should sleep: uvicorn otherwise wakes ten times a second.
+    server_tick.slow_down()
     # Resolved now rather than on the first login, so a published placeholder
     # SECRET_KEY still stops the server before it serves anything.
     from . import auth
@@ -263,7 +277,10 @@ async def lifespan(app: FastAPI):
     scan_lock = FileLock(os.path.join(DATA_PATH, ".scan.lock"))
     if not scan_lock.acquire(blocking=False):
         logger.info("Startup scan already running in another worker, skipping.")
+        if not config.under_test_run():
+            idle.start(config.IDLE_RELEASE)
         yield
+        idle.stop()
         render_pool.shutdown()
         return
 
@@ -322,6 +339,9 @@ async def lifespan(app: FastAPI):
         # Trims dead auth_sessions rows so the table stays bounded (issue #157).
         # Self-limits to one worker via its own lock.
         session_purger.start(DATA_PATH)
+        # Hands back memory a scan or a busy evening left behind, once nobody
+        # has asked for anything for IDLE_RELEASE seconds.
+        idle.start(config.IDLE_RELEASE)
 
     yield
 
@@ -332,6 +352,7 @@ async def lifespan(app: FastAPI):
     scan_isolation.shutdown(kill_busy=True)
     session_purger.stop()
     library_watch.stop()
+    idle.stop()
     render_pool.shutdown()
 
 
@@ -384,6 +405,8 @@ app.add_middleware(SecurityHeadersMiddleware)
 # Attributes each request's log lines to the user it authenticates as, for the
 # log viewer's user filter (issue #576).
 app.add_middleware(LogUserMiddleware)
+# Notes when the server was last used, for the idle memory release.
+app.add_middleware(idle.IdleTrackingMiddleware)
 # Optional CORS allowlist for browser-based integrations (issue #502). Added
 # last so it wraps everything above: preflights are answered before auth runs,
 # and error responses (401/403/429) carry the headers too.
@@ -456,6 +479,20 @@ if MCP_ENABLED:
     if not API_KEYS_ENABLED:
         logger.warning("MCP_ENABLED is on but API_KEYS_ENABLED is off - /mcp will refuse every key.")
     app.include_router(mcp_router.router)
+    # OAuth sign-in for /mcp (issue #906). The SDK's routes - /authorize,
+    # /token, /register, /revoke and the /.well-known documents - live at the
+    # site root, where OAuth clients look for them, so they sit outside /api,
+    # its dependencies and the OpenAPI schema. They must be registered here,
+    # ahead of the SPA catch-alls below, which would otherwise answer them.
+    if MCP_OAUTH_ENABLED:
+        if not API_KEYS_ENABLED:
+            logger.warning("MCP_OAUTH_ENABLED is on but API_KEYS_ENABLED is off - OAuth sign-in is off.")
+        else:
+            from .mcp_oauth.routes import mount as mount_mcp_oauth
+
+            mount_mcp_oauth(app)
+elif MCP_OAUTH_ENABLED:
+    logger.warning("MCP_OAUTH_ENABLED is on but MCP_ENABLED is off - OAuth sign-in is off.")
 
 # --- Authenticated /api/* routes ---------------------------------------------
 api = APIRouter(prefix="/api", dependencies=[Depends(get_current_user)])
@@ -483,12 +520,14 @@ api.include_router(bookmarks_router.router)
 api.include_router(downloads_router.router)
 api.include_router(settings_router.router)
 api.include_router(api_keys_router.router)
+api.include_router(api_keys_router.oauth_router)
 api.include_router(share_links_router.router)
 api.include_router(addons_router.router)
 api.include_router(codex_router.router)
 api.include_router(themes_router.router)
 api.include_router(characters_router.router)
 api.include_router(content_router.router)
+api.include_router(compendium_router.router)
 api.include_router(rulesets_router.router)
 api.include_router(armies_router.router)
 api.include_router(leagues_router.router)
@@ -501,15 +540,19 @@ api.include_router(logs_router.router)
 app.include_router(api)
 
 
-@app.get("/{full_path:path}")
-def serve_frontend(full_path: str, _: Request):
+@app.get(spa_fallback.CATCH_ALL_PATH)
+def serve_frontend(full_path: str, request: Request):
     if "\x00" in full_path:
         # No file has a NUL in its name, and os.path refuses one with a ValueError.
-        return JSONResponse({"detail": "Not Found"}, status_code=404)
+        return spa_fallback.not_found()
     frontend_real = os.path.realpath(FRONTEND_DIR)
     candidate = os.path.realpath(os.path.join(FRONTEND_DIR, full_path))
     if full_path and candidate.startswith(frontend_real + os.sep) and os.path.isfile(candidate):
         return FileResponse(candidate)
+    if spa_fallback.is_reserved(full_path):
+        # /api/*, /mcp, /.well-known/* ... are never SPA routes; their callers
+        # parse the answer as JSON (see backend/spa_fallback.py).
+        return spa_fallback.not_routed(request, full_path)
     index_path = os.path.join(FRONTEND_DIR, "index.html")
     if os.path.exists(index_path):
         return FileResponse(
@@ -517,3 +560,19 @@ def serve_frontend(full_path: str, _: Request):
             headers={"Cache-Control": "no-store"},
         )
     return JSONResponse({"error": "Frontend not found"}, status_code=500)
+
+
+# HEAD gets what GET would, and every other method a JSON 404 or 405 (see
+# backend/spa_fallback.py). Kept apart from the GET route so the OpenAPI schema
+# still lists the catch-all once; OPTIONS is left to the CORS middleware.
+@app.api_route(
+    spa_fallback.CATCH_ALL_PATH,
+    methods=["HEAD", "POST", "PUT", "PATCH", "DELETE"],
+    include_in_schema=False,
+)
+def serve_frontend_other_methods(full_path: str, request: Request):
+    # A HEAD at a path some route answers only for other methods keeps that
+    # route's 405, as it had before this catch-all took HEAD.
+    if request.method == "HEAD" and not spa_fallback.routed_methods(request):
+        return serve_frontend(full_path, request)
+    return spa_fallback.not_routed(request, full_path)

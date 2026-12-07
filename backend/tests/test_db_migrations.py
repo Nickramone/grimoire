@@ -1988,3 +1988,105 @@ def _init_db_in_child(db_path: str) -> None:
 
     engine, _ = init_db(db_path)
     engine.dispose()
+
+
+class TestUnqueueNonPdfOcrMigration:
+    """0072 takes image-only EPUBs and DjVus off the OCR queue, which reads PDFs only."""
+
+    def test_non_pdf_books_stuck_on_the_queue_are_marked_image_only(self):
+        path = os.path.join(tempfile.mkdtemp(), "unqueue.db")
+        engine = create_engine(f"sqlite:///{path}")
+        with engine.connect() as conn:
+            command.upgrade(_alembic_config(conn), "5c1e8a7d3f90")
+        with engine.begin() as conn:
+            books = [
+                # id, mime, ocr_pending, indexed
+                ("epub", "application/epub+zip", 1, 0),
+                ("djvu", "image/vnd.djvu", 1, 0),
+                ("pdf", "application/pdf", 1, 0),
+                ("done", "application/epub+zip", 0, 1),
+            ]
+            for book_id, mime, pending, indexed in books:
+                conn.execute(
+                    text(
+                        "INSERT INTO books (id, title, filename, filepath, relative_path, "
+                        "mime_type, ocr_pending, indexed, index_failed, index_error) "
+                        "VALUES (:id, :id, :id, :id, :id, :mime, :pending, :indexed, 0, '')"
+                    ),
+                    {"id": book_id, "mime": mime, "pending": pending, "indexed": indexed},
+                )
+        with engine.connect() as conn:
+            command.upgrade(_alembic_config(conn), "head")
+        with engine.connect() as conn:
+            got = {
+                row[0]: tuple(row[1:])
+                for row in conn.execute(
+                    text("SELECT id, ocr_pending, indexed, index_error FROM books")
+                ).fetchall()
+            }
+        engine.dispose()
+        assert got == {
+            "epub": (0, 1, "image-only"),
+            "djvu": (0, 1, "image-only"),
+            # A queued PDF is the OCR queue's to finish.
+            "pdf": (1, 0, ""),
+            "done": (0, 1, ""),
+        }
+
+
+class TestMcpOAuthMigration:
+    """0074 adds the OAuth tables and grant columns (issue #906) without touching keys."""
+
+    def _db_with_a_key(self):
+        path = os.path.join(tempfile.mkdtemp(), "oauth.db")
+        engine = create_engine(f"sqlite:///{path}")
+        with engine.connect() as conn:
+            command.upgrade(_alembic_config(conn), "9b4e2f7a1c63")
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO users (id, username, role) VALUES ('u1','u','admin')"))
+            conn.execute(
+                text(
+                    "INSERT INTO api_keys (id, user_id, name, prefix, key_hash, permissions) "
+                    "VALUES ('k1', 'u1', 'key', 'grim_abc', :h, '{}')"
+                ),
+                {"h": "a" * 64},
+            )
+        return path, engine
+
+    def test_existing_keys_are_untouched_and_are_not_grants(self):
+        path, engine = self._db_with_a_key()
+        with engine.connect() as conn:
+            command.upgrade(_alembic_config(conn), "head")
+        insp = inspect(engine)
+        assert insp.has_table("oauth_clients") and insp.has_table("oauth_codes")
+        with engine.connect() as conn:
+            row = conn.execute(
+                text("SELECT key_hash, client_id, access_token_hash FROM api_keys")
+            ).one()
+        engine.dispose()
+        assert row == ("a" * 64, None, None)
+
+    def test_downgrade_drops_grants_but_keeps_keys(self):
+        path, engine = self._db_with_a_key()
+        with engine.connect() as conn:
+            command.upgrade(_alembic_config(conn), "head")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO api_keys (id, user_id, name, prefix, key_hash, client_id) "
+                    "VALUES ('g1', 'u1', 'Claude', 'oauth', :h, 'client-1')"
+                ),
+                {"h": "b" * 64},
+            )
+        with engine.connect() as conn:
+            command.downgrade(_alembic_config(conn), "9b4e2f7a1c63")
+        insp = inspect(engine)
+        assert not insp.has_table("oauth_clients") and not insp.has_table("oauth_codes")
+        assert "client_id" not in {c["name"] for c in insp.get_columns("api_keys")}
+        with engine.connect() as conn:
+            ids = [r[0] for r in conn.execute(text("SELECT id FROM api_keys")).fetchall()]
+        # Upgrading again is clean: the migration is idempotent.
+        with engine.connect() as conn:
+            command.upgrade(_alembic_config(conn), "head")
+        engine.dispose()
+        assert ids == ["k1"]

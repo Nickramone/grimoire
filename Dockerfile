@@ -6,7 +6,7 @@
 # Every base image is pinned by digest as well as tag, so a re-pushed tag can't
 # change what a build pulls. Dependabot's docker ecosystem keeps the digests
 # current (.github/dependabot.yml).
-FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS frontend-builder
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci
@@ -14,7 +14,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # Stage 2: Build Python dependencies (compilers live here, not in the runtime image)
-FROM python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159 AS backend-builder
+FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS backend-builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
@@ -65,6 +65,10 @@ RUN grep -v '^pymupdf==' requirements.txt > requirements-rest.txt \
 # --enable-zlib is not optional despite nothing here compressing video: the PNG
 # *encoder* needs it, and without it the build silently produces a binary that
 # demuxes and decodes correctly, then dies with "Unknown encoder 'png'".
+#
+# Unlike the tools stage below, this one builds on plain Debian rather than the
+# runtime's python:3.12-slim base. Those three libraries are all the binary
+# needs, and a glibc no newer than the runtime's is enough for it to run there.
 FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS ffmpeg-builder
 
 # Bumping the version means bumping the checksum with it. Take it from a tarball
@@ -133,10 +137,10 @@ RUN ./configure \
 # plus perl and binutils; tesseract-ocr ships its training tools, and with them
 # cairo, pango and a set of fonts. An `apt-get install` of the three unpacks
 # some 260 MB; `ldd` says the two programs load under 90 MB of libraries, part
-# of that already in the base image. So they are installed here, on the same
-# base as the runtime so every library matches, and bundle_tool.sh copies out
-# each program, its data and the libraries it loads that the base does not
-# already have. The runtime stages copy those bundles in.
+# of that already in the base image. So they are installed in this stage, which
+# (unlike the ffmpeg stage) uses the runtime's own python:3.12-slim base so every
+# library matches, and bundle_tool.sh copies out each program, its data and the
+# libraries it loads that the base does not already have. The runtime stages copy those bundles in.
 #
 # One of those libraries is ICU's data, 30 MB of mostly locale data that unar
 # never asks for; trim_icu_data.sh rebuilds it without (see the script).
@@ -144,7 +148,7 @@ RUN ./configure \
 # The cost: the bundled files belong to no package in the runtime image's dpkg
 # database, so an image scanner does not match them against Debian advisories.
 # Rebuilding picks up whatever Debian has fixed, as before.
-FROM python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159 AS tools-builder
+FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS tools-builder
 
 # /base-files is written first: it is how bundle_tool.sh knows what the runtime
 # image already has. icu-devtools and binutils are for trim_icu_data.sh.
@@ -178,7 +182,7 @@ RUN trim_icu_data.sh \
     && SKIP_BUNDLES=/bundle/unar bundle_tool.sh /bundle/tesseract /usr/bin/tesseract /usr/share/tesseract-ocr
 
 # Stage 5: Runtime base shared by both variants (no build toolchain)
-FROM python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159 AS runtime-base
+FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS runtime-base
 
 WORKDIR /app
 
@@ -251,8 +255,10 @@ ENV MALLOC_ARENA_MAX=2
 
 EXPOSE 9481
 
+# Socket-only, and -I -S to skip site-packages: this runs every 30 seconds for
+# the life of the container. See backend/healthcheck.py.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9481/api/health', timeout=4).status == 200 else 1)" || exit 1
+    CMD ["python", "-I", "-S", "/app/backend/healthcheck.py"]
 
 # One worker by default. Each uvicorn worker is a full copy of the app (125-190
 # MB idle). One worker matches two for a single reader; with four people reading

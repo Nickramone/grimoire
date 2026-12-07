@@ -2264,6 +2264,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/files/{file_id}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a campaign image with a new version of the token (GM)
+         * @description Replace a campaign image with a new version of the token, keeping its place.
+         *
+         *     The resource, its category, visibility and shares stay as they were; only
+         *     the picture and its recipe change. Bound by the same upload limits as a new
+         *     campaign image, the campaign's total counting only what the new picture and
+         *     its source art add.
+         */
+        put: operations["update_token_file_api_campaigns__campaign_id__files__file_id__token_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/gm-screen": {
         parameters: {
             query?: never;
@@ -2718,7 +2743,15 @@ export interface paths {
         /** Get a member's character token */
         get: operations["get_member_token_api_campaigns__campaign_id__members__member_id__token_get"];
         put?: never;
-        /** Upload a member's character token */
+        /**
+         * Upload a member's character token
+         * @description Set a member's token. The token editor also sends its ``recipe`` (and the
+         *     ``source`` art, for art from the device) so the token can be reopened; see
+         *     ``services/campaigns/token_recipes``. An upload without one clears it.
+         *
+         *     The kept source art is a campaign upload, bound by the admin's limits
+         *     (admins exempt); the token itself is not.
+         */
         post: operations["upload_member_token_api_campaigns__campaign_id__members__member_id__token_post"];
         /** Remove a member's character token */
         delete: operations["delete_member_token_api_campaigns__campaign_id__members__member_id__token_delete"];
@@ -2743,6 +2776,30 @@ export interface paths {
         head?: never;
         /** Accept or decline an invitation */
         patch: operations["update_member_status_api_campaigns__campaign_id__members__user_id__patch"];
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/owner/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the campaign owner's token */
+        get: operations["get_owner_token_api_campaigns__campaign_id__owner_token_get"];
+        put?: never;
+        /**
+         * Upload the campaign owner's token
+         * @description Set the owner's token, with the token editor's ``recipe`` when it sends
+         *     one (see ``services/campaigns/token_recipes``). The source art it keeps is
+         *     bound by the campaign upload limits (admins exempt).
+         */
+        post: operations["upload_owner_token_api_campaigns__campaign_id__owner_token_post"];
+        /** Remove the campaign owner's token */
+        delete: operations["delete_owner_token_api_campaigns__campaign_id__owner_token_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/campaigns/{campaign_id}/resource-group-order": {
@@ -2977,17 +3034,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/campaigns/{campaign_id}/sources": {
+    "/api/campaigns/{campaign_id}/token-recipes/{kind}/{target_id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** GM: the books the campaign's characters build from, with the catalog's */
-        get: operations["get_campaign_sources_api_campaigns__campaign_id__sources_get"];
-        /** GM: set the books the campaign admits, or null to admit every book */
-        put: operations["set_campaign_sources_api_campaigns__campaign_id__sources_put"];
+        /**
+         * Get the token editor recipe a stored token was made with
+         * @description The token editor's settings for a stored token, to reopen it.
+         */
+        get: operations["get_token_recipe_api_campaigns__campaign_id__token_recipes__kind___target_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/token-recipes/{kind}/{target_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the device art a token recipe kept
+         * @description The device art a recipe kept. A library source is read from the library.
+         */
+        get: operations["get_token_recipe_source_api_campaigns__campaign_id__token_recipes__kind___target_id__source_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3163,9 +3242,10 @@ export interface paths {
          * Browse the community note-template catalogue
          * @description The community catalogue, as a folder tree.
          *
-         *     A dead or unreachable catalogue is reported as a 502 with the underlying
-         *     message, so the browser can say "couldn't reach it" rather than failing
-         *     opaquely — the rest of the wiki is unaffected.
+         *     A dead or unreachable catalogue is reported as a 502, so the browser can
+         *     say "couldn't reach it" rather than failing opaquely — the rest of the wiki
+         *     is unaffected. An admin gets the underlying message; anyone else a plain
+         *     one, since it can name the configured source.
          */
         get: operations["browse_wiki_templates_api_campaigns__campaign_id__wiki_templates_browse_get"];
         put?: never;
@@ -3655,7 +3735,10 @@ export interface paths {
         };
         /**
          * List installed character schemas
-         * @description Every schema this user has installed.
+         * @description Every schema this user can use: their own, then the server-wide ones.
+         *
+         *     A server-wide sheet the user also has a copy of is listed once, as their
+         *     copy, since that is the one their characters render with.
          */
         get: operations["list_schemas_api_characters_schemas_get"];
         put?: never;
@@ -3715,7 +3798,7 @@ export interface paths {
         put?: never;
         /**
          * Install a sheet from the catalogue
-         * @description Install one sheet from the catalogue into this user's account.
+         * @description Install one sheet from the catalogue into this user's account, or everyone's.
          */
         post: operations["install_sheet_api_characters_schemas_install__sheet_id__post"];
         delete?: never;
@@ -3769,6 +3852,11 @@ export interface paths {
          *     Removing a sheet definition must not delete the characters someone wrote
          *     with it — they open read-only from stored data until the schema is
          *     reinstalled, which is why ``schema_ref`` is a soft reference.
+         *
+         *     Without ``server_wide`` this removes the caller's own copy, which leaves
+         *     them on the server-wide one if there is one. The server-wide copy is only
+         *     ever removed by asking for it, so nobody takes a sheet away from everyone
+         *     by tidying their own list.
          */
         delete: operations["delete_schema_api_characters_schemas__schema_id__delete"];
         options?: never;
@@ -4129,7 +4217,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/content/assets/{asset_path}": {
+    "/api/compendium/search": {
         parameters: {
             query?: never;
             header?: never;
@@ -4137,84 +4225,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A compendium image, for ruleset entry descriptions
-         * @description One compendium image, for any signed-in user.
-         */
-        get: operations["get_asset_api_content_assets__asset_path__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/content/compendium": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Browse every readable entry of a schema, across content types
-         * @description Browse the compendium: one schema, all or one content type, searchable.
+         * Search the compendium of every system you can see
+         * @description Search the compendium of every system the caller can see, for global search.
          *
-         *     The compendium page lists the rules schemas, the bestiary page (``bestiary``)
-         *     the bestiaries. A rules ``schema_id`` asked of the bestiary opens the
-         *     bestiary of that edition, so both pages follow one edition choice.
-         *     Without ``schema_id`` the schema with the most readable entries is used.
-         *     Filters arrive as ``filter[field]=value`` and apply only with a content type.
-         *     A search ranks entries whose name matches above those matching elsewhere.
+         *     Systems with no linked pack are skipped; their compendium could still hold
+         *     ruleset entries, but a global search over every ruleset of every sheet is a
+         *     different feature from searching the shelves people set up.
          */
-        get: operations["browse_compendium_api_content_compendium_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/content/compendium/schemas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The schemas with compendium content, with their linked library systems
-         * @description The rules schemas with compendium content, for choosing a system's edition.
-         *
-         *     Bestiaries are left out: one follows its rules schema, see BESTIARY_SUFFIX.
-         */
-        get: operations["list_compendium_schemas_api_content_compendium_schemas_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/content/compendium/{content_type}/{entry_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * One compendium entry, readable without a character sheet
-         * @description One compendium entry with its type, for a link that opens it directly.
-         *
-         *     Unlike ``/content/{schema_id}/{content_type}/{entry_id}`` this needs no
-         *     character sheet installed, the same as the compendium list. When a pack and
-         *     a ruleset both carry the id, the ruleset's copy wins: it is the one the
-         *     server or the table chose to publish.
-         */
-        get: operations["get_compendium_entry_api_content_compendium__content_type___entry_id__get"];
+        get: operations["search_compendiums_api_compendium_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6372,6 +6390,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/oauth/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describe a pending MCP sign-in request
+         * @description What a client is asking for, for the consent page to show.
+         */
+        get: operations["get_request_api_oauth_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oauth/requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a pending MCP sign-in request
+         * @description Returns the client's redirect address with a code, for the page to open.
+         */
+        post: operations["approve_request_api_oauth_requests__request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/oauth/requests/{request_id}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deny a pending MCP sign-in request
+         * @description Deny: the browser goes back to the client with ``access_denied``.
+         */
+        post: operations["deny_request_api_oauth_requests__request_id__deny_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/parent-systems": {
         parameters: {
             query?: never;
@@ -7339,6 +7417,106 @@ export interface paths {
          * @description Books matching the shelf filters, sorted and paged. With `category` (and optionally `folder`) it lists one folder of the grouped shelf (issue #221).
          */
         get: operations["list_system_books_api_systems__system_id__books_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/systems/{system_id}/compendium": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A system's linked packs and sheets, and the content types they hold
+         * @description The system's linked packs and sheets, and the content types they hold.
+         */
+        get: operations["get_compendium_api_systems__system_id__compendium_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/systems/{system_id}/compendium/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link content packs and character sheets to a system (GM or admin)
+         * @description Set the packs that fill the system's compendium and the sheets it uses.
+         */
+        put: operations["update_links_api_systems__system_id__compendium_links_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/systems/{system_id}/compendium/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search every content type in a system's compendium
+         * @description Search every content type in one system's compendium.
+         */
+        get: operations["search_system_compendium_api_systems__system_id__compendium_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/systems/{system_id}/compendium/{content_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse one content type in a system's compendium
+         * @description One content type: search, filter (`filter[field]=value`), sort, paginate.
+         */
+        get: operations["browse_compendium_api_systems__system_id__compendium__content_type__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/systems/{system_id}/compendium/{content_type}/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One compendium entry
+         * @description One entry in full, with the definition it renders by.
+         */
+        get: operations["get_compendium_entry_api_systems__system_id__compendium__content_type___entry_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8369,6 +8547,8 @@ export interface components {
          * @description A key as listed: everything but the secret, which is never stored.
          */
         ApiKeyOut: {
+            /** Client Name */
+            client_name?: string | null;
             /** Created At */
             created_at?: string | null;
             /** Expired */
@@ -8377,6 +8557,11 @@ export interface components {
             expires_at?: string | null;
             /** Id */
             id: string;
+            /**
+             * Kind
+             * @default key
+             */
+            kind?: string;
             /** Last Used At */
             last_used_at?: string | null;
             /** Name */
@@ -8387,6 +8572,8 @@ export interface components {
             };
             /** Prefix */
             prefix: string;
+            /** Redirect Host */
+            redirect_host?: string | null;
             /** User Id */
             user_id: string;
             /** Username */
@@ -9008,6 +9195,8 @@ export interface components {
              * @default false
              */
             share_links_allowed?: boolean;
+            /** Sidebar Stats */
+            sidebar_stats?: string[] | null;
             /** Username */
             username: string;
         };
@@ -9334,6 +9523,15 @@ export interface components {
              */
             paths?: string[];
         };
+        /** Body_update_token_file_api_campaigns__campaign_id__files__file_id__token_put */
+        Body_update_token_file_api_campaigns__campaign_id__files__file_id__token_put: {
+            /** File */
+            file: string;
+            /** Recipe */
+            recipe?: string | null;
+            /** Source */
+            source?: string | null;
+        };
         /** Body_upload_audio_cover_api_audio__audio_id__cover_post */
         Body_upload_audio_cover_api_audio__audio_id__cover_post: {
             /** File */
@@ -9378,6 +9576,10 @@ export interface components {
              * @default
              */
             new_category_name?: string;
+            /** Recipe */
+            recipe?: string | null;
+            /** Source */
+            source?: string | null;
         };
         /** Body_upload_file_api_files_upload_post */
         Body_upload_file_api_files_upload_post: {
@@ -9415,11 +9617,24 @@ export interface components {
         Body_upload_member_token_api_campaigns__campaign_id__members__member_id__token_post: {
             /** File */
             file: string;
+            /** Recipe */
+            recipe?: string | null;
+            /** Source */
+            source?: string | null;
         };
         /** Body_upload_oidc_button_icon_api_settings_oidc_button_icon_post */
         Body_upload_oidc_button_icon_api_settings_oidc_button_icon_post: {
             /** File */
             file: string;
+        };
+        /** Body_upload_owner_token_api_campaigns__campaign_id__owner_token_post */
+        Body_upload_owner_token_api_campaigns__campaign_id__owner_token_post: {
+            /** File */
+            file: string;
+            /** Recipe */
+            recipe?: string | null;
+            /** Source */
+            source?: string | null;
         };
         /** Body_upload_portrait_api_characters__character_id__portrait_post */
         Body_upload_portrait_api_characters__character_id__portrait_post: {
@@ -10350,6 +10565,8 @@ export interface components {
             is_owner?: boolean | null;
             /** Status */
             status?: string | null;
+            /** Token Editable */
+            token_editable?: boolean | null;
             /** User Id */
             user_id: string;
             /** Username */
@@ -10528,6 +10745,10 @@ export interface components {
             /** Filters Available */
             filters_available?: {
                 [key: string]: components["schemas"]["FilterOption"][];
+            };
+            /** Filters Without Parent */
+            filters_without_parent?: {
+                [key: string]: boolean;
             };
             /** Page */
             page: number;
@@ -10710,6 +10931,11 @@ export interface components {
              */
             installed?: boolean;
             /**
+             * Installed Server Wide
+             * @default false
+             */
+            installed_server_wide?: boolean;
+            /**
              * Installed Version
              * @default
              */
@@ -10766,6 +10992,16 @@ export interface components {
              * @default
              */
             raw_id?: string;
+            /**
+             * Server Installed Version
+             * @default
+             */
+            server_installed_version?: string;
+            /**
+             * Server Update Available
+             * @default false
+             */
+            server_update_available?: boolean;
             /**
              * Sha256
              * @default
@@ -11618,89 +11854,359 @@ export interface components {
             /** Suggested Parent Id */
             suggested_parent_id?: string | null;
         };
-        /**
-         * CompendiumEntryResponse
-         * @description One compendium entry and the type that describes its fields.
-         */
-        CompendiumEntryResponse: {
-            content_type: components["schemas"]["ContentTypeSummary"];
-            entry: components["schemas"]["CatalogEntry"];
-        };
-        /**
-         * CompendiumResponse
-         * @description The compendium: every readable catalog entry of one schema, across types.
-         *
-         *     ``content_types`` carries each type's chrome with the number of entries the
-         *     caller can see, so one request builds the category chips and the list.
-         *     ``filters_available`` is filled only when the request names a content type,
-         *     because facets are declared per type.
-         */
-        CompendiumResponse: {
-            /** Content Types */
-            content_types?: components["schemas"]["ContentTypeSummary"][];
+        /** CompendiumBrowseResponse */
+        CompendiumBrowseResponse: {
+            content_type: components["schemas"]["CompendiumType"];
             /** Entries */
-            entries?: components["schemas"]["CatalogEntry"][];
+            entries: components["schemas"]["CompendiumEntry"][];
             /** Filters Available */
             filters_available?: {
                 [key: string]: components["schemas"]["FilterOption"][];
             };
-            /**
-             * Page
-             * @default 1
-             */
-            page?: number;
-            /**
-             * Page Size
-             * @default 0
-             */
-            page_size?: number;
-            /** Schema Id */
-            schema_id?: string | null;
-            /** Schemas */
-            schemas: components["schemas"]["CompendiumSchema"][];
-            /**
-             * Total
-             * @default 0
-             */
-            total?: number;
+            /** Filters Without Parent */
+            filters_without_parent?: {
+                [key: string]: boolean;
+            };
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
         };
         /**
-         * CompendiumSchema
-         * @description A game system with compendium content the caller can read.
+         * CompendiumEntry
+         * @description One compendium entry, from a pack or a ruleset.
          */
-        CompendiumSchema: {
+        CompendiumEntry: {
+            /** Content Type */
+            content_type: string;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            };
             /**
-             * Bestiary
+             * Display
+             * @default
+             */
+            display?: string;
+            /** Entry Id */
+            entry_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Origin
+             * @default
+             */
+            origin?: string;
+            /**
+             * Owner Name
+             * @default
+             */
+            owner_name?: string;
+            /** Row Id */
+            row_id?: string | null;
+            /**
+             * Ruleset
              * @default false
              */
-            bestiary?: boolean;
+            ruleset?: boolean;
+            /** Ruleset Id */
+            ruleset_id?: string | null;
+            /**
+             * Ruleset Name
+             * @default
+             */
+            ruleset_name?: string;
+            /**
+             * Schema Id
+             * @default
+             */
+            schema_id?: string;
+            /** Source */
+            source: string;
+        };
+        /**
+         * CompendiumEntryDetail
+         * @description An entry with the definition it renders by.
+         */
+        CompendiumEntryDetail: {
+            /** Content Type */
+            content_type: string;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Display
+             * @default
+             */
+            display?: string;
+            /** Entry Id */
+            entry_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Origin
+             * @default
+             */
+            origin?: string;
+            /**
+             * Owner Name
+             * @default
+             */
+            owner_name?: string;
+            /** Row Id */
+            row_id?: string | null;
+            /**
+             * Ruleset
+             * @default false
+             */
+            ruleset?: boolean;
+            /** Ruleset Id */
+            ruleset_id?: string | null;
+            /**
+             * Ruleset Name
+             * @default
+             */
+            ruleset_name?: string;
+            /**
+             * Schema Id
+             * @default
+             */
+            schema_id?: string;
+            /** Source */
+            source: string;
+            type_definition: components["schemas"]["CompendiumType"];
+        };
+        /**
+         * CompendiumLinks
+         * @description The packs and sheets to link. A list left out is left as it is.
+         */
+        CompendiumLinks: {
+            /** Pack Ids */
+            pack_ids?: string[] | null;
+            /** Sheet Ids */
+            sheet_ids?: string[] | null;
+        };
+        /**
+         * CompendiumPack
+         * @description A content pack linked to the system, with the credit it is shown under.
+         */
+        CompendiumPack: {
+            /**
+             * Attribution
+             * @default
+             */
+            attribution?: string;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
             /**
              * Entry Count
              * @default 0
              */
             entry_count?: number;
             /**
-             * Name
+             * Installed
+             * @default true
+             */
+            installed?: boolean;
+            /**
+             * License
              * @default
              */
-            name?: string;
-            /** Schema Id */
-            schema_id: string;
-            /** Systems */
-            systems?: components["schemas"]["CompendiumSystem"][];
+            license?: string;
+            /**
+             * License Url
+             * @default
+             */
+            license_url?: string;
+            /** Name */
+            name: string;
+            /** Pack Id */
+            pack_id: string;
+            /**
+             * Schema Id
+             * @default
+             */
+            schema_id?: string;
+            /**
+             * Source Url
+             * @default
+             */
+            source_url?: string;
+            /**
+             * Version
+             * @default
+             */
+            version?: string;
+        };
+        /** CompendiumSearchResponse */
+        CompendiumSearchResponse: {
+            /** Results */
+            results?: components["schemas"]["CompendiumSearchResult"][];
         };
         /**
-         * CompendiumSystem
-         * @description A library system linked to a compendium schema.
+         * CompendiumSearchResult
+         * @description A search hit, with its type's label and the systems it appears in.
          */
-        CompendiumSystem: {
-            /** Id */
-            id: string;
+        CompendiumSearchResult: {
+            /** Content Type */
+            content_type: string;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            };
             /**
-             * Name
+             * Display
              * @default
              */
-            name?: string;
+            display?: string;
+            /** Entry Id */
+            entry_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Origin
+             * @default
+             */
+            origin?: string;
+            /**
+             * Owner Name
+             * @default
+             */
+            owner_name?: string;
+            /** Row Id */
+            row_id?: string | null;
+            /**
+             * Ruleset
+             * @default false
+             */
+            ruleset?: boolean;
+            /** Ruleset Id */
+            ruleset_id?: string | null;
+            /**
+             * Ruleset Name
+             * @default
+             */
+            ruleset_name?: string;
+            /**
+             * Schema Id
+             * @default
+             */
+            schema_id?: string;
+            /** Source */
+            source: string;
+            /** Systems */
+            systems?: components["schemas"]["CompendiumSystemRef"][];
+            /**
+             * Type Label
+             * @default
+             */
+            type_label?: string;
+        };
+        /**
+         * CompendiumSheet
+         * @description A character sheet linked to the system.
+         */
+        CompendiumSheet: {
+            /**
+             * Available
+             * @default false
+             */
+            available?: boolean;
+            /** Name */
+            name: string;
+            /** Schema Id */
+            schema_id: string;
+            /**
+             * Server Wide
+             * @default false
+             */
+            server_wide?: boolean;
+            /**
+             * System
+             * @default
+             */
+            system?: string;
+        };
+        /** CompendiumSummary */
+        CompendiumSummary: {
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit?: boolean;
+            /** Content Types */
+            content_types?: components["schemas"]["CompendiumType"][];
+            /** Packs */
+            packs?: components["schemas"]["CompendiumPack"][];
+            /** Sheets */
+            sheets?: components["schemas"]["CompendiumSheet"][];
+            /** System Id */
+            system_id: string;
+        };
+        /** CompendiumSystemRef */
+        CompendiumSystemRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * CompendiumType
+         * @description A content type with entries in the compendium, and how it lists.
+         */
+        CompendiumType: {
+            /**
+             * Compact Display
+             * @default
+             */
+            compact_display?: string;
+            /**
+             * Entry Count
+             * @default 0
+             */
+            entry_count?: number;
+            /** Fields */
+            fields?: {
+                [key: string]: unknown;
+            };
+            /** Filter Depends */
+            filter_depends?: {
+                [key: string]: string;
+            };
+            /** Filter Fields */
+            filter_fields?: string[];
+            /**
+             * Icon
+             * @default
+             */
+            icon?: string;
+            /**
+             * Identity Field
+             * @default name
+             */
+            identity_field?: string;
+            /**
+             * Label
+             * @default
+             */
+            label?: string;
+            /**
+             * Label Plural
+             * @default
+             */
+            label_plural?: string;
+            /** Name */
+            name: string;
+            /** Search Fields */
+            search_fields?: string[];
+            /** Sort Default */
+            sort_default?: string[];
         };
         /** ContentTypeListResponse */
         ContentTypeListResponse: {
@@ -11725,6 +12231,10 @@ export interface components {
             /** Fields */
             fields?: {
                 [key: string]: unknown;
+            };
+            /** Filter Depends */
+            filter_depends?: {
+                [key: string]: string;
             };
             /** Filter Fields */
             filter_fields?: string[];
@@ -14187,6 +14697,8 @@ export interface components {
             shared_user_ids?: string[] | null;
             /** Sort Order */
             sort_order?: number | null;
+            /** Token Editable */
+            token_editable?: boolean | null;
             /** Visibility */
             visibility?: string | null;
         };
@@ -15256,6 +15768,36 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** OAuthApproveIn */
+        OAuthApproveIn: {
+            /** Permissions */
+            permissions?: {
+                [key: string]: string;
+            } | null;
+        };
+        /** OAuthRedirectOut */
+        OAuthRedirectOut: {
+            /** Redirect To */
+            redirect_to: string;
+        };
+        /**
+         * OAuthRequestOut
+         * @description A pending MCP sign-in, for the consent page (issue #906).
+         */
+        OAuthRequestOut: {
+            /** Client Name */
+            client_name: string;
+            /** Default Permissions */
+            default_permissions: {
+                [key: string]: string;
+            };
+            /** May Approve */
+            may_approve: boolean;
+            /** Redirect Host */
+            redirect_host: string;
+            /** Redirect Uri */
+            redirect_uri?: string | null;
+        };
         /** OpdsFeedUrl */
         OpdsFeedUrl: {
             /** Url */
@@ -15308,6 +15850,11 @@ export interface components {
             truncated?: boolean;
             /** Width */
             width: number;
+        };
+        /** OwnerTokenUploadOut */
+        OwnerTokenUploadOut: {
+            /** Owner Token Path */
+            owner_token_path: string;
         };
         /** PackCatalogueResponse */
         PackCatalogueResponse: {
@@ -15546,6 +16093,8 @@ export interface components {
              * @default false
              */
             explicit_locked?: boolean;
+            /** Sidebar Stats */
+            sidebar_stats?: string[] | null;
         };
         /** PreferencesUpdate */
         PreferencesUpdate: {
@@ -15555,6 +16104,8 @@ export interface components {
             display_name?: string | null;
             /** Email */
             email?: string | null;
+            /** Sidebar Stats */
+            sidebar_stats?: string[] | null;
         };
         /** PreviewRequest */
         PreviewRequest: {
@@ -16571,7 +17122,7 @@ export interface components {
         };
         /**
          * ScanStatusResponse
-         * @description Live scan state, mirroring `_helpers._DEFAULT_STATUS`.
+         * @description Live scan state, mirroring `services.library_scan.runner.DEFAULT_STATUS`.
          *
          *     The counters are Optional because the payload can come back from Valkey,
          *     where a status blob written by an older build may predate a counter that was
@@ -16683,6 +17234,10 @@ export interface components {
             frequency?: string;
             /** Monthly Week */
             monthly_week?: number | null;
+            /** Rotation */
+            rotation?: number[][] | null;
+            /** Rotation Reference */
+            rotation_reference?: string | null;
             /** Time Local */
             time_local?: string | null;
             /** Time Utc */
@@ -16730,6 +17285,11 @@ export interface components {
             name: string;
             /** Schema Id */
             schema_id: string;
+            /**
+             * Server Wide
+             * @default false
+             */
+            server_wide?: boolean;
             /** Source Id */
             source_id?: string | null;
             /** Source Url */
@@ -16835,6 +17395,11 @@ export interface components {
             name: string;
             /** Schema Id */
             schema_id: string;
+            /**
+             * Server Wide
+             * @default false
+             */
+            server_wide?: boolean;
             /** Source Id */
             source_id?: string | null;
             /** Source Url */
@@ -17336,6 +17901,8 @@ export interface components {
             show_stat_systems?: boolean | null;
             /** Show Stat Tokens */
             show_stat_tokens?: boolean | null;
+            /** Sidebar Stats */
+            sidebar_stats?: string[] | null;
         };
         /**
          * SettingsResponse
@@ -17547,6 +18114,8 @@ export interface components {
             show_stat_systems: boolean;
             /** Show Stat Tokens */
             show_stat_tokens: boolean;
+            /** Sidebar Stats */
+            sidebar_stats?: string[];
         };
         /** SetupRequest */
         SetupRequest: {
@@ -17744,6 +18313,11 @@ export interface components {
             name: string;
             /** Schema Id */
             schema_id: string;
+            /**
+             * Server Wide
+             * @default false
+             */
+            server_wide?: boolean;
             /** Sheet Id */
             sheet_id: string;
             /**
@@ -17942,6 +18516,21 @@ export interface components {
             armory_books?: number;
             /** Audio */
             audio: number;
+            /**
+             * Audio Size Mb
+             * @default 0
+             */
+            audio_size_mb?: number;
+            /**
+             * Audio Variants
+             * @default 0
+             */
+            audio_variants?: number;
+            /**
+             * Book Variants
+             * @default 0
+             */
+            book_variants?: number;
             /** Books */
             books: number;
             /** Game Systems */
@@ -17950,16 +18539,86 @@ export interface components {
             indexed_books: number;
             /** Library Size Mb */
             library_size_mb: number;
+            /**
+             * Map Variants
+             * @default 0
+             */
+            map_variants?: number;
             /** Maps */
             maps: number;
+            /**
+             * Maps Size Mb
+             * @default 0
+             */
+            maps_size_mb?: number;
+            /**
+             * Model Variants
+             * @default 0
+             */
+            model_variants?: number;
             /** Models */
             models: number;
+            /**
+             * Models Size Mb
+             * @default 0
+             */
+            models_size_mb?: number;
+            /**
+             * Token Variants
+             * @default 0
+             */
+            token_variants?: number;
             /** Tokens */
             tokens: number;
+            /**
+             * Tokens Size Mb
+             * @default 0
+             */
+            tokens_size_mb?: number;
             /** Total Pages */
             total_pages: number;
             /** Total Size Mb */
             total_size_mb: number;
+            /**
+             * Ttrpg Books
+             * @default 0
+             */
+            ttrpg_books?: number;
+            /**
+             * Ttrpg Pages
+             * @default 0
+             */
+            ttrpg_pages?: number;
+            /**
+             * Ttrpg Size Mb
+             * @default 0
+             */
+            ttrpg_size_mb?: number;
+            /**
+             * Ttrpg Systems
+             * @default 0
+             */
+            ttrpg_systems?: number;
+            /**
+             * Wargame Books
+             * @default 0
+             */
+            wargame_books?: number;
+            /**
+             * Wargame Pages
+             * @default 0
+             */
+            wargame_pages?: number;
+            /**
+             * Wargame Size Mb
+             * @default 0
+             */
+            wargame_size_mb?: number;
+            /**
+             * Wargame Systems
+             * @default 0
+             */
+            wargame_systems?: number;
         };
         /**
          * SuggestedResourceOut
@@ -18673,6 +19332,16 @@ export interface components {
              */
             variants?: components["schemas"]["VariantEntry"][];
         };
+        /**
+         * TokenFileUpdateOut
+         * @description Returned when a token filed as a campaign resource is updated in place.
+         */
+        TokenFileUpdateOut: {
+            /** Id */
+            id: string;
+            /** Token Editable */
+            token_editable: boolean;
+        };
         /** TokenFoldersResponse */
         TokenFoldersResponse: {
             /** Folders */
@@ -18730,6 +19399,50 @@ export interface components {
             variant_count?: number;
             /** Variant Kinds */
             variant_kinds?: string[];
+        };
+        /**
+         * TokenRecipeOut
+         * @description How a stored token was made in the token editor.
+         */
+        TokenRecipeOut: {
+            /**
+             * Background
+             * @default
+             */
+            background?: string;
+            /**
+             * Frame Color
+             * @default
+             */
+            frame_color?: string;
+            /** Frame Id */
+            frame_id?: string | null;
+            /** Size */
+            size: number;
+            source: components["schemas"]["TokenRecipeSourceOut"];
+            transform: components["schemas"]["TokenRecipeTransformOut"];
+        };
+        /** TokenRecipeSourceOut */
+        TokenRecipeSourceOut: {
+            /** Id */
+            id?: string | null;
+            /** Type */
+            type: string;
+        };
+        /** TokenRecipeTransformOut */
+        TokenRecipeTransformOut: {
+            /** Flipx */
+            flipX: boolean;
+            /** Flipy */
+            flipY: boolean;
+            /** Offsetx */
+            offsetX: number;
+            /** Offsety */
+            offsetY: number;
+            /** Rotation */
+            rotation: number;
+            /** Scale */
+            scale: number;
         };
         /** TokenUpdate */
         TokenUpdate: {
@@ -18815,6 +19528,8 @@ export interface components {
             show_stat_systems: boolean;
             /** Show Stat Tokens */
             show_stat_tokens: boolean;
+            /** Sidebar Stats */
+            sidebar_stats?: string[];
         };
         /**
          * UnitProgress
@@ -19507,8 +20222,9 @@ export interface components {
          *
          *     ``source`` is ``library`` (a library map, by ``id``), ``file`` (the
          *     campaign's own image, by ``id``), ``missing`` (its picture has gone, so
-         *     the page renders a placeholder with Replace map and keeps its pins), or
-         *     ``none`` (no picture chosen yet).
+         *     the page renders a placeholder with Replace map and keeps its pins),
+         *     ``none`` (no picture chosen yet), or ``hidden`` (a picture this viewer may
+         *     not see, such as a map the campaign links as GM-only; no id or name).
          */
         WikiMapOut: {
             /**
@@ -25439,6 +26155,47 @@ export interface operations {
             };
         };
     };
+    update_token_file_api_campaigns__campaign_id__files__file_id__token_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+                file_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_update_token_file_api_campaigns__campaign_id__files__file_id__token_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenFileUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_gm_screen_api_campaigns__campaign_id__gm_screen_get: {
         parameters: {
             query?: never;
@@ -26734,6 +27491,116 @@ export interface operations {
             };
         };
     };
+    get_owner_token_api_campaigns__campaign_id__owner_token_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_owner_token_api_campaigns__campaign_id__owner_token_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_owner_token_api_campaigns__campaign_id__owner_token_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerTokenUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_owner_token_api_campaigns__campaign_id__owner_token_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_resource_group_order_api_campaigns__campaign_id__resource_group_order_put: {
         parameters: {
             query?: never;
@@ -27461,7 +28328,7 @@ export interface operations {
             };
         };
     };
-    get_campaign_sources_api_campaigns__campaign_id__sources_get: {
+    get_token_recipe_api_campaigns__campaign_id__token_recipes__kind___target_id__get: {
         parameters: {
             query?: never;
             header?: {
@@ -27470,6 +28337,8 @@ export interface operations {
             };
             path: {
                 campaign_id: string;
+                kind: "member" | "owner" | "file";
+                target_id: string;
             };
             cookie?: {
                 grimoire_session?: string | null;
@@ -27483,7 +28352,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignSourcesOut"];
+                    "application/json": components["schemas"]["TokenRecipeOut"];
                 };
             };
             /** @description Validation Error */
@@ -27497,7 +28366,7 @@ export interface operations {
             };
         };
     };
-    set_campaign_sources_api_campaigns__campaign_id__sources_put: {
+    get_token_recipe_source_api_campaigns__campaign_id__token_recipes__kind___target_id__source_get: {
         parameters: {
             query?: never;
             header?: {
@@ -27506,16 +28375,14 @@ export interface operations {
             };
             path: {
                 campaign_id: string;
+                kind: "member" | "owner" | "file";
+                target_id: string;
             };
             cookie?: {
                 grimoire_session?: string | null;
             };
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CampaignSourcesUpdate"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -27523,7 +28390,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CampaignSourcesOut"];
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -29013,7 +29880,10 @@ export interface operations {
     };
     import_schema_api_characters_schemas_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Install for every account (admin) */
+                server_wide?: boolean;
+            };
             header?: {
                 /** @description An API key, for external integrations (instead of a session). */
                 "X-API-Key"?: string | null;
@@ -29085,7 +29955,10 @@ export interface operations {
     };
     install_sheet_api_characters_schemas_install__sheet_id__post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Install for every account (admin) */
+                server_wide?: boolean;
+            };
             header?: {
                 /** @description An API key, for external integrations (instead of a session). */
                 "X-API-Key"?: string | null;
@@ -29191,7 +30064,10 @@ export interface operations {
     };
     delete_schema_api_characters_schemas__schema_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Remove the server-wide copy (admin) */
+                server_wide?: boolean;
+            };
             header?: {
                 /** @description An API key, for external integrations (instead of a session). */
                 "X-API-Key"?: string | null;
@@ -30038,49 +30914,13 @@ export interface operations {
             };
         };
     };
-    get_asset_api_content_assets__asset_path__get: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description An API key, for external integrations (instead of a session). */
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                asset_path: string;
-            };
-            cookie?: {
-                grimoire_session?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    browse_compendium_api_content_compendium_get: {
+    search_compendiums_api_compendium_search_get: {
         parameters: {
             query?: {
-                schema_id?: string | null;
-                content_type?: string | null;
-                search?: string;
-                page?: number;
-                page_size?: number;
-                bestiary?: boolean;
+                /** @description Search text */
+                q?: string;
+                system_id?: string | null;
+                limit?: number;
             };
             header?: {
                 /** @description An API key, for external integrations (instead of a session). */
@@ -30099,80 +30939,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CompendiumResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_compendium_schemas_api_content_compendium_schemas_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description An API key, for external integrations (instead of a session). */
-                "X-API-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: {
-                grimoire_session?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompendiumSchema"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_compendium_entry_api_content_compendium__content_type___entry_id__get: {
-        parameters: {
-            query: {
-                schema_id: string;
-            };
-            header?: {
-                /** @description An API key, for external integrations (instead of a session). */
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                content_type: string;
-                entry_id: string;
-            };
-            cookie?: {
-                grimoire_session?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompendiumEntryResponse"];
+                    "application/json": components["schemas"]["CompendiumSearchResponse"];
                 };
             };
             /** @description Validation Error */
@@ -34777,6 +35544,118 @@ export interface operations {
             };
         };
     };
+    get_request_api_oauth_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_request_api_oauth_requests__request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthRedirectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deny_request_api_oauth_requests__request_id__deny_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthRedirectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_parent_systems_api_parent_systems_get: {
         parameters: {
             query?: never;
@@ -37253,6 +38132,206 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemBooksPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_compendium_api_systems__system_id__compendium_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                system_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompendiumSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_links_api_systems__system_id__compendium_links_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                system_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompendiumLinks"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompendiumSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_system_compendium_api_systems__system_id__compendium_search_get: {
+        parameters: {
+            query?: {
+                /** @description Search text */
+                q?: string;
+                content_type?: string | null;
+                limit?: number;
+            };
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                system_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompendiumSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    browse_compendium_api_systems__system_id__compendium__content_type__get: {
+        parameters: {
+            query?: {
+                search?: string;
+                sort?: string;
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                system_id: string;
+                content_type: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompendiumBrowseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_compendium_entry_api_systems__system_id__compendium__content_type___entry_id__get: {
+        parameters: {
+            query?: {
+                /** @description A pack id, or `ruleset:<id>`, when two entries share an id */
+                origin?: string | null;
+            };
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                system_id: string;
+                content_type: string;
+                entry_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompendiumEntryDetail"];
                 };
             };
             /** @description Validation Error */

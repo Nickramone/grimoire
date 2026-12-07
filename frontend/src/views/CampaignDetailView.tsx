@@ -36,7 +36,11 @@ import MemberRow from '../components/campaigns/MemberRow'
 import InvitePanel from '../components/campaigns/InvitePanel'
 import GuestPanel from '../components/campaigns/GuestPanel'
 import AnchoredPopover from '../components/campaigns/AnchoredPopover'
-import { formatScheduleTime, USER_TZ } from '../components/campaigns/_scheduleShared'
+import {
+  formatScheduleTime,
+  rotationPattern,
+  USER_TZ,
+} from '../components/campaigns/_scheduleShared'
 import useIsMobile from '../hooks/useIsMobile'
 import usePageTitle from '../hooks/usePageTitle'
 import useAsyncAction from '../hooks/useAsyncAction'
@@ -53,6 +57,7 @@ interface ScheduleDefinition {
   days?: number[]
   custom_dates?: string[]
   monthly_week?: number | string
+  rotation?: number[][]
   time_local?: string
 }
 
@@ -113,6 +118,7 @@ function scheduleSummary(def: ScheduleDefinition | null | undefined, t: TFunctio
     weekly: t('schedule.frequency.weekly'),
     biweekly: t('schedule.frequency.biweekly'),
     monthly: t('schedule.frequency.monthly'),
+    rotation: t('schedule.frequency.rotation'),
     custom: t('schedule.frequency.custom'),
   }
   const DAY_NAMES = [
@@ -140,6 +146,8 @@ function scheduleSummary(def: ScheduleDefinition | null | undefined, t: TFunctio
       week: WEEKS[String(def.monthly_week)] ?? '',
       day: DAY_NAMES[def.days?.[0] ?? -1] ?? '',
     })
+  } else if (def.frequency === 'rotation') {
+    pattern = rotationPattern(def.rotation, DAY_NAMES, t)
   } else {
     pattern = (def.days ?? []).map((d) => DAY_NAMES[d]).join(' & ')
   }
@@ -212,6 +220,8 @@ export default function CampaignDetailView() {
 
   const { setAvailability: handleSetAvailability, cancelDate: handleCancelDate } =
     useAvailabilityActions(campaignId, user?.id, loadAvailability)
+  // The actions reject on failure; run() turns that into a message by the chart.
+  const { run: runAvailability, error: availabilityError } = useAsyncAction()
 
   if (error) {
     return (
@@ -273,6 +283,22 @@ export default function CampaignDetailView() {
     !campaign.locked &&
     !isArchived &&
     !selfDisabled
+
+  // A personal campaign's character is its owner's, and their token is kept on
+  // the campaign - the server lets the owner alone set it, so an admin looking
+  // in sees it but cannot change it.
+  const ownerRow = campaign.members?.find((m: Member) => m.is_owner)
+  const ownerToken =
+    !isGmCampaign && ownerRow
+      ? {
+          name: ownerRow.display_name || ownerRow.username,
+          hasToken: !!ownerRow.has_token,
+          tokenEditable: !!ownerRow.token_editable,
+          canEdit:
+            campaign.owner_id === user?.id && !campaign.locked && !isArchived && !selfDisabled,
+          onChanged: load,
+        }
+      : undefined
 
   const deleteCampaign = () => {
     if (!confirm(t('campaignDetail.deleteConfirm', { name: campaign.name }))) return
@@ -765,9 +791,19 @@ export default function CampaignDetailView() {
               availability={availability}
               userId={user?.id}
               isOwner={canManage}
-              onSetAvailability={handleSetAvailability}
-              onCancelDate={handleCancelDate}
+              onSetAvailability={(date, status, uid) =>
+                void runAvailability(() => handleSetAvailability(date, status, uid))
+              }
+              onCancelDate={(date) => void runAvailability(() => handleCancelDate(date))}
             />
+            {availabilityError && (
+              <p
+                role="alert"
+                style={{ fontSize: 13, color: 'var(--danger)', margin: '8px 0 0', flexShrink: 0 }}
+              >
+                {availabilityError}
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -778,6 +814,7 @@ export default function CampaignDetailView() {
         ownerId={campaign.owner_id}
         viewerId={user?.id}
         canAdd={canAddCharacter}
+        ownerToken={ownerToken}
         style={{ ...CARD, marginBottom: 20 }}
       />
 

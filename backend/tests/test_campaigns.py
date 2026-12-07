@@ -740,6 +740,34 @@ class TestResourceSearch:
         assert any("Inside" in n for n in names)
         assert not any("Outside" in n for n in names)
 
+    def test_system_scope_reaches_nested_containers(self, client, gm_headers):
+        """Scoping covers the whole subtree, not just direct children (issue #891).
+
+        The system cover picker narrows to "this folder and its sub-folders", and
+        a container can hold another container, so a grandchild's books count.
+        A sibling of the scoped container stays out.
+        """
+        top = make_game_system(container_kind="parent")
+        mid = make_game_system(container_kind="parent", parent_id=top.id)
+        leaf = make_game_system(parent_id=mid.id)
+        sibling = make_game_system(container_kind="parent")
+        token = f"nest{uid()}"
+        make_book(system_id=top.id, title=f"{token} Top")
+        make_book(system_id=leaf.id, title=f"{token} Leaf")
+        make_book(system_id=sibling.id, title=f"{token} Sibling")
+
+        def names(system_id):
+            resp = client.get(
+                f"/api/campaigns/resources/search?q={token}&resource_type=book"
+                f"&system_id={system_id}",
+                headers=gm_headers,
+            )
+            assert resp.status_code == 200
+            return sorted(r["name"] for r in resp.json())
+
+        assert names(top.id) == [f"{token} Leaf", f"{token} Top"]
+        assert names(mid.id) == [f"{token} Leaf"]
+
     def test_wildcards_in_query_are_literal(self, client, gm_headers):
         """A bare % must not act as a LIKE wildcard matching the whole library."""
         system = make_game_system()
@@ -2440,6 +2468,52 @@ class TestCampaignFileUploads:
         saved = client.get(f"{url}/{doc['resource_id']}", headers=gm_headers)
         assert saved.headers["content-disposition"].startswith("attachment")
 
+    def test_svg_file_still_downloads(self, client, gm_headers, campaign):
+        url = f"/api/campaigns/{campaign['id']}/files"
+        svg = client.post(
+            url,
+            files={
+                "file": ("art.svg", b"<svg xmlns='http://www.w3.org/2000/svg'/>", "image/svg+xml")
+            },
+            headers=gm_headers,
+        ).json()
+        dl = client.get(f"{url}/{svg['resource_id']}", headers=gm_headers)
+        assert dl.status_code == 200
+        assert dl.headers["content-disposition"].startswith("attachment")
+
+    def test_revalidated_image_keeps_its_inline_disposition(self, client, gm_headers, campaign):
+        # A browser refreshes a cached copy's headers from the 304, so the 304
+        # must say inline too, or a copy cached as a download stays one.
+        url = f"/api/campaigns/{campaign['id']}/files"
+        img = client.post(
+            url, files={"file": ("map.png", _png_bytes(), "image/png")}, headers=gm_headers
+        ).json()
+        first = client.get(f"{url}/{img['resource_id']}", headers=gm_headers)
+        again = client.get(
+            f"{url}/{img['resource_id']}",
+            headers={**gm_headers, "If-None-Match": first.headers["etag"]},
+        )
+        assert again.status_code == 304
+        assert again.headers["content-disposition"] == first.headers["content-disposition"]
+        assert again.headers["content-disposition"].startswith("inline")
+
+    def test_non_ascii_file_name_gets_an_ascii_fallback(self, client, gm_headers, campaign):
+        # filename= carries a plain-ASCII copy for old clients and filename*
+        # the real name, on the 200 and on the 304 that repeats it.
+        url = f"/api/campaigns/{campaign['id']}/files"
+        img = client.post(
+            url, files={"file": ("Mörk Borg.png", _png_bytes(), "image/png")}, headers=gm_headers
+        ).json()
+        first = client.get(f"{url}/{img['resource_id']}", headers=gm_headers)
+        disposition = first.headers["content-disposition"]
+        assert disposition == "inline; filename=\"M?rk Borg.png\"; filename*=UTF-8''M%C3%B6rk%20Borg.png"
+        again = client.get(
+            f"{url}/{img['resource_id']}",
+            headers={**gm_headers, "If-None-Match": first.headers["etag"]},
+        )
+        assert again.status_code == 304
+        assert again.headers["content-disposition"] == disposition
+
     def test_removing_file_resource_deletes_file(self, client, gm_headers, campaign):
         res = client.post(
             f"/api/campaigns/{campaign['id']}/files",
@@ -2565,6 +2639,27 @@ class TestCampaignFileUploads:
         )
         assert again.status_code == 304
         assert "sandbox" in again.headers["content-security-policy"]
+
+    def test_campaign_files_can_still_be_downloaded(self, client, gm_headers, campaign):
+        """Firefox applies the sandbox to saving the file too, so without
+        `allow-downloads` a token opened in its own tab, or any attachment,
+        downloads as "Failed" (issue #946). Script stays off either way."""
+        url = f"/api/campaigns/{campaign['id']}/files"
+        token = client.post(
+            url, files={"file": ("token.png", _png_bytes(), "image/png")}, headers=gm_headers
+        ).json()
+        doc = client.post(
+            url, files={"file": ("h.txt", b"hello", "text/plain")}, headers=gm_headers
+        ).json()
+        for resource in (token, doc):
+            resp = client.get(f"{url}/{resource['resource_id']}", headers=gm_headers)
+            sandbox = next(
+                d.split()
+                for d in (part.strip() for part in resp.headers["content-security-policy"].split(";"))
+                if d.startswith("sandbox")
+            )
+            assert "allow-downloads" in sandbox
+            assert "allow-scripts" not in sandbox
 
     def test_files_stored_with_a_reported_type_are_served_by_the_same_rules(
         self, client, gm_headers, campaign

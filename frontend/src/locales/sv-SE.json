@@ -41,7 +41,49 @@
     "librarySize": "Bibliotekets storlek",
     "version": "Version",
     "audio": "Ljud",
-    "models": "Modeller"
+    "models": "Modeller",
+    "ttrpgSystems": "Rollspelssystem",
+    "wargameSystems": "Krigsspelssystem",
+    "ttrpgBooks": "Rollspelsböcker",
+    "wargameBooks": "Krigsspelsböcker",
+    "ttrpgPages": "Rollspelssidor",
+    "wargamePages": "Krigsspelssidor",
+    "indexedBooks": "Indexerade böcker",
+    "ttrpgSize": "Rollspelsböckernas storlek",
+    "wargameSize": "Krigsspelsböckernas storlek",
+    "mapsSize": "Kartornas storlek",
+    "tokensSize": "Tokens storlek",
+    "modelsSize": "Modellernas storlek",
+    "audioSize": "Ljudets storlek",
+    "showAll": "All statistik",
+    "allTitle": "Bibliotekets statistik",
+    "byGameType": "System, böcker och sidor",
+    "ttrpg": "Rollspel",
+    "wargaming": "Krigsspel",
+    "total": "Totalt",
+    "sizeTitle": "Diskutrymme",
+    "collectionsTitle": "Objekt och varianter",
+    "yourSidebarOwn": "Du har valt den här statistiken. Använd standard för att gå tillbaka till administratörens val.",
+    "yourSidebarDefault": "Det här är standardstatistiken som administratören valde. Ändra den för att göra sidofältet till ditt eget.",
+    "chosenCount": "{{count}} av {{max}} valda",
+    "noneChosen": "Ingen statistik vald - sidofältet visar ingen.",
+    "chosenList": "Statistik i sidofältet",
+    "save": "Spara",
+    "useDefault": "Använd standard",
+    "saved": "Sparat",
+    "reorder": "Flytta {{name}}",
+    "reorderHint": "Markera statistiken som ska visas. Dra markerad statistik i handtaget för att flytta den, eller fokusera handtaget och använd piltangenterna upp och ner.",
+    "moved": "Flyttad till plats {{position}} av {{total}}",
+    "fullHint": "avmarkera en för att välja en annan",
+    "items": "Objekt",
+    "variants": "Varianter",
+    "bookVariants": "Bokvarianter",
+    "mapVariants": "Kartvarianter",
+    "tokenVariants": "Tokenvarianter",
+    "modelVariants": "Modellvarianter",
+    "audioVariants": "Ljudvarianter",
+    "groupCollections": "Samlingar",
+    "groupSizes": "Storlekar"
   },
   "about": {
     "title": "Om Grimoire",
@@ -282,7 +324,23 @@
     "textUnavailable": "Det här dokumentets text kunde inte läsas in.",
     "shortcutExport": "Exportera sidor och urklipp",
     "notFound": "Boken hittades inte. Den kan ha flyttats eller tagits bort.",
-    "loadFailed": "Boken kunde inte läsas in."
+    "loadFailed": "Boken kunde inte läsas in.",
+    "pdfViewer": {
+      "toolbar": "PDF-verktyg",
+      "tools": "Anteckningsverktyg",
+      "tool": {
+        "none": "Läs",
+        "highlight": "Markera",
+        "text": "Lägg till text",
+        "draw": "Rita"
+      },
+      "fitWidth": "Anpassa till bredd",
+      "save": "Spara en kopia",
+      "saveHint": "Ladda ner denna PDF med dina anteckningar",
+      "saveFailed": "Det gick inte att spara kopian. Försök igen.",
+      "loadFailed": "Det gick inte att öppna denna PDF.",
+      "discardConfirm": "Dina anteckningar har inte sparats och går förlorade. Lämna ändå?"
+    }
   },
   "pageExport": {
     "menuItem": "Exportera sidor och urklipp",
@@ -394,8 +452,6 @@
     "results_one": "{{count}} resultat för \"{{query}}\"",
     "results_other": "{{count}} resultat för \"{{query}}\"",
     "books": "Böcker",
-    "compendium": "Kompendium",
-    "compendiumAll": "Visa alla i kompendiet",
     "maps": "Kartor",
     "tokens": "Tokens",
     "noResults": "Inga resultat hittades. Prova andra sökord, eller kontrollera att dina böcker är indexerade.",
@@ -428,7 +484,9 @@
         "text": "Endast sidinnehåll",
         "code": "Förlagets produktkod (SKU)"
       }
-    }
+    },
+    "compendium": "Kompendium",
+    "compendiumAll": "Visa alla i kompendiet"
   },
   "favorites": {
     "title": "Favoriter",
@@ -1062,27 +1120,6 @@
       "noTags": "Inga"
     }
   },
-  "compendium": {
-    "title": "Kompendium",
-    "subtitle_one": "{{count}} post i kompendiet",
-    "subtitle_other": "{{count}} poster i kompendiet",
-    "subtitleFiltered_one": "Visar {{count}} av {{total}} poster",
-    "subtitleFiltered_other": "Visar {{count}} av {{total}} poster",
-    "searchPlaceholder": "Sök besvärjelser, föremål, feats…",
-    "edition": "Utgåva",
-    "categories": "Kategorier",
-    "all": "Alla",
-    "filters": "Filter",
-    "any": "Valfri",
-    "empty": "Kompendiet är tomt: importera en regeluppsättning för att fylla det.",
-    "noMatches": "Inga poster matchar.",
-    "loadFailed": "Kunde inte läsa in kompendiet."
-  },
-  "bestiary": {
-    "title": "Bestiarium",
-    "searchPlaceholder": "Sök monster…",
-    "empty": "Bestiariet är tomt: importera dina monster som en personlig regeluppsättning för ett schema med bara monster."
-  },
   "settings": {
     "title": "Inställningar",
     "quickActions": {
@@ -1458,7 +1495,7 @@
       "title": "Läsare",
       "description": "Standardbeteende när en bok öppnas.",
       "defaultViewMode": "Standardvisningsläge",
-      "viewModeHint": "\"Per bok\" kommer ihåg det senaste läget som användes för varje bok individuellt. På små skärmar används alltid sidvy oavsett den här inställningen.",
+      "viewModeHint": "\"Per bok\" kommer ihåg det senaste läget som användes för varje bok individuellt. På små skärmar finns inte uppslagsvy, så sidvy används i stället.",
       "perBook": "Per bok",
       "page": "Sida",
       "spread": "Uppslag",
@@ -1531,6 +1568,10 @@
       "description": "Alla länkar du har skapat. Kopiera en igen, eller återkalla den så slutar den fungera.",
       "noPermission": "Du kan inte skapa delningslänkar just nu. Länkar du skapat tidigare är pausade, inte borttagna, och fungerar igen om en administratör ger tillbaka behörigheten.",
       "none": "Du har inte skapat några delningslänkar."
+    },
+    "sidebarStats": {
+      "title": "Statistik i sidofältet",
+      "description": "Statistiken längst ner i ditt sidofält, upp till 10, i den ordning du väljer."
     }
   },
   "appSettings": {
@@ -1550,7 +1591,7 @@
     },
     "sidebarStats": {
       "title": "Sidofältsstatistik",
-      "description": "Välj vilken statistik som visas i sidofältets sidfot."
+      "description": "Välj upp till 10 statistikvärden för sidofältets sidfot, i ordning. Det är standard för alla; var och en kan välja sina egna under Preferenser i sina inställningar."
     },
     "apiKeys": {
       "title": "API-nycklar",
@@ -1559,6 +1600,11 @@
       "allTitle": "Alla API-nycklar",
       "allDescription": "Alla användares API-nycklar. Återkalla nycklar som inte ska användas; varje användare hanterar sina egna i kontoinställningarna.",
       "empty": "Inga API-nycklar ännu.",
+      "apps": {
+        "title": "Anslutna appar",
+        "description": "Appar som du har låtit logga in på ditt konto, till exempel Claude. Återkalla en för att koppla från den.",
+        "allDescription": "Appar som personer på den här servern har låtit logga in på sina konton. Återkalla en för att koppla från den."
+      },
       "create": "Skapa API-nyckel",
       "loadFailed": "Det gick inte att läsa in API-nycklarna.",
       "actionFailed": "Det fungerade inte. Försök igen.",
@@ -1578,7 +1624,8 @@
         "edit": "Redigera",
         "regenerate": "Generera om",
         "revoke": "Återkalla",
-        "owner": "Ägare: {{name}}"
+        "owner": "Ägare: {{name}}",
+        "signsInThrough": "via {{host}}"
       },
       "dialog": {
         "createTitle": "Skapa API-nyckel",
@@ -1615,7 +1662,8 @@
         "regenerateTitle": "Generera om ”{{name}}”?",
         "regenerateMessage": "En ny nyckel utfärdas med samma namn och behörigheter. Den nuvarande nyckeln slutar fungera direkt, så allt som använder den måste uppdateras.",
         "revokeTitle": "Återkalla ”{{name}}”?",
-        "revokeMessage": "Nyckeln tas bort och slutar fungera direkt. Det går inte att ångra."
+        "revokeMessage": "Nyckeln tas bort och slutar fungera direkt. Det går inte att ångra.",
+        "revokeAppMessage": "Appen kopplas från direkt. Den ber dig logga in igen innan den kan använda ditt bibliotek."
       },
       "groups": {
         "library": "Bibliotek",
@@ -1638,7 +1686,7 @@
         },
         "systems": {
           "label": "Spelsystem",
-          "description": "Spelsystem, deras omslag och bokmappar"
+          "description": "Spelsystem, deras omslag, bokmappar och kompendier"
         },
         "search": {
           "label": "Sök",
@@ -2427,6 +2475,17 @@
     "saveCopy": "Spara kopia",
     "sheetEditError": "Kunde inte öppna eller spara det här bladet. Det kanske inte är en giltig PDF.",
     "setArt": "Ange rollpersonskonst",
+    "makeToken": "Skapa en token",
+    "makeTokenFor": "Skapa en token för {{name}}",
+    "remakeToken": "Skapa en ny token",
+    "remakeTokenFor": "Skapa en ny token för {{name}}",
+    "downloadToken": "Ladda ner token",
+    "downloadTokenFor": "Ladda ner {{name}}s token",
+    "removeToken": "Ta bort token",
+    "removeTokenFor": "Ta bort {{name}}s token",
+    "removeTokenConfirm": "Ta bort {{name}}s token? Det går inte att ångra.",
+    "editToken": "Redigera token",
+    "editTokenFor": "Redigera {{name}}s token",
     "createToken": "Skapa en token…"
   },
   "sessions": {
@@ -2475,6 +2534,7 @@
       "weekly": "Varje vecka",
       "biweekly": "Varannan vecka",
       "monthly": "Varje månad",
+      "rotation": "Roterande",
       "custom": "Anpassat"
     },
     "dayOfWeek": "Veckodag",
@@ -2485,6 +2545,11 @@
     "setSessionTime": "Ställ in sessionstid ({{tz}})",
     "referenceDate": "Referensdatum - ankare för vilka veckor som är \"på\"",
     "monthlyPattern": "{{week}} {{day}} varje månad",
+    "rotationLength": "Veckor i cykeln",
+    "rotationWeek": "Vecka {{n}}",
+    "rotationWeekPattern": "Vecka {{n}}: {{days}}",
+    "rotationOff": "ledig",
+    "rotationReference": "Vecka 1 är veckan för",
     "saveSchedule": "Spara schema",
     "remove": "Ta bort",
     "saving": "Sparar...",
@@ -2725,6 +2790,7 @@
     "isbnLabel": "ISBN",
     "versionLabel": "Version",
     "languageLabel": "Språk",
+    "languageNotSet": "Inte angivet",
     "monthLabel": "Månad",
     "dayLabel": "Dag",
     "urlsLabel": "Länkar",
@@ -2982,6 +3048,7 @@
     "editHint": "Klicka på kartan för att lägga till en nål. Dra en nål för att flytta den, eller fokusera den och använd piltangenterna (Skift för större steg).",
     "missing": "Den här kartan finns inte längre i biblioteket.",
     "noMap": "Ingen karta har valts för den här sidan än.",
+    "hidden": "Spelledaren har inte delat den här kartan med dig.",
     "pinsKept": "Dess {{count}} nål behålls och kommer tillbaka på den nya kartan.",
     "pinsKept_other": "Dess {{count}} nålar behålls och kommer tillbaka på den nya kartan.",
     "locations": "Platser",
@@ -3457,7 +3524,7 @@
       "patternPlaceholder": "{system} - [{publisher}] - {*} - {title}< (v{version}, {year})>",
       "fieldsLabel": "Fält",
       "insertField": "Infoga {{field}}",
-      "syntaxHint": "Fast text plus fält. {*} matchar vad som helst och ignoreras. Omge en del med < > för att göra den valfri. Nya böcker i mappen tar sin titel från filnamnet när det passar.",
+      "syntaxHint": "Fast text plus fält. {*} matchar vad som helst och ignoreras. Omge en del med < > för att göra den valfri. {title:80} skriver högst 80 tecken av titeln vid namnbyte. Nya böcker i mappen tar sin titel från filnamnet när det passar.",
       "unsaved": "Spara mönstret för att tillämpa det på böckerna ovan.",
       "saved": "Mönstret sparades. Nya böcker i mappen tar sina titlar från det.",
       "saveFailed": "Det gick inte att spara mönstret.",
@@ -3702,6 +3769,7 @@
       "audio": "Ljudkonst"
     },
     "searchPlaceholder": "Sök efter namn eller mapp…",
+    "scopeToSystem": "Endast {{name}} och dess undermappar",
     "noResults": "Inga bilder hittades",
     "loadMore": "Visa {{count}} till",
     "chooseFile": "Välj en bild",
@@ -3898,6 +3966,10 @@
     "sendToCharacter": "Skicka till en rollperson",
     "sendToOwnedCampaign": "Skicka till en kampanj du leder som spelledare",
     "pickCharacterNext": "Välj en rollperson härnäst",
+    "updateToken": "Uppdatera token",
+    "recipeFailed": "Inställningarna för den här token kunde inte läsas in. Du kan börja om från en ny bild.",
+    "recipeSourceGone": "Bilden som den här token gjordes av finns inte längre. Ram och färger behålls - välj en ny bild för att göra klart den.",
+    "ownTokenHint": "Din egen token i den här kampanjen",
     "chooseCharacter": "Välj en rollperson",
     "chooseCharacterHint": "Vems token det här blir i {{name}}.",
     "frameVersions": "Versioner"
@@ -3913,6 +3985,7 @@
   "campaignCharacters": {
     "title": "Rollpersoner",
     "add": "Lägg till rollperson",
+    "yourToken": "Din token",
     "addTitle": "Ta med en av dina rollpersoner",
     "noneToAdd": "Alla dina rollpersoner är redan här, eller så har du inga än.",
     "goToCharacters": "Gå till rollpersoner",
@@ -4027,6 +4100,7 @@
     "emptyBrowseFirst": "Inga formulär installerade. Bläddra i katalogen eller importera ett för att börja.",
     "sourceProblems": "Problem med katalogen",
     "sourceUnreachable": "Kunde inte läsa {{url}} — dess formulär saknas i den här listan.",
+    "sourceUnreadable": "En av katalogerna kunde inte läsas — vissa poster saknas i den här listan.",
     "catalogueSources": "Från {{count}} kataloger",
     "manageSheets": "Hantera formulär",
     "manageSheetsTab": "Formulär",
@@ -4154,7 +4228,15 @@
     "giveToPlayerHelp": "Lämna över den här rollpersonen till en spelare vid ditt bord. Du kan fortsätta redigera den tills de stänger av det.",
     "confirmGive": "Ge {{name}} till {{player}}? Rollpersonen blir deras. Du kan fortsätta redigera den tills de stänger av det.",
     "outOfSource": "utanför källorna",
-    "outOfSourceHint": "Från en bok som kampanjen inte tillåter: stannar och räknas, men erbjuds inte längre."
+    "outOfSourceHint": "Från en bok som kampanjen inte tillåter: stannar och räknas, men erbjuds inte längre.",
+    "installForEveryone": "Installera för alla",
+    "updateForEveryone": "Uppdatera för alla till v{{version}}",
+    "installedForEveryone": "Installerat för alla",
+    "availableToEveryone": "Tillgängligt för alla",
+    "forEveryone": "för alla",
+    "pasteForEveryone": "Installera för alla på den här servern",
+    "confirmUninstallForEveryone": "Ta bort {{name}} för alla? Rollpersoner byggda på det behålls, och den som har en egen kopia behåller den.",
+    "uninstallForEveryone": "Ta bort {{name}} för alla"
   },
   "rulesets": {
     "title": "Regeluppsättningar",
@@ -4377,6 +4459,27 @@
     "download": "Ladda ner",
     "open": "Öppna",
     "sharedFrom": "Delat från Grimoire"
+  },
+  "mcpConsent": {
+    "title": "{{app}} vill använda ditt Grimoire-bibliotek",
+    "signedInAs": "Inloggad som {{name}}",
+    "hostLabel": "När du har svarat skickas du till",
+    "hostHint": "Kontrollera att det är den webbplats du väntar dig. En app kan kalla sig vad som helst, men den kan inte ändra vart den skickar dig.",
+    "accessTitle": "Åtkomst",
+    "readOnly": "Endast läsning (rekommenderas)",
+    "readOnlyHint": "Den kan läsa allt ditt konto kan läsa och ändra ingenting.",
+    "customise": "Anpassa",
+    "cannotApprove": "Du kan inte tillåta detta, eftersom API-nycklar inte är aktiverade för ditt konto. Du kan ändå neka, så att appen slutar vänta.",
+    "eitherWay": "Oavsett svar skickas du till {{host}}.",
+    "denyGoesTo": "Neka skickar dig till {{host}}.",
+    "deny": "Neka",
+    "approve": "Tillåt",
+    "answerFailed": "Det fungerade inte. Försök igen.",
+    "permissionsFailed": "Behörigheterna kunde inte läsas in. Välj Anpassa för att försöka igen.",
+    "goneTitle": "Den här inloggningsbegäran är inte tillgänglig",
+    "goneBody": "Den har gått ut, redan besvarats eller startats i en annan webbläsare, eller så är inloggning för appar avstängd. Starta anslutningen igen från appen, i den här webbläsaren.",
+    "failedTitle": "Det gick inte att läsa in inloggningsbegäran",
+    "failedBody": "Försök att läsa in sidan igen."
   },
   "merge": {
     "action": "Slå ihop…",
@@ -4603,6 +4706,8 @@
       "removeMember": "Ta bort {{name}} från kampanjen",
       "removeMemberConfirm": "Ta bort {{name}} från den här kampanjen?",
       "removeNamed": "Ta bort {{name}}",
+      "downloadNamed": "Ladda ner {{name}}",
+      "editTokenNamed": "Redigera {{name}} i tokenredigeraren",
       "removeSheetConfirm": "Ta bort rollformuläret för {{name}}? Det går inte att ångra.",
       "removeSheetFor": "Ta bort rollformuläret för {{name}}",
       "replaceSheetFor": "Ersätt rollformuläret för {{name}}",
@@ -5056,5 +5161,61 @@
     "showAll": "Alla anteckningar",
     "loadFailed": "Anteckningarna kunde inte laddas.",
     "retry": "Försök igen"
+  },
+  "compendium": {
+    "title": "Kompendium",
+    "subtitle_one": "{{count}} post i kompendiet",
+    "subtitle_other": "{{count}} poster i kompendiet",
+    "subtitleFiltered_one": "Visar {{count}} av {{total}} poster",
+    "subtitleFiltered_other": "Visar {{count}} av {{total}} poster",
+    "searchPlaceholder": "Sök besvärjelser, föremål, feats…",
+    "edition": "Utgåva",
+    "categories": "Kategorier",
+    "all": "Alla",
+    "tab": "Kompendium",
+    "booksTab": "Böcker",
+    "systemSections": "Systemets delar",
+    "credits": "Erkännanden",
+    "fromRuleset": "från {{name}}",
+    "entryFailed": "Posten kunde inte läsas in.",
+    "loadFailed": "Kompendiet kunde inte läsas in.",
+    "backTo": "Tillbaka till {{label}}",
+    "entryCount": "{{count}} post",
+    "entryCount_other": "{{count}} poster",
+    "resultCount": "{{count}} träff",
+    "resultCount_other": "{{count}} träffar",
+    "searchType": "Sök i {{label}}",
+    "searchAll": "Sök i kompendiet",
+    "searchResults": "Sökresultat i kompendiet",
+    "filters": "Filter",
+    "any": "Valfri",
+    "filterAny": "Alla",
+    "noEntries": "Inga poster matchar.",
+    "pages": "Sidor",
+    "previous": "Föregående",
+    "next": "Nästa",
+    "pageOf": "Sida {{page}} av {{pages}}",
+    "types": "Innehållstyper",
+    "pickType": "Välj en innehållstyp att bläddra i, eller sök i alla på en gång.",
+    "empty": "Systemets kompendium är tomt än så länge.",
+    "noMatches": "Inga poster matchar.",
+    "emptyEditor": "Systemets kompendium är tomt än så länge. Länka ett innehållspaket till det under Redigera.",
+    "notInstalled": "inte installerat",
+    "linksHeading": "Kompendium",
+    "linksHelp": "Innehållspaketen som fyller systemets Kompendium-flik, och spelarnas rollformulär. Varje ändring sparas direkt.",
+    "packsLegend": "Innehållspaket",
+    "packsHelp": "Deras poster, och regeluppsättningar skrivna för samma formulär, visas i Kompendiet.",
+    "noPacks": "Inga innehållspaket är installerade. En administratör installerar dem från tilläggskatalogen.",
+    "sheetsLegend": "Rollformulär",
+    "sheetsHelp": "Visas på systemets sida som genvägar till en ny rollperson.",
+    "noSheets": "Du har inga rollformulär installerade.",
+    "characterSheets": "Rollformulär",
+    "newCharacterOn": "Ny rollperson med {{name}}",
+    "sheetNotInstalled": "Du har inte det här formuläret installerat"
+  },
+  "bestiary": {
+    "title": "Bestiarium",
+    "searchPlaceholder": "Sök monster…",
+    "empty": "Bestiariet är tomt: importera dina monster som en personlig regeluppsättning för ett schema med bara monster."
   }
 }

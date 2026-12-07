@@ -188,9 +188,9 @@ export default function PackCatalogue({ onInstalled, onClose }: PackCataloguePro
               aria-label={t('characters.sourceProblems')}
               style={{ listStyle: 'none', padding: 0, margin: '0 0 12px', display: 'grid', gap: 6 }}
             >
-              {sourceErrors.map((problem) => (
+              {sourceErrors.map((problem, i) => (
                 <li
-                  key={problem.url}
+                  key={`${problem.url}-${i}`}
                   style={{
                     padding: '8px 12px',
                     borderRadius: 8,
@@ -201,7 +201,10 @@ export default function PackCatalogue({ onInstalled, onClose }: PackCataloguePro
                   }}
                 >
                   <span role="status">
-                    {t('characters.sourceUnreachable', { url: problem.url })}
+                    {/* Which source failed is shown to an admin only. */}
+                    {problem.url
+                      ? t('characters.sourceUnreachable', { url: problem.url })
+                      : t('characters.sourceUnreadable')}
                   </span>
                 </li>
               ))}
@@ -249,7 +252,7 @@ export default function PackCatalogue({ onInstalled, onClose }: PackCataloguePro
                         {canInstall ? (
                           <>
                             <button
-                              onClick={() => install(pack)}
+                              onClick={() => void install(pack)}
                               disabled={installing === pack.id}
                               style={{
                                 ...(pack.update_available ? goldBtn : ghostBtn),
@@ -269,7 +272,7 @@ export default function PackCatalogue({ onInstalled, onClose }: PackCataloguePro
                                   : t('contentPacks.reinstall')}
                             </button>
                             <button
-                              onClick={() => uninstall(pack)}
+                              onClick={() => void uninstall(pack)}
                               disabled={installing === pack.id}
                               aria-label={t('contentPacks.uninstall', { name: pack.name })}
                               title={t('contentPacks.uninstall', { name: pack.name })}
@@ -282,7 +285,7 @@ export default function PackCatalogue({ onInstalled, onClose }: PackCataloguePro
                       </span>
                     ) : canInstall ? (
                       <button
-                        onClick={() => install(pack)}
+                        onClick={() => void install(pack)}
                         disabled={installing === pack.id}
                         style={{ ...goldBtn, padding: '6px 12px', fontSize: 12 }}
                       >

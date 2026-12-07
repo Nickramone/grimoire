@@ -120,9 +120,19 @@ Key points:
 - **Handler → DB** - handlers open a session via `SessionLocal()` (or the `get_db`
   dependency) and return dicts/Pydantic models that FastAPI serializes to JSON.
 - **Static assets** - the Vite build's hashed assets are mounted at `/assets` via
-  `StaticFiles`. Any other non-`/api` path falls through to `serve_frontend`, which returns
+  `StaticFiles`. Any path no route takes falls through to `serve_frontend`, which returns
   the requested file if it exists (with a path-traversal guard) or `index.html` with
-  `Cache-Control: no-store` so the SPA can client-route.
+  `Cache-Control: no-store` so the SPA can client-route. HEAD gets the same answer as GET,
+  and other methods a 405. Paths under a server-side prefix - `/api`, `/mcp`, `/opds`,
+  `/.well-known`, and the OAuth endpoints `/authorize`, `/token`, `/register` and `/revoke` -
+  are never SPA routes, so a miss there gets a JSON 404 (or a 405 when another route takes
+  the path under a different method) instead: their callers parse the answer as JSON. See
+  [`backend/spa_fallback.py`](../backend/spa_fallback.py).
+- **MCP OAuth** - with `MCP_OAUTH_ENABLED`, the `mcp` SDK's OAuth routes are mounted at the
+  site root (where clients look for them) ahead of the SPA catch-alls, so they sit outside
+  `/api`, its dependencies and the OpenAPI schema. The SDK speaks the protocol; Grimoire's
+  provider stores clients, requests and grants in the database, and a grant is an `api_keys`
+  row. See [`backend/mcp_oauth`](../backend/mcp_oauth/__init__.py).
 
 ### Page images and caching
 
@@ -200,7 +210,15 @@ requests.
 
 `RENDER_WORKERS=0` runs the same operations in the app process through the `open_pdf()`
 document cache in [`services/books/documents.py`](../backend/services/books/documents.py), as
-rendering worked before: no extra process, no crash isolation.
+rendering worked before: no extra process, no crash isolation. PyMuPDF holds the GIL for
+the whole of a rasterise, so there pages and tiles take turns through
+`pool._InProcessRaster`: one rasterise at a time, with a short nap before each turn that
+stretches while other threads keep taking the interpreter, until they have left it alone for
+a few naps in a row. A render expected to take well over `IN_PROCESS_BAND_SECONDS`, going by
+how long a pixel took in the renders before it, is drawn in bands of about that long from
+one display list (`ops._rasterize`, at most `ops.MAX_BANDS`), napping the same way between
+them; a faster one is drawn whole. The event loop and request threads so wait for about a
+band, not a queue of whole pages (issue #975).
 
 ### Change and move detection
 

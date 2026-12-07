@@ -254,7 +254,7 @@ def get_page(
         "shared_user_ids": [s.user_id for s in shares],
         "shared_write_user_ids": [s.user_id for s in shares if s.can_write],
         "backlinks": backlinks,
-        "map": resolve_page_map(db, page),
+        "map": resolve_page_map(db, page, c, current_user),
         "pins": pins_for(db, c, page, current_user),
         "updated_at": page.updated_at.isoformat() if page.updated_at else None,
     }
@@ -603,7 +603,9 @@ def unhide_page(
     refusing here would strand them: the page would stay hidden with nothing in
     the UI or API able to bring it back. Clearing state is always safe.
     """
-    get_campaign_or_404(db, campaign_id)
+    c = get_campaign_or_404(db, campaign_id)
+    if not can_view(c, current_user, db):
+        raise HTTPException(403, "Not a member of this campaign")
     db.query(WikiPageHidden).filter_by(page_id=page_id, user_id=current_user.id).delete()
     db.commit()
     return {"ok": True, "hidden": False}

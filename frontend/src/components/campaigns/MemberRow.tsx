@@ -18,6 +18,7 @@ import { campaigns, type Schema } from '../../api'
 import SheetTemplatePicker from './SheetTemplatePicker'
 import ReplaceSheetDialog from './ReplaceSheetDialog'
 import { STATUS_COLORS, sheetActionBtn, smallBtn } from './memberStyles'
+import CharacterToken from './CharacterToken'
 import MemberArtButton from './MemberArtButton'
 
 // Lazy so pdf.js (a large dependency) is only fetched when a sheet is edited.
@@ -115,6 +116,8 @@ export default function MemberRow({
         await campaigns.deleteMemberSheet(campaignId, member.id!)
       }
       onMediaChanged?.()
+    } catch (err) {
+      alert((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -164,9 +167,23 @@ export default function MemberRow({
         isMemberOwner={isMemberOwner}
         displayLabel={displayLabel}
         busy={busy}
-        onUpload={uploadArt}
+        onUpload={(file) => void uploadArt(file)}
         artVersion={artVersion}
       />
+      {/* The player's VTT token, beside their art. The owner row has no
+          membership to hold one; a personal campaign shows the owner's
+          token on its Characters card instead. */}
+      {!isMemberOwner && member.id && campaignId && (
+        <CharacterToken
+          campaignId={campaignId}
+          memberId={member.id}
+          name={member.character_name || displayLabel}
+          hasToken={!!member.has_token}
+          tokenEditable={!!member.token_editable}
+          canEdit={canEditMedia}
+          onChanged={onMediaChanged}
+        />
+      )}
       <div style={{ flex: 1, minWidth: 0 }}>
         {/* Character name — primary */}
         {isMemberOwner ? (
@@ -204,7 +221,7 @@ export default function MemberRow({
               }}
             />
             <button
-              onClick={saveCharName}
+              onClick={() => void saveCharName()}
               style={{ ...smallBtn('var(--gold)'), padding: '3px 8px', fontSize: 12 }}
             >
               {t('members.save')}
@@ -380,7 +397,7 @@ export default function MemberRow({
                 )}
                 {canEditMedia && (
                   <button
-                    onClick={removeSheet}
+                    onClick={() => void removeSheet()}
                     disabled={busy}
                     aria-label={t('a11y.campaign.removeSheetFor', { name: displayLabel })}
                     title={t('members.removeSheet')}
@@ -421,7 +438,7 @@ export default function MemberRow({
                   }}
                 />
                 <button
-                  onClick={saveSheetUrl}
+                  onClick={() => void saveSheetUrl()}
                   disabled={busy}
                   style={{ ...smallBtn('var(--gold)'), padding: '3px 8px' }}
                 >
@@ -469,7 +486,7 @@ export default function MemberRow({
                 ref={sheetInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
-                onChange={handleSheetFile}
+                onChange={(e) => void handleSheetFile(e)}
                 style={{ display: 'none' }}
               />
             )}

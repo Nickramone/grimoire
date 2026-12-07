@@ -737,7 +737,10 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
             ([a], [b]) => Number(!a.startsWith('_')) - Number(!b.startsWith('_'))
           )
           // The view's onChange is async; the type here says only that it is called.
-          for (const [field, value] of order) await Promise.resolve(onChange?.(field, value))
+          // Marked `written`: the sheet's own writes set off no `on_change`.
+          for (const [field, value] of order) {
+            await Promise.resolve(onChange?.(field, value, { written: true }))
+          }
         }
         for (const promptName of opens) ctx.openPrompt?.({ prompt: promptName })
       }

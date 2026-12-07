@@ -19,7 +19,7 @@ from ...models import CharacterSchema, ContentEntry, GameSystem, Ruleset, Rulese
 from ...services import access_control, compendium_links
 from ...services.characters import rulesets as rs
 from ...services.characters.user_schemas import compendium_schema_document
-from . import _helpers as helpers
+from ...services.characters import catalog_query as helpers
 from .core import _catalog_rows
 
 DEFAULT_PAGE_SIZE = 60
