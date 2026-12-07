@@ -263,7 +263,7 @@ def _derived_columns(definition: Any) -> list[dict]:
 
 
 def _validate_field(name: str, definition: Any) -> None:
-    if not _NAME_RE.match(name):
+    if not isinstance(name, str) or not _NAME_RE.match(name):
         raise SchemaError(
             f"Field name {name!r} must start with a letter and contain only "
             "letters, digits, and underscores"
@@ -1381,7 +1381,7 @@ def _validate_prompts(
 
 
 def _validate_computed(name: str, definition: Any) -> tuple:
-    if not _NAME_RE.match(name):
+    if not isinstance(name, str) or not _NAME_RE.match(name):
         raise SchemaError(f"Computed name {name!r} is not a valid identifier")
 
     formula = definition.get("formula") if isinstance(definition, dict) else definition
@@ -1558,7 +1558,7 @@ def _validate_content_type(name: str, definition: Any) -> None:
     character, so its `fields` are validated exactly as a sheet's are — one
     renderer draws both, and one validator checks both.
     """
-    if not _NAME_RE.match(name):
+    if not isinstance(name, str) or not _NAME_RE.match(name):
         raise SchemaError(f"Content type {name!r} is not a valid identifier")
     definition = _require_dict(definition, f"Content type {name!r}")
     what = f"Content type {name!r}"

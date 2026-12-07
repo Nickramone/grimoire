@@ -27,7 +27,7 @@ export default function EntryDialog({ schemaId, contentType, entryId, onClose }:
     compendiumApi
       .entry(schemaId, contentType, entryId)
       .then((result) => live && setData(result))
-      .catch((e: Error) => live && setError(e.message || t('compendium.loadFailed')))
+      .catch((e: Error) => live && setError(e.message || t('compendium.rulesLoadFailed')))
     return () => {
       live = false
     }

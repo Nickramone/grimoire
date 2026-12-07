@@ -68,7 +68,7 @@ export interface SheetDocument {
   [key: string]: unknown
 }
 
-type OnChange = (name: string, value: unknown, meta?: unknown) => void
+type OnChange = (name: string, value: unknown, meta?: unknown) => void | Promise<void>
 
 // Inside a <g-repeat>, the row being drawn: its values, its columns, and how
 // to write a cell back.
@@ -424,7 +424,7 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
           onChange={
             readOnly || fromCampaign
               ? undefined
-              : (...args: [unknown, unknown?]) => onChange?.(name, ...args)
+              : (...args: [unknown, unknown?]) => void onChange?.(name, ...args)
           }
           readOnly={readOnly || fromCampaign || attrs.readonly !== undefined}
           hideLabel={attrs.label === ''}
@@ -512,7 +512,7 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
               // Clearing a derived field hands it back to its default; clearing
               // a plain one empties it.
               if (next === undefined && state.overridden && onReset) onReset(name)
-              else onChange(name, next === undefined ? null : next)
+              else void onChange(name, next === undefined ? null : next)
             }}
           />
         )
@@ -556,7 +556,7 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
       const toggle = () => {
         const next = checked ? list.filter((v) => v !== attrs.value) : [...list, attrs.value]
         // Kept in the field's own option order, as the multiselect would.
-        onChange?.(
+        void onChange?.(
           attrs.field,
           order.filter((option) => next.includes(option))
         )
@@ -608,7 +608,7 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
           const updated = want
             ? [...lists[index], attrs.value]
             : lists[index].filter((v) => v !== attrs.value)
-          onChange?.(
+          void onChange?.(
             name,
             order.filter((option) => updated.includes(option))
           )
@@ -668,7 +668,7 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
           used={used}
           label={attrs.label || attrs.value || ''}
           disabled={!editable}
-          onChange={editable ? (next: number) => onChange?.(attrs.value, next) : undefined}
+          onChange={editable ? (next: number) => void onChange?.(attrs.value, next) : undefined}
         />
       )
     }
@@ -703,7 +703,7 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
           if (field.type === 'list') return { ...row, [per]: !checked }
           return { ...row, _per: { ...((row._per as Values | undefined) || {}), [per]: !checked } }
         })
-        onChange?.(attrs.field, next)
+        void onChange?.(attrs.field, next)
       }
       return (
         <input
@@ -759,7 +759,7 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
           className={['gc-action', attrs.class].filter(Boolean).join(' ')}
           style={editable ? ghostBtn : { ...ghostBtn, ...disabledBtn }}
           disabled={!editable}
-          onClick={editable ? run : undefined}
+          onClick={editable ? () => void run() : undefined}
         >
           {attrs.label || action?.label || prompt?.label}
         </button>
@@ -801,7 +801,7 @@ function renderDirective(node: LayoutNode, ctx: RenderContext): ReactNode {
           items={orderItems(node.children, ctx)}
           stored={field ? data?.[field] : undefined}
           readOnly={!editable}
-          onReorder={(keys) => onChange?.(field, keys.join('\n'))}
+          onReorder={(keys) => void onChange?.(field, keys.join('\n'))}
         />
       )
     }
@@ -875,7 +875,7 @@ function entryRepeatItems(
             }
           : existing
       )
-      onChange?.(listName, next)
+      void onChange?.(listName, next)
     }
     items.push({
       key: keys[index],
@@ -988,7 +988,7 @@ function repeatItems(node: LayoutNode, ctx: RenderContext): OrderItem[] {
       const next = rows.map((existing: Values, i: number) =>
         i === index ? { ...existing, [columnKey]: cellValue } : existing
       )
-      onChange?.(listName, next)
+      void onChange?.(listName, next)
     }
     items.push({
       key: keys[index],

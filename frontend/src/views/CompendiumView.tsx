@@ -137,7 +137,8 @@ export default function CompendiumView({ bestiary = false }: { bestiary?: boolea
         setPage(pageToLoad)
         setError('')
       } catch (e) {
-        if (id === requestId.current) setError((e as Error).message || t('compendium.loadFailed'))
+        if (id === requestId.current)
+          setError((e as Error).message || t('compendium.rulesLoadFailed'))
       } finally {
         if (id === requestId.current) setLoading(false)
       }
@@ -363,7 +364,7 @@ export default function CompendiumView({ bestiary = false }: { bestiary?: boolea
                     entry={entry}
                     type={typeByName.get(entry.content_type)}
                     showType={!typeParam}
-                    onOpen={() => open(entry)}
+                    onOpen={() => void open(entry)}
                     mode={viewMode}
                   />
                 </li>
@@ -393,7 +394,7 @@ export default function CompendiumView({ bestiary = false }: { bestiary?: boolea
             )}
             <p>
               {grandTotal === 0 && !searchParam
-                ? t(bestiary ? 'bestiary.empty' : 'compendium.empty')
+                ? t(bestiary ? 'bestiary.empty' : 'compendium.rulesEmpty')
                 : t('compendium.noMatches')}
             </p>
           </div>
@@ -401,7 +402,12 @@ export default function CompendiumView({ bestiary = false }: { bestiary?: boolea
       </div>
 
       {openType && openId && schemaId && (
-        <EntryDialog schemaId={schemaId} contentType={openType} entryId={openId} onClose={close} />
+        <EntryDialog
+          schemaId={schemaId}
+          contentType={openType}
+          entryId={openId}
+          onClose={() => void close()}
+        />
       )}
     </div>
   )

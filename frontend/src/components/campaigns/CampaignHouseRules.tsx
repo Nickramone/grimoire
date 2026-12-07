@@ -56,7 +56,7 @@ export default function CampaignHouseRules({ campaignId }: { campaignId: string 
   return (
     <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
       {label}:
-      <input type="checkbox" checked={state.on} disabled={saving} onChange={toggle} />
+      <input type="checkbox" checked={state.on} disabled={saving} onChange={() => void toggle()} />
       <span style={{ color: 'var(--text-dim)' }}>{value}</span>
     </label>
   )

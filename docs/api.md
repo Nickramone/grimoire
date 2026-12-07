@@ -166,13 +166,16 @@ would for the owner.
 
 **Read-only `POST`s.** A few endpoints use `POST` only to carry a request body
 and change nothing; they count as Read. They are marked in the OpenAPI schema
-with `x-api-key-access: read`: `POST /api/books/{id}/metadata-search`,
-`/api/books/{id}/metadata-fetch`, `/api/systems/{id}/metadata-search`, and
-`/api/systems/{id}/metadata-fetch`.
+with `x-api-key-access: read`: `POST /api/books/{book_id}/metadata-search`,
+`/api/books/{book_id}/metadata-fetch`, `/api/books/{book_id}/export`,
+`/api/systems/{system_id}/metadata-search`, `/api/systems/{system_id}/metadata-fetch`,
+`/api/maps/{map_id}/export` and `/api/naming/preview`.
 
 **Never available to a key**, whatever its permissions (these return `403`):
-the `auth` tag (sign-in, sessions, OIDC) and `api-keys` - a key can never create
-or widen keys - plus routes marked `x-api-key-access: none` because they change a
+the `auth` tag (sign-in, sessions, OIDC), `api-keys` and `oauth` (the MCP sign-in
+consent page's API) - a key can never create or widen keys or grants - `share`
+(public share links, whose token is the credential), `api-docs` (the signed-in API
+documentation, a page for a person), plus routes marked `x-api-key-access: none` because they change a
 credential or the account itself: `/api/users/me/password`, `DELETE /api/users/me`,
 `/api/users/me/opds*`, `/api/campaigns/calendar/subscription`, the guest invite
 code routes (`POST`/`GET /api/campaigns/{id}/guests`,
@@ -199,6 +202,8 @@ the rest of the route works as usual:
   login message, and every `oidc_*` field.
 - `POST /api/addons/{id}/install` with `approve_script: true`, and
   `PATCH /api/addons/{id}` with `script_approved: true`.
+- `PUT /api/codex/settings`: a changed `url`. A key can still set `send_hashes`
+  and `sync_collection`.
 
 **Routes a key cannot use at all** beyond the excluded tags: `GET /api/share-links/all`
 and `GET /api/share-links/users/{user_id}`. They list every user's live share
@@ -249,7 +254,7 @@ session. The OAuth endpoints live at the site root:
 | `/.well-known/oauth-protected-resource/mcp` | GET | Protected resource metadata (RFC 9728): the resource (`<BASE_URL>/mcp`) and its authorization server. A `401` from `/mcp` points here in `WWW-Authenticate`. |
 | `/.well-known/oauth-authorization-server` | GET | Authorization server metadata (RFC 8414). |
 | `/register` | POST | Dynamic client registration (RFC 7591). Open while the flag is on; grants nothing by itself. A redirect address must be `https` (or `http` on loopback) and, with `MCP_OAUTH_REDIRECT_HOSTS` set, on one of those hosts. Returns `201` with a `client_id` and, unless the client asked for none, a `client_secret` - only its hash is kept. |
-| `/authorize` | GET, POST | Starts a sign-in (PKCE `S256` required). Redirects the browser to the consent page, `/oauth/consent?request=<id>`, and nowhere else. The redirect sets a cookie of the request's own, `grimoire_oauth_<16 hex>` (`HttpOnly`, `SameSite=Lax`, `Path=/`, 10 minutes; over https `Secure` and named with the `__Host-` prefix), so a later sign-in never replaces it. The consent API answers the request only with that cookie, and with the same `404` as an expired request otherwise. This is extra protection: an `/authorize` link opened in another browser starts a request bound to that browser, so the consent page's destination site remains what tells a user who is asking. A request refused after the client and redirect address check out (a bad scope, a `resource` other than this server's `/mcp`, a redirect host no longer in `MCP_OAUTH_REDIRECT_HOSTS`, too many sign-ins waiting) gets a `400` with `{error, error_description}` instead of a redirect to the client, since anyone can register a client. |
+| `/authorize` | GET, POST | Starts a sign-in (PKCE `S256` required). Redirects the browser to the consent page, `/oauth/consent?request=<id>`, and nowhere else. The redirect sets a cookie of the request's own, `grimoire_oauth_<16 hex>` (`HttpOnly`, `SameSite=Lax`, `Path=/`, 10 minutes; over https `Secure` and named with the `__Host-` prefix), so a later sign-in never replaces it. The consent API answers the request only with that cookie, and with the same `404` as an expired request otherwise. This is extra protection: an `/authorize` link opened in another browser starts a request bound to that browser, so the consent page's destination site remains what tells a user who is asking. A request refused after the client and redirect address check out (a bad scope, a `resource` other than this server's `/mcp`, a redirect host no longer in `MCP_OAUTH_REDIRECT_HOSTS`) gets a `400` with `{error, error_description}` instead of a redirect to the client, since anyone can register a client. A client has at most 10 sign-ins waiting at once; a new one replaces the oldest, whose consent link then answers `404`. |
 | `/token` | POST | Exchanges a code (`authorization_code`) or renews tokens (`refresh_token`). Access tokens last an hour, refresh tokens 30 days from their last use; each renewal replaces both. |
 | `/revoke` | POST | Revokes a grant by either of its tokens (RFC 7009). |
 
@@ -317,12 +322,18 @@ unless it can't be written back as JSON (`NaN`, `Infinity`, or a value nested
 thousands deep). JSON text that isn't valid Unicode - a lone surrogate escape
 such as `"\ud800"` - is a `422` of type `unicode_error`, whatever the route. A NUL
 (`"\u0000"`) in a JSON body is dropped from the text before it is validated, so a
-name of nothing else is blank.
+name of nothing else is blank. A query parameter longer than 10,000 characters is
+a `422` of type `string_too_long` on every route; some routes take less.
 
 **Names and links.** A campaign's, league's or army's `name` is trimmed, and a
 `422` when nothing is left. An optional link to another row sent as `""` -
 `system_id` or `parent_campaign_id` on a new campaign, `game_system_id` on a
-league, an army's system or faction - means none.
+league, an army's system or faction, `campaign_id` on a new character, a genre's
+`parent_id` - means none.
+
+**Tags.** A request sets at most 200 tags on one item or folder (`tags` on a book,
+system, map, token, audio or model edit, a folder's tags, or a bulk tag add);
+more is a `422`.
 
 ### Health
 
@@ -626,7 +637,7 @@ must be non-empty (`422` otherwise).
 | `/api/systems/:id/factions` | GET | any (not guest) | A wargame system's [factions](library-structure.md#factions), read from its armory folders: `{factions: [{id, name, parent_id, depth, book_count}]}`, parents before their sub-factions and siblings by name. `book_count` counts the books the caller can see filed under that faction itself, not its sub-factions. A faction whose books, its sub-factions' included, are all hidden from the caller is left out. Empty for a role-playing system |
 | `/api/systems/:id/book-facets` | GET | any (not guest) | The filter menus' options over every book the caller may see: `{categories, genres, product_code_prefixes, tags}` |
 | `/api/systems/:id` | PATCH | gm/admin | Update metadata (see fields below) |
-| `/api/systems/:id` | DELETE | gm/admin | Delete an empty system, with its metadata, uploaded cover, tags, favorites, pins, folder tags, access grants and compendium links. Books marked missing go with it. `409` naming what is left while it holds a present book, another system, or a campaign. A system whose folder is still in the library is registered again by the next scan. See [Deleting a system yourself](file-management.md#renamed-and-deleted-folders) |
+| `/api/systems/:id` | DELETE | gm/admin | Delete an empty system, with its metadata, uploaded cover, tags, favorites, pins, folder tags, access grants and compendium links. Books marked missing go with it, as long as you can see each of them; a variant of one filed in another system is unlinked to stand on its own. `409` saying what is left while it holds a present book, a missing book you cannot see, another system, or a campaign. For a GM it is also `409` while the system is restricted (`gm` or `admin`) or a missing book has its own restricted level or is explicit - an admin can delete those. An explicit system hidden by your explicit-content setting is `404`. A system whose folder is still in the library is registered again by the next scan. See [Deleting a system yourself](file-management.md#renamed-and-deleted-folders) |
 | `/api/systems/bulk` | POST | gm/admin | Bulk update. Body: `{items: [{id, ...PATCH fields}]}`. A name clash fails only that item |
 | `/api/systems/bulk/tags` | POST | gm/admin | Bulk **add** tags. Body: `{ids, tags}` |
 | `/api/systems/:id/cover` | GET | any (not guest) | Serves the system's folder cover art or uploaded cover image. 404 when it has neither |
@@ -713,11 +724,11 @@ does not support pasting, and a request with neither `identity` nor `paste`.
 |----------|--------|------|-------------|
 | `/api/books/:id` | GET | any | Book detail with game system. Carries `game_type` (`ttrpg` or `wargame`) and `factions` (`[{id, name, parent_id}]`, the innermost faction folders a wargame book sits in; empty for a role-playing book) - so do the book rows of `GET /api/systems/:id` and `/api/systems/:id/books`. `game_system` is `{id, name, slug, game_type, is_system_agnostic, is_one_page}` (null for a book in no system, and for one in a system the caller cannot see - an open book inside a GM-only system); the two flags let the reader's breadcrumb prettify a special collection's folder name. For such a hidden system, `relative_path`, and the `relative_path` of each entry in `variants`, also leave out the system's folder and any container folders above it (`books/Secret Shelf/core/book.pdf` becomes `books/core/book.pdf`). For a visible system inside a container the caller cannot see, only the container's folder is left out (`books/Sealed/Open Game/core/book.pdf` becomes `books/Open Game/core/book.pdf`) |
 | `/api/books` | GET | any | Paginated book list. Query: `system_id`, `category`, `limit` (1-500, default 100), `offset` (max 1,000,000,000), `sort` (`title` - the default - or `added_at`), `order` (`asc`/`desc`; defaults to A-Z for `title` and newest first for `added_at`), `added_since` (ISO-8601; see below) |
-| `/api/books/:id` | PATCH | gm/admin | Update: `title`, `category`, `description`, `authors`, `artists`, `genres`, `publisher`, `publisher_url` (legacy), `urls`, `isbn`, `product_code`, `version`, `language`, `license`, `year` (0–9999), `month` (1–12), `day` (1–31), `tags`, `is_explicit`, `codex_id`, `access_level` (**admin only**). `license` overrides the system license for this book (blank inherits it). `language` is one of a fixed list (`backend/models/languages.py`), stored and returned lowercase (`english`): any case, an ISO 639 code (`en`, `pt-BR`) or the language's own name (`Deutsch`) is stored as the language it names, and anything else - a misspelling, or a language not on the list such as `Bulgarian` - as `""` (not set) rather than refused. A `language` longer than 200 characters is a `422`, here and in `POST /api/books/bulk`. Changing `category` also **moves the file** - see below. Returns `{status, moved_to}`: `moved_to` is the file's new library-relative path, or `null` when it did not move. `file_size`/`page_count`/`mime_type` are read-only. Sending `access_level` as a non-admin returns 403 - see [Access levels](#access-levels-issue-258). |
+| `/api/books/:id` | PATCH | gm/admin | Update: `title`, `category`, `description`, `authors`, `artists`, `genres`, `publisher`, `publisher_url` (legacy), `urls`, `isbn`, `product_code`, `version`, `language`, `license`, `year` (0–9999), `month` (1–12), `day` (1–31), `tags`, `is_explicit`, `codex_id`, `access_level` (**admin only**). `license` overrides the system license for this book (blank inherits it). `language` is one of a fixed list (`backend/models/languages.py`), stored and returned lowercase (`english`): any case, an ISO 639 code (`en`, `pt-BR`) or the language's own name (`Deutsch`) is stored as the language it names, and anything else - a misspelling, or a language not on the list such as `Bulgarian` - as `""` (not set) rather than refused. A `language` longer than 200 characters is a `422`, here and in `POST /api/books/bulk`. Changing `category` also **moves the file** - see below. Returns `{status, moved_to}`: `moved_to` is the file's new library-relative path, as `GET /api/books/:id` shows it to you, or `null` when it did not move. A move that fails leaves the file where it was, and the rest of the edit is still saved. `file_size`/`page_count`/`mime_type` are read-only. Sending `access_level` as a non-admin returns 403 - see [Access levels](#access-levels-issue-258). |
 | `/api/books/:id/systems` | GET | any (not guest) | The other systems this book is [linked onto](#books-on-more-than-one-shelf), besides the one its folder gives it: `[{id, name, game_type, is_one_page}]`, by name. Only systems the caller can see are listed; 404 for an explicit book when the caller has explicit content off. `GET /api/books/:id` carries the same list as `linked_systems` |
 | `/api/books/:id/systems` | POST | gm/admin | Show the book on another system's shelf too. Body: `{system_id}`. Linking twice is a no-op. 400 for the book's own system, for a version of a book (link its main entry), and across the library/armory divide; 404 for a book or system the caller cannot see. Returns the book's links |
 | `/api/books/:id/systems/:system_id` | DELETE | gm/admin | Take the book off that system's shelf; its own shelf is unaffected. 404 when it was not linked there, or for a book or system the caller cannot see. Returns the book's links |
-| `/api/books/bulk` | POST | gm/admin | Bulk update. Body: `{items: [{id, ...PATCH fields}]}`. Returns `{updated, errors, moved}`; a changed `category` moves each file as `PATCH` does, and `moved` lists `{id, relative_path}` for every file that moved (empty when none did) |
+| `/api/books/bulk` | POST | gm/admin | Bulk update. Body: `{items: [{id, ...PATCH fields}]}`. Returns `{updated, errors, moved}`; a changed `category` moves each file as `PATCH` does, and `moved` lists `{id, relative_path}` for every file that moved (empty when none did). Each move is saved on its own, so one that fails leaves only that file where it was |
 | `/api/books/bulk/tags` | POST | gm/admin | Bulk **add** tags. Body: `{ids, tags}` |
 | `/api/books/:id/reindex` | POST | gm/admin | Re-run OCR on a scanned book. Optional query `ocr_dpi` (72–600) re-reads this book at a higher resolution than the global `OCR_DPI`; omit for the default. Clears the book's search index and re-queues it (OCR runs in the background - poll `/api/scan-status`). Accepted for OCR'd and image-only PDFs, and for PDFs whose own text covers less than `OCR_MIN_TEXT_COVERAGE` of their pages - the same rule as the book's `can_reocr` field. 400 otherwise (an embedded text layer, nothing to OCR). The book is read in full, without the artwork sample a thin-text book gets when it is indexed. Returns `{status: "reindex_queued", ocr_dpi}`. |
 | `/api/books/:id/rescan` | POST | gm/admin | Re-read a single book from disk and rebuild its search index, for a file edited externally. Unlike `/reindex` this works for any indexable format (PDF, EPUB, DjVu, `.txt`/`.md`/`.rtf`): a text-layer book is re-extracted and its FTS rows rebuilt; an image-only PDF is re-queued for OCR. Refreshes page count and cover thumbnail if the file changed, and drops everything cached from the previous contents (page renders, open document handle, search rows). Runs in the background on the same queue as replace uploads (poll `/api/scan-status`, `kind: "reindex"`): a rescan sent while that queue is running joins it. No-ops if a library scan or OCR run is already in progress. 400 for formats that cannot be indexed (archives, images), 404 if the file is missing on disk. Returns `{status: "rescan_queued"}`. |
@@ -1054,7 +1065,7 @@ the armory, and a book whose file is missing.
 | `/api/maps/:id/page/:n` | GET | any | Render page `n` of a PDF map to WebP (`width?` target pixel width, default 1600, 16-3000; outside that range is 422). Image maps stream as-is and only accept page 1; archives return 400. Sends an `ETag` from the map's contents, page and width with `Cache-Control: private, no-cache`, and honours `If-None-Match` (`304`) |
 | `/api/maps/:id/page/:n/size` | GET | any | A PDF map page's `{width, height}` in points. 400 for non-PDF maps |
 | `/api/maps/:id/page/:n/shapes` | GET | any | Suggested cut-outs on a PDF map page, as for [books](#page-export) |
-| `/api/maps/:id/export` | POST | any | Export PDF map pages or cut-outs, as for [books](#page-export). 400 for non-PDF maps |
+| `/api/maps/:id/export` | POST | any | Export PDF map pages or cut-outs, as for [books](#page-export). 400 for non-PDF maps. Read-only, so an API key's Read scope covers it |
 | `/api/maps/:id/export/save` | POST | admin | Save a map export into the library, as for [books](#page-export) |
 | `/api/maps/:id/export.uvtt` | GET | any | Export a map as a Universal VTT file (`application/octet-stream`, attachment named `<slug>.uvtt`). An existing `.uvtt` re-exports, carrying its own embedded image plus any edited geometry. 400 for PDF, video and archive maps, and for a raster map already **variant-linked** to a Universal VTT file |
 | `/api/maps/:id/otfbm` | GET | may share | How to set the map up as an [OTFBM](#otfbm-export) background: whole-cell `width`/`height` (the `-mapsize`), `cell` (the `-options c` value; `?cell=` 20-100, defaults to `suggested_cell`), the map's own `source_px`, `grid_source`, the resized `image_width`/`image_height`, and `truncated` when the map exceeds 99 cells per side. 400 for PDF, video and archive maps |
@@ -1532,7 +1543,7 @@ preset default clears the flag on any sibling in the same scope.
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
 | `/api/saved-filters` | GET | any | List the user's saved filters. Optional query `scope` limits to one scope. Returns `{filters: [{id, scope, name, state, is_default}]}` |
-| `/api/saved-filters` | POST | any | Create a preset. Body `{scope, name, state, is_default?}`. Re-saving an existing `(scope, name)` overwrites its `state`. |
+| `/api/saved-filters` | POST | any | Create a preset. Body `{scope, name, state, is_default?}`. Re-saving an existing `(scope, name)` overwrites its `state`. `state` nests at most 10 levels and is at most 64 KB as JSON (`422` otherwise), here and on `PATCH`. |
 | `/api/saved-filters/:id` | PATCH | any | Rename, replace `state`, and/or set as the scope default. Body `{name?, state?, is_default?}` |
 | `/api/saved-filters/:id` | DELETE | any | Delete one of the user's saved filters |
 
@@ -1675,7 +1686,8 @@ Rules:
   and returns an empty `results`; `text:`/`content:` forces the page-text search
   back on, and combines with any leftover free text.
 * **Filters are ANDed; repeated values for one field are ORed.**
-  `system:pbta category:core` narrows, `tag:forest tag:swamp` widens.
+  `system:pbta category:core` narrows, `tag:forest tag:swamp` widens. A query
+  keeps its first 64 filters, all fields together; any past that are dropped.
 * **`system:` matches the systems the caller can see**, by name or slug. A book
   that is open inside a GM-only system is not found by that system's name.
 * **Quoted phrases** (`author:"Gary Gygax"`, single or double quotes) keep spaces
@@ -1857,7 +1869,7 @@ reopen. Only whoever may change the token reads its recipe or its art.
 | `/api/campaigns/resources/suggested/:system_id` | GET | any | Books in a game system for the create wizard. Core-category books are flagged `suggested` and ordered first. |
 | `/api/campaigns/:id/resources` | GET | member or owner | List linked resources (each with `visibility`, `category_id`, `sort_order`, `has_thumbnail`; owner items also include `shared_user_ids`). Ordered public → private → gm, then by `sort_order`. Players see only what their visibility allows. A linked book is listed only to viewers who can read it themselves (its access level, and explicit content for accounts that turned it off), the owner included - the same filter applies to `resources` on the campaign detail. |
 | `/api/campaigns/:id/resources` | POST | owner | Link a resource. Body: `{resource_type, resource_id, visibility?, shared_user_ids?, category_id?}`. A book must be one the caller can read, and a `file` must belong to this campaign - otherwise 404, the same as an id that does not exist. A restricted book is linked at `gm` visibility whatever was asked. A `shared_user_ids` entry that names no user is `400`. |
-| `/api/campaigns/:id/resources/bulk` | POST | owner | Link many resources at once. Body: `{resources: [{resource_type, resource_id, visibility?, ...}]}`. Duplicates, unknown types, and items the single add would refuse are skipped; returns the rows created. A `shared_user_ids` entry that names no user is `400` for the whole batch. |
+| `/api/campaigns/:id/resources/bulk` | POST | owner | Link many resources at once. Body: `{resources: [{resource_type, resource_id, visibility?, ...}]}`. Duplicates, unknown types, and items the single add would refuse are skipped; returns the rows created. A `shared_user_ids` entry that names no user is `400` for the whole batch. At most 1000 resources per call, and 500 `shared_user_ids` per resource (`422` beyond). |
 | `/api/campaigns/:id/resources/reorder` | PUT | owner | Drag-and-drop order. Body: `{ordered_ids}` |
 | `/api/campaigns/:id/resources/:res_id` | PATCH | owner | Update visibility/shares/category. Body: `{visibility?, shared_user_ids?, category_id?}` (each optional; `category_id: ""` clears it). A `shared_user_ids` entry that names no user is `400` |
 | `/api/campaigns/:id/resources/:res_id` | DELETE | owner | Unlink resource (deletes the underlying file for `file` resources) |
@@ -2288,7 +2300,7 @@ reached or fails.
 |----------|--------|------|-------------|
 | `/api/codex/status` | GET | not guest | `{enabled, url}` - whether Grimoire Codex DB is on (`GRIMOIRE_CODEX_DB_API_TOKEN` is set), and where it is. Always answers, so the UI knows whether to show anything |
 | `/api/codex/settings` | GET | admin | `{url, send_hashes, sync_collection, locked}`. The token is never returned. `locked` lists settings pinned by a `GRIMOIRE_CODEX_DB_*` environment variable |
-| `/api/codex/settings` | PUT | admin | Body `{url?, send_hashes?, sync_collection?}`. The token can only be set through `GRIMOIRE_CODEX_DB_API_TOKEN`. `400` for an invalid URL or a pinned setting. Returns the settings |
+| `/api/codex/settings` | PUT | admin | Body `{url?, send_hashes?, sync_collection?}`. The token can only be set through `GRIMOIRE_CODEX_DB_API_TOKEN`. `400` for an invalid URL or a pinned setting; `403` for an API key changing `url`. Returns the settings |
 | `/api/codex/test` | POST | admin | Reaches Grimoire Codex DB with the token. Returns `{ok, url, account}`, where `account` is `{name, role}` for the token's Grimoire Codex DB account. `400` if Grimoire Codex DB rejects the token |
 | `/api/codex/books/:id/compare` | GET | gm/admin | What sending the book would change. Returns `{linked, codex_id, codex_url, revision, fields, cover, attributions, attribution_sources, system}`. `fields` is `[{field, local, remote, status}]` for every sendable field either side has, `status` being `only_local` (Grimoire Codex DB has nothing), `differs`, `same` or `only_remote` (this library has nothing); unlinked, every field is `only_local`. `cover` is `{local, remote_url, status}` (`status` as for fields, or `none`), compared by content hash. `attributions` are the credits already on the record; `attribution_sources` the enabled scrapers for this target as `{id, name, url}`, `url` being the book's own link on that scraper's site, or `""`. `system` (unlinked books only) is `{id, name, codex_id, candidates}`, `candidates` being `[{codex_id, name, label, url}]` from a Grimoire Codex DB name search while the system is not linked; `null` for a book in no system or in one the caller cannot see. `404` if the linked record is gone |
 | `/api/codex/systems/:id/compare` | GET | gm/admin | The same for a game system (`system` is always `null`) |
@@ -2564,7 +2576,9 @@ user's own copy always wins over it. The browse listing marks each sheet with
 follow. YAML is the friendlier of the two for a hand-written sheet: no quoting
 every key, no trailing-comma errors, and comments are allowed. YAML aliases
 (`*name`) are not supported, and a document nested more than 100 levels deep is
-refused; either is a 400, as is text over 512 KB.
+refused; either is a 400, as is text over 512 KB. A `document` sent already
+parsed is held to the same nesting limit and to 2 MB as JSON, here and on
+`POST /api/rulesets/:id/import`.
 
 `layout` and `styles` carry a custom sheet's HTML and CSS as their own fields
 rather than escaped into the document, which is how the community repository
@@ -3540,7 +3554,7 @@ about them (issues #304, #306).
 | `/api/duplicates/merge-batch` | POST | Several merges behind one confirmation, each committed on its own. Body: `merges: [{resource_type, keep_id, merge_ids}]` (max 200), plus `fields`, `delete_files`, `dry_run` for all of them. Returns `{results: [{keep_id, ok, detail, result}], merged, failed}` - a refused merge is reported and the rest still run |
 | `/api/duplicates/merge-metadata` | POST | Copy chosen metadata fields between two records |
 | `/api/duplicates/items/:type/:id` | DELETE | Delete one record, optionally its file |
-| `/api/duplicates/dismiss` | POST | Record that a group is *not* duplicates |
+| `/api/duplicates/dismiss` | POST | Record that a group is *not* duplicates. Body `{resource_type, member_ids, note?}`: 2-500 ids and a note of at most 2000 characters (`422` otherwise) |
 | `/api/duplicates/dismissals` | GET | List dismissed groups |
 | `/api/duplicates/dismissals/:id` | DELETE | Undo a dismissal |
 
@@ -4183,7 +4197,7 @@ patterns sit under the `files` API-key permission, variant rules under
 | `/api/naming/folders` | GET | Every folder with a naming pattern, and the fields a pattern may use |
 | `/api/naming/folders` | PUT | Set a folder's naming pattern, replacing any it had |
 | `/api/naming/folders` | DELETE | Remove a folder's naming pattern. `?path=` |
-| `/api/naming/preview` | POST | What a pattern would do to the books it governs. Changes nothing |
+| `/api/naming/preview` | POST | What a pattern would do to the books it governs. Changes nothing, so an API key's Read scope covers it |
 | `/api/naming/apply-titles` | POST | Set the selected books' titles from their filenames |
 | `/api/naming/rename` | POST | Rename the selected books' files onto the folder's pattern |
 | `/api/naming/variant-rules` | GET | The library's own variant filename rules, in the order they are checked |

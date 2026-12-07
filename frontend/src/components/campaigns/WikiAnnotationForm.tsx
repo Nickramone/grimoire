@@ -86,7 +86,7 @@ export default function WikiAnnotationForm({
           </select>
         )}
         <button
-          onClick={submit}
+          onClick={() => void submit()}
           disabled={!body.trim() || busy}
           style={{ ...goldBtn, opacity: !body.trim() || busy ? 0.6 : 1 }}
         >

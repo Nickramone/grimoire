@@ -37,7 +37,7 @@ interface ComputedDefinition {
 interface Props {
   document?: SheetDocument | null
   data?: Values
-  onChange?: (name: string, value: unknown, meta?: unknown) => void
+  onChange?: (name: string, value: unknown, meta?: unknown) => void | Promise<void>
   onReset?: (name: string) => void
   onOverride?: (name: string, value: unknown) => void
   showUnplacedComputed?: boolean
@@ -196,7 +196,7 @@ export default function CharacterSheet({
                         onChange={
                           readOnly
                             ? undefined
-                            : (...args: [unknown, unknown?]) => onChange?.(name, ...args)
+                            : (...args: [unknown, unknown?]) => void onChange?.(name, ...args)
                         }
                         readOnly={readOnly}
                         entries={entries}

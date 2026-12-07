@@ -358,7 +358,7 @@ export default function RulesetsPanel() {
               <li key={entry.id} style={{ ...card, padding: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <button
-                    onClick={() => toggleEntry(entry)}
+                    onClick={() => void toggleEntry(entry)}
                     aria-expanded={viewing?.id === entry.id}
                     style={{
                       flex: 1,

@@ -104,7 +104,15 @@ export default function ContentListField({
 
   // A new custom entry opens straight away, ready to be named.
   const addInline = () => {
-    onChange?.([...rows, startEntryRow(definition as EntryListDefinition, { _inline: true, name: '' }, null, sheetScope)])
+    onChange?.([
+      ...rows,
+      startEntryRow(
+        definition as EntryListDefinition,
+        { _inline: true, name: '' },
+        null,
+        sheetScope
+      ),
+    ])
     setOpen((prev) => new Set(prev).add(rows.length))
   }
 

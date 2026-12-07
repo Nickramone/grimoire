@@ -23,6 +23,7 @@ from fastapi import HTTPException
 
 from . import errors
 from .tools import ToolContext
+from .tools._base import ID_MAX_LENGTH, inline
 from .tools.campaigns import campaign_rows, describe_campaign, describe_wiki_page
 from .tools.library import describe_book
 from .. import api_keys
@@ -50,7 +51,8 @@ class Template:
         }
 
 
-_ID = r"([A-Za-z0-9_-]+)"
+# An id, at most as long as a tool's id argument.
+_ID = rf"([A-Za-z0-9_-]{{1,{ID_MAX_LENGTH}}})"
 
 TEMPLATES = (
     Template(
@@ -93,8 +95,8 @@ def list_resources(ctx: ToolContext) -> list[dict[str, Any]]:
     return [
         {
             "uri": f"grimoire://campaigns/{c['id']}",
-            "name": c["name"],
-            "title": f"{c['name']} (campaign)",
+            "name": inline(c["name"]),
+            "title": f"{inline(c['name'])} (campaign)",
             "description": c["system_display_name"] or "Campaign",
             "mimeType": MIME,
         }

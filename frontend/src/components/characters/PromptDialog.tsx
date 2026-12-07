@@ -155,13 +155,23 @@ export default function PromptDialog({
   const page = pages[current]
   const last = current >= pages.length - 1
   const complete = isComplete(prompt, context, answers, document, data, row, available, skipped)
-  const answer = (key: string, value: unknown) =>
+  const answer = (key: string, value: unknown) => {
+    // Answering a skipped page's question asks the page again, as going back
+    // to it does: a page can be left on show skipped when the ones after it
+    // stop showing.
+    const owner =
+      value === undefined
+        ? undefined
+        : pages.find((item) => item.steps.some((step) => step.key === key))
+    if (owner && skipped.includes(owner.id))
+      setSkipped((prev) => prev.filter((id) => id !== owner.id))
     setAnswers((prev) => {
       const next = { ...prev }
       if (value === undefined) delete next[key]
       else next[key] = value
       return next
     })
+  }
 
   // Each step reads the answers of the steps showing before it, on any page.
   const contexts: Record<string, ReturnType<typeof promptContext>> = {}

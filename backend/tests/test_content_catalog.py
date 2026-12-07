@@ -568,7 +568,7 @@ class TestPicksInsideARow:
         [
             ({}, "non-empty object"),
             (["row.level"], "non-empty object"),
-            ({"bad name": "1"}, "not a valid identifier"),
+            ({"bad name": "1"}, "must start with a letter"),
             ({"focus": "1"}, "name of a per-entry field"),
             ({"ready": ""}, "non-empty expression"),
             ({"ready": {"formula": 3}}, "non-empty expression"),

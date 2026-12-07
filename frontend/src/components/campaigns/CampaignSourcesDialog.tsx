@@ -211,7 +211,7 @@ export default function CampaignSourcesDialog({
             type="button"
             style={ghostBtn}
             disabled={saving || !sources.restricted}
-            onClick={() => save(null)}
+            onClick={() => void save(null)}
           >
             {t('campaignDetail.sources.admitAll')}
           </button>
@@ -223,7 +223,7 @@ export default function CampaignSourcesDialog({
               type="button"
               style={goldBtn}
               disabled={saving || sources.sheets.length === 0}
-              onClick={saveLists}
+              onClick={() => void saveLists()}
             >
               {saving ? t('common.saving') : t('common.save')}
             </button>

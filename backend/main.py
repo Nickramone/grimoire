@@ -26,6 +26,7 @@ from . import (
 from ._health_schemas import HealthResponse
 from .auth import get_current_user, require_not_guest
 from .log_context import LogUserMiddleware
+from .query_limits import QueryLengthMiddleware
 from .unicode_guard import JsonTextMiddleware
 from .validation_errors import request_validation_handler
 from .security import (
@@ -119,8 +120,8 @@ admin can turn this off for non-admins). A key acts as its owner, narrowed to a
 No access / Read / Read and Write level per area - an endpoint's tag - plus an
 optional "all permissions" level covering every area, including ones added
 later. Read covers `GET` plus `POST` routes marked `x-api-key-access: read`.
-Routes marked `x-api-key-access: none`, and the auth and api-keys tags, never
-accept a key.
+Routes marked `x-api-key-access: none`, and the auth, api-keys, oauth, share
+and api-docs tags, never accept a key.
 """
 
 _TAGS = [
@@ -407,6 +408,9 @@ app.add_exception_handler(RequestValidationError, request_validation_handler)
 # reads it, rather than a UnicodeEncodeError wherever the text is used. Added
 # before the security headers so its answer carries them too.
 app.add_middleware(JsonTextMiddleware)
+# A query parameter longer than any route takes is a 422 before a route reads
+# it, rather than a database error wherever it is searched for.
+app.add_middleware(QueryLengthMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 # Attributes each request's log lines to the user it authenticates as, for the
 # log viewer's user filter (issue #576).

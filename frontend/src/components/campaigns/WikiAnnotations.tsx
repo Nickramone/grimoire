@@ -192,7 +192,7 @@ export default function WikiAnnotations({ campaignId, pageId, shared }: WikiAnno
                 )}
                 <span style={{ flex: 1 }} />
                 {n.can_hide && (
-                  <button onClick={() => toggleHidden(n)} style={smallBtn}>
+                  <button onClick={() => void toggleHidden(n)} style={smallBtn}>
                     {n.hidden_by_gm ? (
                       <>
                         <LuEye size={12} aria-hidden="true" /> {t('wikiNotes.unhide')}
@@ -214,7 +214,7 @@ export default function WikiAnnotations({ campaignId, pageId, shared }: WikiAnno
                       <LuPencil size={12} aria-hidden="true" />
                     </button>
                     <button
-                      onClick={() => remove(n)}
+                      onClick={() => void remove(n)}
                       style={smallBtn}
                       aria-label={t('wikiNotes.delete')}
                     >

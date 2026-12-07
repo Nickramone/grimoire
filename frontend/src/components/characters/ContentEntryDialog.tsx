@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LuX } from 'react-icons/lu'
 import { iconBtn } from './characterStyles'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 export interface ContentEntryDialogProps {
   title: string
@@ -26,16 +27,14 @@ export default function ContentEntryDialog({
 }: ContentEntryDialogProps) {
   const { t } = useTranslation()
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  // Focus moves in on open and back on close; Escape closes only this one
+  // when it sits over another dialog.
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef, { onClose })
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={title}
