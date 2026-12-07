@@ -310,6 +310,30 @@ const FUNCTIONS = {
     const key = String(prop)
     return Object.prototype.hasOwnProperty.call(item, key) ? ((item as Row)[key] ?? '') : ''
   },
+
+  // The value a level reaches in a 'level:value' table: by_level('1:2,3:3,6:4', 5)
+  // is 3. Pairs are separated by commas and the highest level not above `level`
+  // wins. A numeric value comes back as a number, anything else as text
+  // ('1:long,5:short'). Below the first level, an empty table or a non-text
+  // reads as '', which is 0 in arithmetic; a malformed pair is skipped.
+  by_level: (table: ExprValue, level: ExprValue) => {
+    if (typeof table !== 'string') return ''
+    const reached = Math.floor(toNumber(level))
+    let bestLevel: number | null = null
+    let bestValue = ''
+    for (const pair of table.split(',')) {
+      const sep = pair.indexOf(':')
+      if (sep < 0) continue
+      const key = pair.slice(0, sep).trim()
+      if (!/^-?\d+$/.test(key)) continue
+      const atLevel = Number(key)
+      if (atLevel <= reached && (bestLevel === null || atLevel >= bestLevel)) {
+        bestLevel = atLevel
+        bestValue = pair.slice(sep + 1).trim()
+      }
+    }
+    return /^-?\d+(\.\d+)?$/.test(bestValue) ? toNumber(bestValue) : bestValue
+  },
 }
 
 type FunctionName = keyof typeof FUNCTIONS
@@ -381,6 +405,13 @@ function listRows(value: ExprValue): Row[] {
 
 /** The name a per-row formula reads its row through; it shadows a field. */
 export const ROW_NAME = 'row'
+
+/**
+ * Inside a per-row form, the row of the scope around it - an enclosing form's
+ * row, or a `<g-repeat>`'s - so a nested form can match its rows against it:
+ * `count_each(items, row._ref == outer.source_ref)`.
+ */
+export const OUTER_NAME = 'outer'
 
 /** Rows a single form visits; the rest are ignored. Nested forms multiply. */
 export const MAX_EACH_ROWS = 1000
@@ -686,7 +717,20 @@ function lookup(path: string[], context: unknown): ExprValue {
   // there is paid for by its size.
   const work = eachWork
   if (work?.rows.length) {
-    const scope = path[0] === ROW_NAME ? { [ROW_NAME]: work.rows[work.rows.length - 1] } : context
+    const rows = work.rows
+    const scope =
+      path[0] === ROW_NAME
+        ? { [ROW_NAME]: rows[rows.length - 1] }
+        : path[0] === OUTER_NAME
+          ? // The enclosing form's row, or outside any other form the row the
+            // context carries (a <g-repeat>'s).
+            {
+              [OUTER_NAME]:
+                rows.length > 1
+                  ? rows[rows.length - 2]
+                  : (context as Record<string, unknown> | undefined)?.[ROW_NAME],
+            }
+          : context
     const value = lookupIn(path, scope)
     spend(work, valueCost(value))
     return value
@@ -934,6 +978,30 @@ function buildContextWithin(
     if (columns.length && Array.isArray(rows)) context[name] = deriveRows(columns, rows, context)
   }
   return context
+}
+
+// A content_list's `row_computed`: name -> formula, worked out for each row
+// from the row (as `row`: the entry with the character's per-entry values on
+// top) beside the character's names, computed values included, in the order
+// declared, so a later one reads an earlier one. The layout and the per-entry
+// fields' conditions then read them as `row.<name>`: a condition a list's rows
+// share is written once instead of in every place that draws the row. A
+// formula that does not parse gives null.
+export function withRowComputed(
+  definition: object | null | undefined,
+  row: ExprContext,
+  context: ExprContext | null | undefined
+): ExprContext {
+  const formulas = (definition as { row_computed?: unknown } | null | undefined)?.row_computed
+  if (!formulas || typeof formulas !== 'object' || Array.isArray(formulas)) return row
+  const result: ExprContext = { ...row }
+  const scope: ExprContext = { ...(context || {}), row: result }
+  for (const [name, formula] of Object.entries(formulas as Record<string, unknown>)) {
+    const source =
+      formula && typeof formula === 'object' ? (formula as { formula?: unknown }).formula : formula
+    result[name] = typeof source === 'string' ? evaluate<null>(source, scope, null) : null
+  }
+  return result
 }
 
 // A list field's columns that work out their value with `default_from`.

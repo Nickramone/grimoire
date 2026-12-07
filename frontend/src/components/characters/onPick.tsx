@@ -1,10 +1,13 @@
 // What picking an entry does to the rest of a character.
 //
 // A content_ref field may carry `on_pick` rules: picking a background grants
-// its skills and origin feat, picking a class asks for its skill choices. The
-// rules are data in the sheet, so this engine knows nothing about any game.
+// its skills and origin feat, picking a class asks for its skill choices. A
+// content_list may carry them too, and then each row is a pick of its own - a
+// list of classes, each granting its features. The rules are data in the
+// sheet, so this engine knows nothing about any game.
 //
-// Everything a pick adds is recorded under `_granted[field]`, which is what
+// Everything a pick adds is recorded under `_granted[field]` (or, for a list
+// row, `_granted["field:ref"]`), which is what
 // lets re-picking take it back off: switch Acolyte for Sage and the Acolyte's
 // skills go, rather than the sheet accumulating every background ever tried.
 // Only what a pick actually *added* is recorded, so a skill the player already
@@ -35,6 +38,7 @@ interface PickRule {
   from?: string
   names?: string
   carry?: Record<string, string>
+  values?: Record<string, string>
   count?: number | string
   label?: string
 }
@@ -44,6 +48,7 @@ interface PickField {
   options?: unknown[]
   on_pick?: unknown
   content_type?: string
+  per_entry_fields?: Record<string, { type?: string } | undefined> | null
   default?: unknown
   default_from?: unknown
 }
@@ -67,18 +72,36 @@ export type PickChoice = {
 export type ResolvedRefs = Record<
   string,
   Pick<Schema<'ResolvedEntry'>, 'content_type' | 'source' | 'missing'> &
-    Partial<Pick<Schema<'ResolvedEntry'>, 'data' | 'name'>>
+    Partial<Pick<Schema<'ResolvedEntry'>, 'data' | 'name'>> & {
+      out_of_source?: boolean
+    }
 >
 
 interface PlanPickArgs {
   document?: PickDocument | null
   data?: Values | null
   field: string
+  // Where the grants are recorded: the field itself for a content_ref, one
+  // key per row for a content_list (see `rowSource`).
+  source?: string
   entry?: Values | null
   lookup?: (ids: string[]) => Promise<ResolvedRefs | null | undefined>
   // The sheet, for the per-entry `default_from` of an entry granted into a
   // content list; worked out only when one needs it.
   sheet?: SheetValues
+}
+
+/**
+ * The key one content-list row's grants are recorded under: `classes:wizard`.
+ *
+ * A row is known by its reference - a list never holds the same entry twice -
+ * and a field name never contains a colon, so the key splits back unambiguously.
+ */
+/** A prompt one row of a content_list opened: which, and the row's entry. */
+export type ListPrompt = { prompt: string; ref: string; entry: Values }
+
+export function rowSource(field: string, ref: string): string {
+  return `${field}:${ref}`
 }
 
 // A property read off an entry as a list: a real list, kept item for item, or
@@ -115,6 +138,46 @@ export function asList(
   return []
 }
 
+/**
+ * A list read position by position, for values that run parallel to another
+ * list - a pack's quantities beside its item ids. Unlike `asList`, an empty
+ * slot keeps its place (`"1,,10"` is three slots) and values keep their type.
+ */
+export function parallelList(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value
+  if (typeof value === 'string') return value.split(',').map((item) => item.trim())
+  if (value === undefined || value === null || value === '') return []
+  return [value]
+}
+
+/**
+ * The per-entry values the `index`th granted entry takes: slot `index` of each
+ * parallel list, as the list's per-entry field stores it. An empty slot, or a
+ * number that is not one, is left out, so the field keeps its default.
+ */
+export function perEntryAt(
+  definition: PickField,
+  lists: Record<string, unknown[]>,
+  index: number
+): Values {
+  const declared = definition.per_entry_fields || {}
+  const values: Values = {}
+  for (const [key, list] of Object.entries(lists)) {
+    const raw = list[index]
+    if (raw === undefined || raw === null || raw === '') continue
+    const type = declared[key]?.type
+    if (type === 'number') {
+      const number = Number(raw)
+      if (Number.isFinite(number)) values[key] = number
+    } else if (type === 'checkbox') {
+      values[key] = raw === true || raw === 'true' || raw === 1 || raw === '1'
+    } else {
+      values[key] = raw
+    }
+  }
+  return values
+}
+
 function optionValues(definition: PickField | undefined): string[] {
   return (definition?.options || []).map((option) =>
     option && typeof option === 'object'
@@ -147,7 +210,7 @@ export function rowKey(value: unknown): string | null {
 // reaches a row the player added by hand that differs only in case - a
 // reference `lucky` beside a granted freeform "Lucky". Only `unpick`, which
 // matches a player's answer against the rows, goes through `sameKey`.
-function matchesKey(value: unknown, key: string): boolean {
+export function matchesKey(value: unknown, key: string): boolean {
   const own = rowKey(value)
   return own !== null && own === key
 }
@@ -165,17 +228,21 @@ function currentList(data: Values | null | undefined, patch: Values, target: str
  * `pairs` are `[id, name]`: a multiselect takes the ids among its options; a
  * content list takes a reference when the catalog really has the id as its
  * content type, otherwise a freeform entry named `name` (or the id) with the
- * `carried` values. Returns the new list, or null for any other field.
+ * `carried` values. `perEntry`, in the same order as `pairs`, sets a content
+ * list's per-entry fields on each entry it adds - the quantity of each item
+ * in a pack. An entry from a book the campaign does not admit is left out.
+ * Returns the new list, or null for any other field.
  *
  * A row added to a content list starts its per-entry fields as one added by
  * hand does, its `default_from` read against `sheet` (or nothing but the row,
- * without one).
+ * without one); the ones `perEntry` sets are kept.
  */
 export function grantInto({
   definition,
   list,
   pairs,
   carried = {},
+  perEntry = [],
   resolved = {},
   record,
   sheet,
@@ -184,6 +251,7 @@ export function grantInto({
   list: unknown[]
   pairs: [string, string][]
   carried?: Values
+  perEntry?: Values[]
   resolved?: ResolvedRefs
   record: (key: string) => void
   sheet?: SheetValues
@@ -201,15 +269,24 @@ export function grantInto({
   if (definition.type !== 'content_list') return null
   const start = (item: Values, entry: Values | null): Values =>
     startEntryRow(definition as EntryListDefinition, item, entry, sheet ?? {})
-  for (const [id, name] of pairs) {
+  for (const [index, [id, name]] of pairs.entries()) {
+    // Per-entry values ride in `_per`, as a row picked by hand keeps them: the
+    // server keeps nothing else on a reference.
+    const values = perEntry[index] || {}
+    const own = Object.keys(values).length ? { _per: values } : {}
     const found = id ? resolved[id] : null
+    // From a book the character's campaign does not admit: not given at all,
+    // neither as a reference nor by name (Nickramone fork).
+    if (found?.out_of_source) continue
     // A reference only when the catalog really has this id *as this type* -
     // resolve does not filter by type, and a feat and a spell may share an
     // id. Otherwise the name, so the player still sees what they were given
     // even without the content installed.
     if (found && !found.missing && found.content_type === definition.content_type) {
       if (!list.some((item) => matchesKey(item, id))) {
-        const item = found.source ? { _ref: id, _source: found.source } : { _ref: id }
+        const item = found.source
+          ? { _ref: id, _source: found.source, ...own }
+          : { _ref: id, ...own }
         const entry = found.data ? { ...found.data, name: found.name } : null
         list.push(start(item, entry))
         record(id)
@@ -217,7 +294,7 @@ export function grantInto({
     } else if (name || id) {
       const label = name || id
       if (!list.some((item) => matchesKey(item, label))) {
-        list.push(start({ _inline: true, ...carried, name: label }, null))
+        list.push(start({ _inline: true, ...carried, ...own, name: label }, null))
         record(label)
       }
     }
@@ -244,6 +321,7 @@ export async function planPick({
   document,
   data,
   field,
+  source = field,
   entry,
   lookup,
   sheet,
@@ -260,9 +338,9 @@ export async function planPick({
   const granted: Record<string, Grants> = {
     ...((data?.[GRANTED_KEY] || {}) as Record<string, Grants>),
   }
-  const previous: Grants = granted[field] || {}
+  const previous: Grants = granted[source] || {}
   const hadGrants = Object.keys(previous).length > 0
-  delete granted[field]
+  delete granted[source]
 
   // Take back whatever the previous pick added.
   for (const [target, keys] of Object.entries(previous)) {
@@ -330,11 +408,18 @@ export async function planPick({
                   rule.name ? String(entry[rule.name] ?? '') : '',
                 ],
               ]
+        // Per-entry values, each a list parallel to `from`: a pack's quantities.
+        const lists: Record<string, unknown[]> = {}
+        for (const [toKey, fromKey] of Object.entries(rule.values || {})) {
+          lists[toKey] = parallelList(entry[fromKey])
+        }
+        const perEntry = pairs.map((_, i) => perEntryAt(definition, lists, i))
         const list = grantInto({
           definition,
           list: currentList(data, patch, target),
           pairs,
           carried,
+          perEntry,
           resolved,
           record: (key) => record(target, key),
           sheet,
@@ -352,15 +437,109 @@ export async function planPick({
         const count =
           typeof rule.count === 'string' ? Number(entry[rule.count]) || 0 : Number(rule.count ?? 1)
         if (count > 0 && options.length) {
-          choices.push({ source: field, target, count, options, label: rule.label || '' })
+          choices.push({ source, target, count, options, label: rule.label || '' })
         }
       }
     }
   }
 
-  if (Object.keys(recorded).length) granted[field] = recorded
+  if (Object.keys(recorded).length) granted[source] = recorded
   if (hadGrants || Object.keys(recorded).length) patch[GRANTED_KEY] = granted
   return { patch, choices, prompts }
+}
+
+/** A content-list row as far as picks care: its reference, if it has one. */
+function rowRef(row: unknown): string | null {
+  if (!row || typeof row !== 'object') return null
+  const ref = (row as Values)._ref
+  return ref === undefined || ref === null || ref === '' ? null : String(ref)
+}
+
+interface PlanListArgs {
+  document?: PickDocument | null
+  // The character's data *before* the list changed.
+  data?: Values | null
+  field: string
+  // The list's new value.
+  value: unknown
+  // Entries already in hand, keyed by id - the one the browser just picked.
+  known?: Record<string, Values | null | undefined>
+  lookup?: (ids: string[]) => Promise<ResolvedRefs | null | undefined>
+  // Fetches an entry's own properties when it is not already known.
+  fetchEntry?: (id: string) => Promise<Values | null>
+}
+
+/**
+ * Work out what changing a content list's rows does, row by row.
+ *
+ * A content_list may carry the same `on_pick` rules as a content_ref: each
+ * catalog row it gains is followed up as a pick, recorded under its own key
+ * (`rowSource`), and each row it loses takes its grants back off. A freeform
+ * row is the player's own writing and triggers nothing, as does a change to a
+ * row that stays - ticking "equipped" is not picking the item again.
+ *
+ * @returns the data to write and the choices the new rows ask for
+ */
+export async function planListChange({
+  document,
+  data,
+  field,
+  value,
+  known = {},
+  lookup,
+  fetchEntry,
+}: PlanListArgs): Promise<{
+  patch: Values
+  choices: PickChoice[]
+  prompts: ListPrompt[]
+  removed: string[]
+}> {
+  const rules = document?.fields?.[field]?.on_pick
+  if (!Array.isArray(rules) || !rules.length) {
+    return { patch: {}, choices: [], prompts: [], removed: [] }
+  }
+
+  const before = new Set(
+    (Array.isArray(data?.[field]) ? (data![field] as unknown[]) : []).map(rowRef).filter(Boolean)
+  )
+  const after = new Set((Array.isArray(value) ? value : []).map(rowRef).filter(Boolean) as string[])
+  const removed = [...before].filter((ref) => !after.has(ref!)) as string[]
+  const added = [...after].filter((ref) => !before.has(ref))
+
+  // Each row is planned against the data the previous one left, so two rows
+  // granting into the same target do not overwrite each other's additions.
+  let current: Values = { ...(data || {}), [field]: value }
+  const patch: Values = {}
+  const choices: PickChoice[] = []
+  const prompts: ListPrompt[] = []
+  const follow = async (ref: string, entry: Values | null) => {
+    const plan = await planPick({
+      document,
+      data: current,
+      field,
+      source: rowSource(field, ref),
+      entry,
+      lookup,
+    })
+    Object.assign(patch, plan.patch)
+    current = { ...current, ...plan.patch }
+    choices.push(...plan.choices)
+    if (entry) prompts.push(...plan.prompts.map((prompt) => ({ prompt, ref, entry })))
+  }
+
+  for (const ref of removed) await follow(ref, null)
+  for (const ref of added) {
+    let entry = known[ref] ?? null
+    if (!entry && fetchEntry) {
+      try {
+        entry = await fetchEntry(ref)
+      } catch {
+        entry = null
+      }
+    }
+    if (entry) await follow(ref, entry)
+  }
+  return { patch, choices, prompts, removed }
 }
 
 /**

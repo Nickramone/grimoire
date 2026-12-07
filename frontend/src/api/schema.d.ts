@@ -2292,6 +2292,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/gm-edits-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the campaign's GM edits every character sheet at the table */
+        get: operations["get_gm_edits_all_api_campaigns__campaign_id__gm_edits_all_get"];
+        /** GM: edit every character sheet at the table, whatever each player chose */
+        put: operations["set_gm_edits_all_api_campaigns__campaign_id__gm_edits_all_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/gm-screen": {
         parameters: {
             query?: never;
@@ -2612,6 +2630,24 @@ export interface paths {
         /** Get share text and links for a guest invite code */
         get: operations["guest_share_template_api_campaigns__campaign_id__guests__member_id__share_template_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/house-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the campaign plays its house rules */
+        get: operations["get_house_rules_api_campaigns__campaign_id__house_rules_get"];
+        /** GM: switch the campaign's house rules on or off */
+        put: operations["set_house_rules_api_campaigns__campaign_id__house_rules_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3019,6 +3055,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GM: the books the campaign's characters build from, with the catalog's */
+        get: operations["get_campaign_sources_api_campaigns__campaign_id__sources_get"];
+        /** GM: set the books the campaign admits, or null to admit every book */
+        put: operations["set_campaign_sources_api_campaigns__campaign_id__sources_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/token-recipes/{kind}/{target_id}": {
         parameters: {
             query?: never;
@@ -3412,6 +3466,42 @@ export interface paths {
         head?: never;
         /** Update a wiki page */
         patch: operations["update_page_api_campaigns__campaign_id__wiki__page_id__patch"];
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/wiki/{page_id}/annotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the notes on a wiki page this user can see */
+        get: operations["list_annotations_api_campaigns__campaign_id__wiki__page_id__annotations_get"];
+        put?: never;
+        /** Leave a note on a wiki page */
+        post: operations["create_annotation_api_campaigns__campaign_id__wiki__page_id__annotations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/wiki/{page_id}/annotations/{annotation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete your note on a wiki page */
+        delete: operations["delete_annotation_api_campaigns__campaign_id__wiki__page_id__annotations__annotation_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit, or (GM) hide, a note on a wiki page */
+        patch: operations["update_annotation_api_campaigns__campaign_id__wiki__page_id__annotations__annotation_id__patch"];
         trace?: never;
     };
     "/api/campaigns/{campaign_id}/wiki/{page_id}/hide": {
@@ -4166,6 +4256,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/compendium/locate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The system compendium an entry opens in, for links that name a sheet
+         * @description The first system the caller can see whose compendium holds the entry.
+         *
+         *     With ``schema`` only systems whose compendium is described by that sheet
+         *     count. A system hidden from the caller is skipped, so a player following a
+         *     link to a monster finds nothing, as on the system page itself.
+         */
+        get: operations["locate_entry_api_compendium_locate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compendium/search": {
         parameters: {
             query?: never;
@@ -4177,11 +4291,50 @@ export interface paths {
          * Search the compendium of every system you can see
          * @description Search the compendium of every system the caller can see, for global search.
          *
-         *     Systems with no linked pack are skipped; their compendium could still hold
-         *     ruleset entries, but a global search over every ruleset of every sheet is a
-         *     different feature from searching the shelves people set up.
+         *     Systems linked to nothing are skipped. A system linked only to sheets is
+         *     searched too: its compendium is the readable ruleset entries of those sheets.
          */
         get: operations["search_compendiums_api_compendium_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compendium/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The systems you can see that have a compendium
+         * @description The systems the caller can see that are linked to a pack or a sheet.
+         */
+        get: operations["list_compendium_systems_api_compendium_systems_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/assets/{asset_path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A compendium image, for ruleset entry descriptions
+         * @description One compendium image, for any signed-in user.
+         */
+        get: operations["get_asset_api_content_assets__asset_path__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4290,6 +4443,9 @@ export interface paths {
         /**
          * Browse a content type
          * @description Browse one content type: search, filter, sort, paginate.
+         *
+         *     ``character_id`` browses as that character picks: its campaign's rulesets
+         *     and house rules (Nickramone fork).
          *
          *     Filters arrive as `filter[field]=value` query parameters, which is why this
          *     handler takes the raw request — FastAPI cannot express that bracketed shape
@@ -6510,7 +6666,7 @@ export interface paths {
         put?: never;
         /**
          * Create a ruleset for a campaign, or for the server
-         * @description Add a ruleset to a campaign, or to the server if you are an admin.
+         * @description Add a ruleset to a campaign, to the server if you are an admin, or for yourself.
          */
         post: operations["create_ruleset_api_rulesets_post"];
         delete?: never;
@@ -10675,6 +10831,20 @@ export interface components {
             /** Visibility */
             visibility?: string | null;
         };
+        /** CampaignSourcesOut */
+        CampaignSourcesOut: {
+            /** Restricted */
+            restricted: boolean;
+            /** Sheets */
+            sheets: components["schemas"]["SourceSheetOut"][];
+        };
+        /** CampaignSourcesUpdate */
+        CampaignSourcesUpdate: {
+            /** Lists */
+            lists?: {
+                [key: string]: string[];
+            } | null;
+        };
         /** CampaignUpdate */
         CampaignUpdate: {
             /** Description */
@@ -11232,6 +11402,16 @@ export interface components {
              * @default false
              */
             gm_can_edit?: boolean;
+            /**
+             * Gm Edits All
+             * @default false
+             */
+            gm_edits_all?: boolean;
+            /**
+             * House Rules
+             * @default false
+             */
+            house_rules?: boolean;
             /** Id */
             id: string;
             /** Name */
@@ -11246,6 +11426,8 @@ export interface components {
              * @default
              */
             owner_name?: string;
+            /** Party Conflicts */
+            party_conflicts?: string[];
             portrait_crop?: components["schemas"]["PortraitCrop"] | null;
             /** Portrait Path */
             portrait_path?: string | null;
@@ -11382,6 +11564,11 @@ export interface components {
              * @default false
              */
             gm_can_edit?: boolean;
+            /**
+             * Gm Edits All
+             * @default false
+             */
+            gm_edits_all?: boolean;
             /** Id */
             id: string;
             /** Name */
@@ -11456,6 +11643,10 @@ export interface components {
             gm_can_edit?: boolean | null;
             /** Name */
             name?: string | null;
+            /** Party Seen */
+            party_seen?: {
+                [key: string]: unknown;
+            } | null;
             portrait_crop?: components["schemas"]["PortraitCrop"] | null;
             /** Status */
             status?: string | null;
@@ -11979,6 +12170,25 @@ export interface components {
             sheet_ids?: string[] | null;
         };
         /**
+         * CompendiumLocation
+         * @description The system compendium an entry opens in.
+         */
+        CompendiumLocation: {
+            /** Content Type */
+            content_type: string;
+            /** Entry Id */
+            entry_id: string;
+            /** Game Type */
+            game_type?: string | null;
+            /**
+             * Origin
+             * @default
+             */
+            origin?: string;
+            /** System Id */
+            system_id: string;
+        };
+        /**
          * CompendiumPack
          * @description A content pack linked to the system, with the credit it is shown under.
          */
@@ -12140,6 +12350,20 @@ export interface components {
         };
         /** CompendiumSystemRef */
         CompendiumSystemRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * CompendiumSystemSummary
+         * @description A system the caller can see that has a compendium.
+         */
+        CompendiumSystemSummary: {
+            /** Access Level */
+            access_level?: string | null;
+            /** Game Type */
+            game_type?: string | null;
             /** Id */
             id: string;
             /** Name */
@@ -13334,6 +13558,18 @@ export interface components {
             /** Source Campaign Id */
             source_campaign_id: string;
         };
+        /** GmEditsAllOut */
+        GmEditsAllOut: {
+            /** Editable */
+            editable: boolean;
+            /** On */
+            on: boolean;
+        };
+        /** GmEditsAllUpdate */
+        GmEditsAllUpdate: {
+            /** On */
+            on: boolean;
+        };
         /**
          * GmImportRequest
          * @description A board document, as exported from a campaign or written for the catalogue.
@@ -13448,6 +13684,22 @@ export interface components {
             /** Y */
             y?: number | null;
         };
+        /**
+         * GmPartyChange
+         * @description One change to a shared value, newest first.
+         */
+        GmPartyChange: {
+            /** After */
+            after?: unknown;
+            /** At */
+            at: string;
+            /** Before */
+            before?: unknown;
+            /** Label */
+            label: string;
+            /** User */
+            user: string;
+        };
         /** GmPartyCharacter */
         GmPartyCharacter: {
             /** Editable */
@@ -13502,6 +13754,43 @@ export interface components {
             characters: components["schemas"]["GmPartyCharacter"][];
             /** Fields */
             fields: components["schemas"]["GmPartyField"][];
+            party?: components["schemas"]["GmPartyShared"];
+        };
+        /**
+         * GmPartyShared
+         * @description What the party holds in common (Nickramone fork).
+         */
+        GmPartyShared: {
+            /**
+             * Edited
+             * @default
+             */
+            edited?: string;
+            /** Lists */
+            lists?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
+            /** Log */
+            log?: components["schemas"]["GmPartyChange"][];
+            /** Values */
+            values?: components["schemas"]["GmPartyValue"][];
+        };
+        /**
+         * GmPartyValue
+         * @description A value the party shares (``from_campaign: party:<key>``).
+         */
+        GmPartyValue: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Value
+             * @default 0
+             */
+            value?: unknown;
         };
         /** GmPreset */
         GmPreset: {
@@ -13768,6 +14057,18 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** HouseRulesOut */
+        HouseRulesOut: {
+            /** Editable */
+            editable: boolean;
+            /** On */
+            on: boolean;
+        };
+        /** HouseRulesUpdate */
+        HouseRulesUpdate: {
+            /** On */
+            on: boolean;
+        };
         /** ImageFieldResponse */
         ImageFieldResponse: {
             /** Field */
@@ -13865,6 +14166,16 @@ export interface components {
              * @default false
              */
             gm_can_edit?: boolean;
+            /**
+             * Gm Edits All
+             * @default false
+             */
+            gm_edits_all?: boolean;
+            /**
+             * House Rules
+             * @default false
+             */
+            house_rules?: boolean;
             /** Id */
             id: string;
             /**
@@ -13889,6 +14200,8 @@ export interface components {
              * @default
              */
             owner_name?: string;
+            /** Party Conflicts */
+            party_conflicts?: string[];
             portrait_crop?: components["schemas"]["PortraitCrop"] | null;
             /** Portrait Path */
             portrait_path?: string | null;
@@ -16364,6 +16677,11 @@ export interface components {
              * @default
              */
             name?: string;
+            /**
+             * Out Of Source
+             * @default false
+             */
+            out_of_source?: boolean;
             /** Source */
             source?: string | null;
         };
@@ -16706,6 +17024,11 @@ export interface components {
             license_url?: string;
             /** Name */
             name: string;
+            /**
+             * Personal
+             * @default false
+             */
+            personal?: boolean;
             /** Schema Id */
             schema_id: string;
         };
@@ -17706,6 +18029,8 @@ export interface components {
             hide_audio?: boolean | null;
             /** Hide Campaigns */
             hide_campaigns?: boolean | null;
+            /** Hide Compendium */
+            hide_compendium?: boolean | null;
             /** Hide Leagues */
             hide_leagues?: boolean | null;
             /** Hide Library */
@@ -17849,6 +18174,8 @@ export interface components {
             hide_audio: boolean;
             /** Hide Campaigns */
             hide_campaigns: boolean;
+            /** Hide Compendium */
+            hide_compendium: boolean;
             /** Hide Leagues */
             hide_leagues: boolean;
             /**
@@ -18365,6 +18692,35 @@ export interface components {
             source_credentials?: {
                 [key: string]: components["schemas"]["SourceCredentialInfo"];
             };
+        };
+        /** SourceGroupOut */
+        SourceGroupOut: {
+            /** Content Types */
+            content_types: string[];
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Allowed */
+            allowed: boolean;
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+        };
+        /** SourceSheetOut */
+        SourceSheetOut: {
+            /** Groups */
+            groups: components["schemas"]["SourceGroupOut"][];
+            /** Name */
+            name: string;
+            /** Schema Id */
+            schema_id: string;
         };
         /** StandingRow */
         StandingRow: {
@@ -19369,6 +19725,8 @@ export interface components {
             hide_audio: boolean;
             /** Hide Campaigns */
             hide_campaigns: boolean;
+            /** Hide Compendium */
+            hide_compendium: boolean;
             /** Hide Leagues */
             hide_leagues: boolean;
             /**
@@ -19981,6 +20339,67 @@ export interface components {
              */
             freestanding?: boolean;
         };
+        /** WikiAnnotationCreate */
+        WikiAnnotationCreate: {
+            /** Body */
+            body: string;
+            /**
+             * Visibility
+             * @default party
+             */
+            visibility?: string;
+        };
+        /**
+         * WikiAnnotationOut
+         * @description One note on a wiki page as this viewer may see it (``wiki_annotations.annotation_out``).
+         */
+        WikiAnnotationOut: {
+            /** Author Id */
+            author_id?: string | null;
+            /** Author Name */
+            author_name?: string | null;
+            /** Body */
+            body: string;
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit?: boolean;
+            /**
+             * Can Hide
+             * @default false
+             */
+            can_hide?: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /**
+             * Hidden By Gm
+             * @default false
+             */
+            hidden_by_gm?: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Is Mine
+             * @default false
+             */
+            is_mine?: boolean;
+            /** Page Id */
+            page_id: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Visibility */
+            visibility: string;
+        };
+        /** WikiAnnotationUpdate */
+        WikiAnnotationUpdate: {
+            /** Body */
+            body?: string | null;
+            /** Hidden By Gm */
+            hidden_by_gm?: boolean | null;
+            /** Visibility */
+            visibility?: string | null;
+        };
         /**
          * WikiBacklinkOut
          * @description A page linking here. ``via_pin`` when a pin on its map is (one of) the links.
@@ -20137,6 +20556,11 @@ export interface components {
         };
         /** WikiPageCreate */
         WikiPageCreate: {
+            /**
+             * Autosave
+             * @default false
+             */
+            autosave?: boolean;
             /**
              * Body
              * @default
@@ -20355,6 +20779,13 @@ export interface components {
         };
         /** WikiPageUpdate */
         WikiPageUpdate: {
+            /**
+             * Autosave
+             * @default false
+             */
+            autosave?: boolean;
+            /** Base Body */
+            base_body?: string | null;
             /** Body */
             body?: string | null;
             /** Icon */
@@ -26013,6 +26444,82 @@ export interface operations {
             };
         };
     };
+    get_gm_edits_all_api_campaigns__campaign_id__gm_edits_all_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmEditsAllOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_gm_edits_all_api_campaigns__campaign_id__gm_edits_all_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GmEditsAllUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmEditsAllOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_gm_screen_api_campaigns__campaign_id__gm_screen_get: {
         parameters: {
             query?: never;
@@ -26683,6 +27190,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuestShareTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_house_rules_api_campaigns__campaign_id__house_rules_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseRulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_house_rules_api_campaigns__campaign_id__house_rules_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseRulesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseRulesOut"];
                 };
             };
             /** @description Validation Error */
@@ -28069,6 +28652,82 @@ export interface operations {
             };
         };
     };
+    get_campaign_sources_api_campaigns__campaign_id__sources_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignSourcesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_campaign_sources_api_campaigns__campaign_id__sources_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignSourcesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignSourcesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_token_recipe_api_campaigns__campaign_id__token_recipes__kind___target_id__get: {
         parameters: {
             query?: never;
@@ -28898,6 +29557,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WikiPageSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_annotations_api_campaigns__campaign_id__wiki__page_id__annotations_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+                page_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WikiAnnotationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_annotation_api_campaigns__campaign_id__wiki__page_id__annotations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+                page_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WikiAnnotationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WikiAnnotationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_annotation_api_campaigns__campaign_id__wiki__page_id__annotations__annotation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+                page_id: string;
+                annotation_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_annotation_api_campaigns__campaign_id__wiki__page_id__annotations__annotation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+                page_id: string;
+                annotation_id: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WikiAnnotationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WikiAnnotationOut"];
                 };
             };
             /** @description Validation Error */
@@ -30499,6 +31314,47 @@ export interface operations {
             };
         };
     };
+    locate_entry_api_compendium_locate_get: {
+        parameters: {
+            query: {
+                /** @description The entry's content type */
+                type: string;
+                /** @description The entry's id */
+                id: string;
+                /** @description The sheet the link names */
+                schema?: string | null;
+            };
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompendiumLocation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_compendiums_api_compendium_search_get: {
         parameters: {
             query?: {
@@ -30526,6 +31382,74 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CompendiumSearchResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_compendium_systems_api_compendium_systems_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompendiumSystemSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_asset_api_content_assets__asset_path__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An API key, for external integrations (instead of a session). */
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                asset_path: string;
+            };
+            cookie?: {
+                grimoire_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -30613,6 +31537,8 @@ export interface operations {
             query?: {
                 /** @description Comma-separated entry ids */
                 ids?: string;
+                /** @description Resolve as this character's sheet reads them (its campaign's house rules) */
+                character_id?: string | null;
             };
             header?: {
                 /** @description An API key, for external integrations (instead of a session). */
@@ -30691,6 +31617,7 @@ export interface operations {
                 page?: number;
                 page_size?: number;
                 include_rulesets?: boolean;
+                character_id?: string | null;
             };
             header?: {
                 /** @description An API key, for external integrations (instead of a session). */

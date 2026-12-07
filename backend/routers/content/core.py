@@ -10,7 +10,7 @@ Reading the catalog needs only an account. Installing packs is an admin action
 and lives with the rest of maintenance; nothing here writes.
 """
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
@@ -18,19 +18,33 @@ from sqlalchemy.orm import Session
 from ...auth import CurrentUser, get_current_user, require_admin
 from ...config import get_db
 from ...models import ContentEntry, ContentPack, Ruleset, RulesetEntry
+from ...services.characters import campaign_sources
+from ...services.characters import house_rules
 from ...services.characters import packs as pack_service
 from ...services.characters import rulesets as rs
-from ...services.characters.user_schemas import catalog_document
 from ...services.characters import catalog_query as helpers
 from ...services.characters.catalog_query import CatalogRow
+from ...services.characters.user_schemas import catalog_document
+from .._character_access import readable_character_or_404
 
 logger = logging.getLogger("grimoire.content")
 
 
 def _catalog_rows(
-    db: Session, user_id: str, schema_id: str, content_type: str, *, include_rulesets: bool
-) -> list[CatalogRow]:
-    """Every entry of one type this user can see, packs and rulesets together."""
+    db: Session,
+    user_id: str,
+    schema_id: str,
+    content_type: str,
+    *,
+    include_rulesets: bool,
+    scope: Optional[house_rules.CharacterScope] = None,
+) -> list:
+    """Every entry of one type this user can see, packs and rulesets together.
+
+    With ``scope`` (picking for one character), only that character's campaign
+    rulesets, and a rewrite in it replaces its original while the house rules
+    are on.
+    """
     rows = [
         CatalogRow(
             id=row.id,
@@ -53,6 +67,7 @@ def _catalog_rows(
         .filter(RulesetEntry.schema_id == schema_id)
         .filter(RulesetEntry.content_type == content_type)
         .filter(rs.readable_filter(db, user_id))
+        .filter(house_rules.ruleset_scope(scope))
         .all()
     )
 
@@ -69,10 +84,21 @@ def _catalog_rows(
             row_id=entry.id,
             ruleset_id=ruleset.id,
             ruleset_name=ruleset.name,
+            ruleset_campaign_id=ruleset.campaign_id,
         )
         for entry, ruleset in ruleset_rows
     )
-    return rows
+    return house_rules.pick_catalog_rows(rows, scope)
+
+
+def _character_scope(
+    db: Session, user_id: str, character_id: Optional[str]
+) -> Optional[house_rules.CharacterScope]:
+    """The scope of a character the caller may read; none without an id."""
+    if not character_id:
+        return None
+    character = readable_character_or_404(db, character_id, user_id)
+    return house_rules.scope_for(db, character)
 
 
 def list_packs(
@@ -154,10 +180,14 @@ def browse_content(
     page: int = 1,
     page_size: int = helpers.DEFAULT_PAGE_SIZE,
     include_rulesets: bool = True,
+    character_id: Optional[str] = None,
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Browse one content type: search, filter, sort, paginate.
+
+    ``character_id`` browses as that character picks: its campaign's rulesets
+    and house rules (Nickramone fork).
 
     Filters arrive as `filter[field]=value` query parameters, which is why this
     handler takes the raw request — FastAPI cannot express that bracketed shape
@@ -174,15 +204,28 @@ def browse_content(
             status_code=404, detail=f"This schema declares no content type {content_type!r}"
         )
 
+    scope = _character_scope(db, current_user.id, character_id)
     entries = _catalog_rows(
-        db, current_user.id, schema_id, content_type, include_rulesets=include_rulesets
+        db,
+        current_user.id,
+        schema_id,
+        content_type,
+        include_rulesets=include_rulesets,
+        scope=scope,
     )
+    # Picking for a character at a table: only the books it admits.
+    if scope is not None:
+        entries = campaign_sources.admitted_rows(
+            entries, scope.sources, content_types, content_type, scope.campaign_id
+        )
 
-    filters = {
-        key[7:-1]: value
-        for key, value in request.query_params.items()
-        if key.startswith("filter[") and key.endswith("]") and value
-    }
+    # A field may be filtered on several values at once, `filter[f]=a&filter[f]=b`,
+    # and then matches any of them (Nickramone fork); one value stays a string.
+    many: dict[str, list[str]] = {}
+    for key, value in request.query_params.multi_items():
+        if key.startswith("filter[") and key.endswith("]") and value:
+            many.setdefault(key[7:-1], []).append(value)
+    filters: dict = {key: values if len(values) > 1 else values[0] for key, values in many.items()}
     fields = definition.get("filter_fields", [])
     depends = definition.get("filter_depends", {})
     facets = helpers.narrowed_facets(entries, fields, filters, depends)
@@ -200,12 +243,11 @@ def browse_content(
         # The FTS index covers pack content; ruleset content is matched here on the
         # same terms rather than being indexed, because it changes on every
         # edit and the per-user set is small.
-        definition_fields = definition.get("search_fields") or []
         matched = [
             entry
             for entry in entries
             if entry.id in order
-            or (entry.ruleset and helpers.matches_text(entry, search, definition_fields))
+            or (entry.ruleset and helpers.matches_text(entry, search, definition))
         ]
         matched.sort(key=lambda entry: (order.get(entry.id, len(order)), helpers.tie_break(entry)))
         entries = matched
@@ -261,6 +303,9 @@ def get_entry(
 def resolve_entries(
     schema_id: str,
     ids: str = Query("", description="Comma-separated entry ids"),
+    character_id: Optional[str] = Query(
+        None, description="Resolve as this character's sheet reads them (its campaign's house rules)"
+    ),
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -276,6 +321,21 @@ def resolve_entries(
         return {"entries": {}}
 
     capped = wanted[: helpers.MAX_PAGE_SIZE]
+    scope = _character_scope(db, current_user.id, character_id)
+    # With a character at a table that limits its books, each entry says
+    # whether its book is admitted (Nickramone fork).
+    allowed = scope.sources if scope is not None else None
+    content_types: dict[str, Any] = {}
+    if allowed is not None:
+        document = catalog_document(db, current_user.id, schema_id) or {}
+        content_types = document.get("content_types") or {}
+
+    def out(row, own: bool = False) -> bool:
+        data = row.data if isinstance(row.data, dict) else {}
+        return not campaign_sources.admits(
+            allowed, content_types, row.content_type, data, own_ruleset=own
+        )
+
     rows = (
         db.query(ContentEntry)
         .filter(ContentEntry.schema_id == schema_id)
@@ -290,31 +350,41 @@ def resolve_entries(
             "content_type": row.content_type,
             "data": row.data if isinstance(row.data, dict) else {},
             "missing": False,
+            "out_of_source": out(row),
         }
         for row in rows
     }
 
     # Ruleset entries resolve too, or a sheet built on a table's own spell
     # would show it as missing. Readable rulesets only, by the shared filter.
-    for row in (
-        db.query(RulesetEntry)
+    ruleset_rows = (
+        db.query(RulesetEntry, Ruleset)
         .join(Ruleset, Ruleset.id == RulesetEntry.ruleset_id)
         .filter(RulesetEntry.schema_id == schema_id)
         .filter(RulesetEntry.entry_id.in_(capped))
         .filter(rs.readable_filter(db, current_user.id))
+        .filter(house_rules.ruleset_scope(scope))
         .all()
-    ):
-        found.setdefault(
-            row.entry_id,
-            {
-                "entry_id": row.entry_id,
-                "source": "ruleset",
-                "name": row.name,
-                "content_type": row.content_type,
-                "data": row.data if isinstance(row.data, dict) else {},
-                "missing": False,
-            },
-        )
+    )
+    ours = {
+        ruleset.id
+        for _, ruleset in ruleset_rows
+        if scope is not None and scope.campaign_id and ruleset.campaign_id == scope.campaign_id
+    }
+    house_rules.merge_resolved(
+        found,
+        ruleset_rows,
+        lambda row: {
+            "entry_id": row.entry_id,
+            "source": "ruleset",
+            "name": row.name,
+            "content_type": row.content_type,
+            "data": row.data if isinstance(row.data, dict) else {},
+            "missing": False,
+            "out_of_source": out(row, row.ruleset_id in ours),
+        },
+        scope,
+    )
     for entry_id in wanted:
         found.setdefault(
             entry_id,

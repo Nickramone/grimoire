@@ -9,6 +9,8 @@
   "nav": {
     "library": "Bibliothèque",
     "armory": "Armurerie",
+    "compendium": "Compendium",
+    "bestiary": "Bestiaire",
     "maps": "Cartes",
     "tokens": "Pions",
     "search": "Rechercher",
@@ -1524,6 +1526,7 @@
       "viewModeTokens": "Pions",
       "viewModeAudio": "Audio",
       "viewModeModels": "Models",
+      "viewModeCompendium": "Compendium",
       "recentLimit": "Livres récemment ouverts",
       "recentLimitHint": "Nombre de livres récemment ouverts à mémoriser (0–{{max}}). Mettre 0 pour masquer la section."
     },
@@ -1582,6 +1585,7 @@
       "description": "Masquer des sections de la barre latérale et de la navigation mobile pour tous les utilisateurs.",
       "hideLibrary": "Masquer la bibliothèque",
       "hideArmory": "Masquer l’armurerie",
+      "hideCompendium": "Masquer le compendium",
       "hideMaps": "Masquer les cartes",
       "hideTokens": "Masquer les pions",
       "hideCampaigns": "Masquer les campagnes",
@@ -2336,6 +2340,11 @@
       "system": "Système",
       "gmCampaignType": "Campagne MJ",
       "personalCampaignType": "Campagne personnelle",
+      "houseRules": "Règles maison",
+      "houseRulesOn": "activées",
+      "houseRulesOff": "désactivées",
+      "gmEditsAll": "Le MJ modifie toutes les fiches",
+      "gmEditsAllHelp": "Le MJ de la campagne peut modifier toutes les fiches de personnage de cette table, quel que soit le choix de chaque joueur.",
       "members": "Membres",
       "invite": "Inviter",
       "noMembers": "Aucun membre pour l'instant. Invitez des joueurs ci-dessus.",
@@ -2372,7 +2381,21 @@
     "leaveHint": "Vous retirer de cette campagne. Le MJ conserve la campagne et ses notes.",
     "leaveConfirm": "Quitter « {{name}} » ? Vous perdrez l'accès à ses ressources, son wiki et son planning. Le MJ pourra vous réinviter.",
     "actionsMenu": "Actions de campagne",
-    "openGmScreen": "Écran du MJ"
+    "openGmScreen": "Écran du MJ",
+    "sources": {
+      "label": "Sources",
+      "every": "tous les livres",
+      "restricted": "limitées",
+      "edit": "Modifier",
+      "title": "Sources de cette table",
+      "hint": "Les personnages de cette campagne ne se voient proposer que les livres cochés, une liste par type d'entrée. Un livre importé plus tard reste exclu tant que vous ne le cochez pas. Les règles propres à la campagne sont toujours admises, et ce qui figure déjà sur une fiche reste.",
+      "none": "Aucune fiche installée n'indique d'où viennent ses entrées.",
+      "all": "Toutes",
+      "clear": "Aucune",
+      "noSource": "sans source",
+      "admitAll": "Admettre tous les livres",
+      "saveFailed": "Impossible d'enregistrer les sources."
+    }
   },
   "campaignEditor": {
     "titleNew": "Nouvelle campagne",
@@ -3030,7 +3053,29 @@
     "shareReadFor": "Accès en lecture pour {{name}}",
     "shareWriteFor": "Accès en écriture pour {{name}}",
     "shareReadLocked": "La lecture est incluse avec l'accès en écriture",
-    "importFolderEmpty": "Ce dossier ne contient aucun fichier Markdown."
+    "importFolderEmpty": "Ce dossier ne contient aucun fichier Markdown.",
+    "saveHint": "Enregistrer et fermer. Ctrl+S enregistre sans interrompre l'écriture.",
+    "leaveConfirm": "Quitter sans enregistrer ? Un brouillon est conservé dans ce navigateur.",
+    "discardConfirm": "Abandonner cette modification ? Ce qui a été enregistré automatiquement depuis le début est aussi annulé.",
+    "saveStatus": {
+      "saved": "Enregistré",
+      "unsaved": "Modifications non enregistrées",
+      "draft": "Brouillon conservé dans ce navigateur. Enregistrez pour mettre à jour la page.",
+      "failed": "Non enregistré",
+      "conflict": "Cette page a été modifiée ailleurs. Enregistrez pour remplacer cette version par la vôtre.",
+      "shared": "D'autres personnes peuvent désormais voir cette page. Enregistrez pour leur montrer vos modifications."
+    },
+    "draft": {
+      "heading": "Modifications non enregistrées de « {{title}} »",
+      "savedAt": "Conservé dans ce navigateur depuis le {{date}}.",
+      "outdated": "La page a été enregistrée depuis : restaurer ce brouillon remplace un texte plus récent.",
+      "text": "Texte non enregistré",
+      "discard": "Abandonner le brouillon",
+      "restore": "Restaurer le brouillon",
+      "review": "Examiner",
+      "newPage": "Vous avez une nouvelle page non enregistrée.",
+      "thisPage": "Vous avez des modifications non enregistrées sur cette page."
+    }
   },
   "wikiMap": {
     "newMapPage": "Nouvelle page de carte",
@@ -4026,6 +4071,7 @@
     "moveRowUp": "Déplacer vers le haut",
     "moveRowDown": "Déplacer vers le bas",
     "listEmpty": "Rien pour le moment.",
+    "orderHandle": "Glisser pour réordonner",
     "browseCatalog": "Parcourir le catalogue",
     "searchCatalog": "Rechercher dans le catalogue",
     "filters": "Filtres",
@@ -4132,7 +4178,8 @@
     "promptBack": "Retour",
     "promptNext": "Suivant",
     "promptSkipPage": "Passer, choisir plus tard",
-    "promptPageOf": "Page {{page}} sur {{pages}}",
+    "promptPageSkipped": "Passée : elle attend parmi les choix à faire.",
+    "promptPageOf": "{{current}} sur {{total}}",
     "promptTooMany_one": "{{count}} de trop : décochez-en une",
     "promptTooMany_other": "{{count}} de trop : décochez-en quelques-unes",
     "promptPatterns": "Répartir {{patterns}} · reste {{count}} point",
@@ -4144,8 +4191,15 @@
     "promptShowDetails": "Afficher les détails de {{name}}",
     "promptHideDetails": "Masquer les détails de {{name}}",
     "promptUseAverage": "Utiliser la moyenne ({{value}})",
+    "promptPointsLeft": "Points left: {{left}} of {{budget}}",
+    "promptScore": "Score",
+    "promptBonus": "Bonus",
+    "promptTotal": "Total",
+    "promptScoreUp": "Raise {{name}}",
+    "promptScoreDown": "Lower {{name}}",
     "promptPending": "Choix à faire :",
     "promptDismiss": "Ignorer {{name}}",
+    "promptChooseNow": "Choisir {{name}} maintenant",
     "overrideValue": "Définir {{label}}",
     "overriddenValue": "{{label}} : {{value}}, défini par vous",
     "overrideHint": "Calculé. Cliquez pour définir votre propre valeur.",
@@ -4201,6 +4255,8 @@
     "gmEditing": "Personnage d'un joueur - modifiable en tant que MJ",
     "gmCanEdit": "Autoriser le MJ à modifier",
     "gmCanEditHelp": "Permet au MJ de cette campagne de modifier aussi la fiche. Les autres joueurs peuvent toujours seulement la lire. Se désactive si le personnage change de campagne.",
+    "gmEditsAllHelp": "Le MJ de cette campagne modifie toutes les fiches de la table : il l'a activé dans la campagne.",
+    "partyConflict": "Quelqu'un à la table a modifié entre-temps les valeurs du groupe : la fiche affiche maintenant les siennes. Refais ta modification si elle est encore utile.",
     "sortCampaign": "Campagne",
     "yourCharacters": "Vos personnages",
     "partyMembers": "Membres du groupe",
@@ -4216,6 +4272,8 @@
     "giveToPlayer": "Donner à un joueur…",
     "giveToPlayerHelp": "Confiez ce personnage à un joueur de votre table. Vous pouvez continuer à le modifier jusqu'à ce qu'il le désactive.",
     "confirmGive": "Donner {{name}} à {{player}} ? Le personnage lui appartiendra. Vous pourrez continuer à le modifier jusqu'à ce qu'il le désactive.",
+    "outOfSource": "hors source",
+    "outOfSourceHint": "D'un livre que cette campagne n'admet pas : reste et compte, mais n'est plus proposé.",
     "installForEveryone": "Installer pour tout le monde",
     "updateForEveryone": "Mettre à jour pour tout le monde en v{{version}}",
     "installedForEveryone": "Installée pour tout le monde",
@@ -4456,6 +4514,7 @@
     "readOnly": "Lecture seule (recommandé)",
     "readOnlyHint": "Elle peut lire tout ce que votre compte peut lire, sans rien modifier.",
     "customise": "Personnaliser",
+    "writeHint": "Avec « Lecture et écriture », l'application peut ajouter des pages de wiki, des signets et des étiquettes. Elle ne peut rien modifier ni supprimer.",
     "cannotApprove": "Vous ne pouvez pas autoriser ceci, car les clés API ne sont pas activées pour votre compte. Vous pouvez quand même refuser, pour que l'application cesse d'attendre.",
     "eitherWay": "Quelle que soit votre réponse, vous irez sur {{host}}.",
     "denyGoesTo": "Refuser vous envoie sur {{host}}.",
@@ -5068,7 +5127,14 @@
       "pickField": "Choisissez une valeur...",
       "computed": "calculée",
       "add": "Ajouter",
-      "includeInactive": "Afficher aussi les personnages retraités et morts"
+      "includeInactive": "Afficher aussi les personnages retraités et morts",
+      "shared": "Pièces du groupe",
+      "sharedEdited": "Dernière modification : {{who}}",
+      "sharedHistory": "Historique",
+      "sharedMagicItems": "Objets magiques du groupe",
+      "sharedList": "Groupe : {{name}}",
+      "sharedListEmpty": "Rien pour le moment.",
+      "attuned": "harmonisé"
     },
     "resets": {
       "label": "Se vide",
@@ -5124,7 +5190,33 @@
       "sourceUnreadable": "Impossible de lire l'un des catalogues de modèles."
     }
   },
+  "wikiNotes": {
+    "title": "Notes",
+    "titleCount": "Notes ({{count}})",
+    "text": "Texte de la note",
+    "placeholder": "Écrivez une note sur cette page…",
+    "visibility": "Qui peut la lire",
+    "vis": {
+      "party": "Le groupe",
+      "gm": "Moi et le MJ",
+      "self": "Moi seul"
+    },
+    "add": "Ajouter une note",
+    "edit": "Modifier la note",
+    "delete": "Supprimer la note",
+    "deleteConfirm": "Supprimer cette note ?",
+    "hide": "Masquer au groupe",
+    "unhide": "Montrer au groupe",
+    "hiddenByGm": "Masquée au groupe",
+    "you": "Vous",
+    "unknownAuthor": "Ancien membre",
+    "showMine": "Seulement les miennes",
+    "showAll": "Toutes les notes",
+    "loadFailed": "Impossible de charger les notes.",
+    "retry": "Réessayer"
+  },
   "compendium": {
+    "title": "Compendium",
     "tab": "Compendium",
     "booksTab": "Livres",
     "systemSections": "Sections du système",
@@ -5141,6 +5233,7 @@
     "searchAll": "Rechercher dans le compendium",
     "searchResults": "Résultats de recherche du compendium",
     "filters": "Filtres",
+    "any": "Toutes",
     "filterAny": "Tous",
     "noEntries": "Aucune entrée ne correspond.",
     "pages": "Pages",
@@ -5163,6 +5256,16 @@
     "characterSheets": "Fiches de personnage",
     "newCharacterOn": "Nouveau personnage sur {{name}}",
     "sheetNotInstalled": "Vous n'avez pas installé cette fiche"
+  },
+  "bestiary": {
+    "title": "Bestiaire"
+  },
+  "compendiumShortcut": {
+    "pick": "Choisir un compendium",
+    "pickBestiary": "Choisir un bestiaire",
+    "none": "Aucun système visible n'a encore de compendium. Un MJ y lie du contenu depuis la page Modifier du système.",
+    "noneBestiary": "Pas encore de bestiaire. Un bestiaire est un système réservé aux MJ, lié à une fiche de monstres.",
+    "notFound": "Cette entrée n'est dans aucun compendium que vous pouvez voir."
   },
   "media": {
     "shelf": {

@@ -4,7 +4,7 @@ import type { EntryAnswer, PromptDocument, PromptStep } from './sheetPrompts'
 
 type Values = Record<string, unknown>
 
-/** Reads the catalog for an `entry` or `entries` step: one page of one content type. */
+/** Reads the catalog for an `entry` step: one page of one content type. */
 export type BrowseEntries = (
   contentType: string,
   filters: Record<string, string | number>,
@@ -22,11 +22,13 @@ export interface StepControlProps {
   context: ExprContext
   document: PromptDocument | null | undefined
   data: Values | null | undefined
-  // A catalog step's entries, its `filter` worked out for the answers as they
-  // stand; undefined while the catalog is read. `failed` says why it could not be.
-  options?: EntryAnswer[]
-  failed?: string
+  browse?: BrowseEntries
+  // The catalog an `entry` step chooses from, read once per dialog and shared
+  // by the steps reading the same content type with the same `filters`.
+  loadEntries?: (step: PromptStep) => Promise<EntryAnswer[]>
   onAnswer: (value: unknown) => void
+  // An `entries` step says how many it found, so it asks for no more.
+  onAvailable?: (count: number) => void
 }
 
 export const optionLabel = (disabled: boolean): CSSProperties => ({

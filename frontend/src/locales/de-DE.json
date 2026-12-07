@@ -9,6 +9,8 @@
   "nav": {
     "library": "Bibliothek",
     "armory": "Rüstkammer",
+    "compendium": "Kompendium",
+    "bestiary": "Bestiarium",
     "maps": "Karten",
     "tokens": "Tokens",
     "search": "Suche",
@@ -1524,6 +1526,7 @@
       "viewModeTokens": "Tokens",
       "viewModeAudio": "Audio",
       "viewModeModels": "Models",
+      "viewModeCompendium": "Kompendium",
       "recentLimit": "Zuletzt geöffnete Bücher",
       "recentLimitHint": "Wie viele zuletzt geöffnete Bücher gemerkt werden (0–{{max}}). Auf 0 setzen, um den Bereich auszublenden."
     },
@@ -1582,6 +1585,7 @@
       "description": "Abschnitte aus der Seitenleiste und mobilen Navigation für alle Benutzer ausblenden.",
       "hideLibrary": "Bibliothek ausblenden",
       "hideArmory": "Rüstkammer ausblenden",
+      "hideCompendium": "Kompendium ausblenden",
       "hideMaps": "Karten ausblenden",
       "hideTokens": "Tokens ausblenden",
       "hideCampaigns": "Kampagnen ausblenden",
@@ -2336,6 +2340,11 @@
       "system": "System",
       "gmCampaignType": "DM-Kampagne",
       "personalCampaignType": "Persönliche Kampagne",
+      "houseRules": "Hausregeln",
+      "houseRulesOn": "an",
+      "houseRulesOff": "aus",
+      "gmEditsAll": "SL bearbeitet alle Bögen",
+      "gmEditsAllHelp": "Die Spielleitung der Kampagne kann jeden Charakterbogen an diesem Tisch bearbeiten, egal was die Spieler gewählt haben.",
       "members": "Mitglieder",
       "invite": "Einladen",
       "noMembers": "Noch keine Mitglieder. Spieler oben einladen.",
@@ -2372,7 +2381,21 @@
     "leaveHint": "Dich selbst aus dieser Kampagne entfernen. Die Kampagne und ihre Notizen bleiben beim Spielleiter.",
     "leaveConfirm": "\"{{name}}\" verlassen? Du verlierst den Zugriff auf Ressourcen, Wiki und Zeitplan. Der Spielleiter kann dich erneut einladen.",
     "actionsMenu": "Kampagnenaktionen",
-    "openGmScreen": "SL-Schirm"
+    "openGmScreen": "SL-Schirm",
+    "sources": {
+      "label": "Quellen",
+      "every": "alle Bücher",
+      "restricted": "eingeschränkt",
+      "edit": "Ändern",
+      "title": "Quellen dieses Tisches",
+      "hint": "Charakteren dieser Kampagne werden nur die angehakten Bücher angeboten, eine Liste je Eintragsart. Ein später importiertes Buch bleibt draußen, bis du es anhakst. Die eigenen Regelwerke der Kampagne gelten immer, und was schon auf einem Bogen steht, bleibt.",
+      "none": "Kein installierter Bogen gibt an, woher seine Einträge stammen.",
+      "all": "Alle",
+      "clear": "Keine",
+      "noSource": "ohne Quelle",
+      "admitAll": "Alle Bücher zulassen",
+      "saveFailed": "Die Quellen konnten nicht gespeichert werden."
+    }
   },
   "campaignEditor": {
     "titleNew": "Neue Kampagne",
@@ -3030,7 +3053,29 @@
     "shareReadFor": "Lesezugriff für {{name}}",
     "shareWriteFor": "Schreibzugriff für {{name}}",
     "shareReadLocked": "Lesen ist im Schreibzugriff enthalten",
-    "importFolderEmpty": "In diesem Ordner sind keine Markdown-Dateien."
+    "importFolderEmpty": "In diesem Ordner sind keine Markdown-Dateien.",
+    "saveHint": "Speichern und schließen. Mit Strg+S speichern und weiterschreiben.",
+    "leaveConfirm": "Ohne Speichern verlassen? Ein Entwurf bleibt in diesem Browser erhalten.",
+    "discardConfirm": "Diese Bearbeitung verwerfen? Auch alles seit Beginn automatisch Gespeicherte wird rückgängig gemacht.",
+    "saveStatus": {
+      "saved": "Gespeichert",
+      "unsaved": "Nicht gespeicherte Änderungen",
+      "draft": "Entwurf in diesem Browser gesichert. Speichern, um die Seite zu aktualisieren.",
+      "failed": "Nicht gespeichert",
+      "conflict": "Diese Seite wurde anderswo geändert. Speichern ersetzt jene Version durch deine.",
+      "shared": "Andere können diese Seite jetzt sehen. Speichern, um ihnen deine Änderungen zu zeigen."
+    },
+    "draft": {
+      "heading": "Nicht gespeicherte Änderungen an „{{title}}“",
+      "savedAt": "In diesem Browser aufbewahrt seit {{date}}.",
+      "outdated": "Die Seite wurde seitdem gespeichert; das Wiederherstellen ersetzt neueren Text.",
+      "text": "Nicht gespeicherter Text",
+      "discard": "Entwurf verwerfen",
+      "restore": "Entwurf wiederherstellen",
+      "review": "Ansehen",
+      "newPage": "Du hast eine nicht gespeicherte neue Seite.",
+      "thisPage": "Du hast nicht gespeicherte Änderungen an dieser Seite."
+    }
   },
   "wikiMap": {
     "newMapPage": "Neue Kartenseite",
@@ -4026,6 +4071,7 @@
     "moveRowUp": "Zeile nach oben",
     "moveRowDown": "Zeile nach unten",
     "listEmpty": "Noch nichts vorhanden.",
+    "orderHandle": "Ziehen zum Umsortieren",
     "browseCatalog": "Katalog durchsuchen",
     "searchCatalog": "Katalog durchsuchen",
     "filters": "Filter",
@@ -4132,7 +4178,8 @@
     "promptBack": "Zurück",
     "promptNext": "Weiter",
     "promptSkipPage": "Überspringen, später wählen",
-    "promptPageOf": "Seite {{page}} von {{pages}}",
+    "promptPageSkipped": "Übersprungen: wartet bei den offenen Entscheidungen.",
+    "promptPageOf": "{{current}} von {{total}}",
     "promptTooMany_one": "{{count}} zu viel: eine Auswahl entfernen",
     "promptTooMany_other": "{{count}} zu viel: einige Auswahlen entfernen",
     "promptPatterns": "Verteilen {{patterns}} · noch {{count}} Punkt",
@@ -4144,8 +4191,15 @@
     "promptShowDetails": "Details zu {{name}} zeigen",
     "promptHideDetails": "Details zu {{name}} ausblenden",
     "promptUseAverage": "Durchschnitt nehmen ({{value}})",
+    "promptPointsLeft": "Points left: {{left}} of {{budget}}",
+    "promptScore": "Score",
+    "promptBonus": "Bonus",
+    "promptTotal": "Total",
+    "promptScoreUp": "Raise {{name}}",
+    "promptScoreDown": "Lower {{name}}",
     "promptPending": "Offene Entscheidungen:",
     "promptDismiss": "{{name}} verwerfen",
+    "promptChooseNow": "{{name}} jetzt wählen",
     "overrideValue": "{{label}} festlegen",
     "overriddenValue": "{{label}}: {{value}}, von dir festgelegt",
     "overrideHint": "Berechnet. Klicke, um einen eigenen Wert festzulegen.",
@@ -4201,6 +4255,8 @@
     "gmEditing": "Charakter eines Spielers - als DM bearbeitbar",
     "gmCanEdit": "DM darf bearbeiten",
     "gmCanEditHelp": "Erlaubt dem Spielleiter dieser Kampagne, den Bogen ebenfalls zu bearbeiten. Andere Spieler können ihn weiterhin nur lesen. Wird ausgeschaltet, wenn der Charakter in eine andere Kampagne wechselt.",
+    "gmEditsAllHelp": "Die Spielleitung bearbeitet alle Bögen an diesem Tisch: Sie hat es in der Kampagne eingeschaltet.",
+    "partyConflict": "Jemand am Tisch hat die Werte der Gruppe inzwischen geändert: Der Bogen zeigt jetzt diese. Ändere sie erneut, falls nötig.",
     "sortCampaign": "Kampagne",
     "yourCharacters": "Deine Charaktere",
     "partyMembers": "Gruppenmitglieder",
@@ -4216,6 +4272,8 @@
     "giveToPlayer": "An Spieler übergeben…",
     "giveToPlayerHelp": "Übergib diesen Charakter an einen Spieler deiner Runde. Du kannst ihn weiter bearbeiten, bis er das abschaltet.",
     "confirmGive": "{{name}} an {{player}} übergeben? Der Charakter gehört dann ihnen. Du kannst ihn weiter bearbeiten, bis sie das abschalten.",
+    "outOfSource": "außerhalb der Quellen",
+    "outOfSourceHint": "Aus einem Buch, das diese Kampagne nicht zulässt: bleibt und zählt, wird aber nicht mehr angeboten.",
     "installForEveryone": "Für alle installieren",
     "updateForEveryone": "Für alle auf v{{version}} aktualisieren",
     "installedForEveryone": "Für alle installiert",
@@ -4456,6 +4514,7 @@
     "readOnly": "Nur lesen (empfohlen)",
     "readOnlyHint": "Sie kann alles lesen, was dein Konto lesen kann, und nichts ändern.",
     "customise": "Anpassen",
+    "writeHint": "Mit „Lesen und Schreiben“ kann die App Wiki-Seiten, Lesezeichen und Tags hinzufügen. Sie kann nichts bearbeiten oder löschen.",
     "cannotApprove": "Du kannst dies nicht erlauben, weil API-Schlüssel für dein Konto nicht aktiviert sind. Du kannst es trotzdem ablehnen, damit die App nicht weiter wartet.",
     "eitherWay": "Beide Antworten schicken dich zu {{host}}.",
     "denyGoesTo": "Ablehnen schickt dich zu {{host}}.",
@@ -5068,7 +5127,14 @@
       "pickField": "Wert wählen ...",
       "computed": "berechnet",
       "add": "Hinzufügen",
-      "includeInactive": "Auch ausgeschiedene und tote Charaktere zeigen"
+      "includeInactive": "Auch ausgeschiedene und tote Charaktere zeigen",
+      "shared": "Münzen der Gruppe",
+      "sharedEdited": "Zuletzt geändert: {{who}}",
+      "sharedHistory": "Verlauf",
+      "sharedMagicItems": "Magische Gegenstände der Gruppe",
+      "sharedList": "Gruppe: {{name}}",
+      "sharedListEmpty": "Noch nichts.",
+      "attuned": "eingestimmt"
     },
     "resets": {
       "label": "Wird geleert",
@@ -5124,7 +5190,33 @@
       "sourceUnreadable": "Einer der Vorlagenkataloge konnte nicht gelesen werden."
     }
   },
+  "wikiNotes": {
+    "title": "Notizen",
+    "titleCount": "Notizen ({{count}})",
+    "text": "Notiztext",
+    "placeholder": "Schreibe eine Notiz zu dieser Seite…",
+    "visibility": "Wer sie lesen kann",
+    "vis": {
+      "party": "Die Gruppe",
+      "gm": "Ich und die SL",
+      "self": "Nur ich"
+    },
+    "add": "Notiz hinzufügen",
+    "edit": "Notiz bearbeiten",
+    "delete": "Notiz löschen",
+    "deleteConfirm": "Diese Notiz löschen?",
+    "hide": "Vor der Gruppe verbergen",
+    "unhide": "Der Gruppe zeigen",
+    "hiddenByGm": "Vor der Gruppe verborgen",
+    "you": "Du",
+    "unknownAuthor": "Ehemaliges Mitglied",
+    "showMine": "Nur meine",
+    "showAll": "Alle Notizen",
+    "loadFailed": "Die Notizen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen"
+  },
   "compendium": {
+    "title": "Kompendium",
     "tab": "Kompendium",
     "booksTab": "Bücher",
     "systemSections": "Bereiche des Systems",
@@ -5141,6 +5233,7 @@
     "searchAll": "Kompendium durchsuchen",
     "searchResults": "Suchergebnisse im Kompendium",
     "filters": "Filter",
+    "any": "Beliebig",
     "filterAny": "Alle",
     "noEntries": "Keine passenden Einträge.",
     "pages": "Seiten",
@@ -5163,6 +5256,16 @@
     "characterSheets": "Charakterbögen",
     "newCharacterOn": "Neuer Charakter mit {{name}}",
     "sheetNotInstalled": "Du hast diesen Bogen nicht installiert"
+  },
+  "bestiary": {
+    "title": "Bestiarium"
+  },
+  "compendiumShortcut": {
+    "pick": "Kompendium wählen",
+    "pickBestiary": "Bestiarium wählen",
+    "none": "Noch hat kein sichtbares System ein Kompendium. Ein GM verknüpft Inhalte über die Bearbeiten-Seite des Systems.",
+    "noneBestiary": "Noch kein Bestiarium. Ein Bestiarium ist ein System nur für GMs, verknüpft mit einem Monster-Bogen.",
+    "notFound": "Dieser Eintrag ist in keinem Kompendium, das du sehen kannst."
   },
   "media": {
     "shelf": {

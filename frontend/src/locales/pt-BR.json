@@ -9,6 +9,8 @@
   "nav": {
     "library": "Biblioteca",
     "armory": "Arsenal",
+    "compendium": "Compêndio",
+    "bestiary": "Bestiário",
     "maps": "Mapas",
     "tokens": "Tokens",
     "search": "Buscar",
@@ -1524,6 +1526,7 @@
       "viewModeTokens": "Tokens",
       "viewModeAudio": "Áudio",
       "viewModeModels": "Models",
+      "viewModeCompendium": "Compêndio",
       "recentLimit": "Livros abertos recentemente",
       "recentLimitHint": "Quantos livros abertos recentemente memorizar (0–{{max}}). Defina como 0 para ocultar a seção."
     },
@@ -1582,6 +1585,7 @@
       "description": "Ocultar seções da barra lateral e da navegação móvel para todos os usuários.",
       "hideLibrary": "Ocultar biblioteca",
       "hideArmory": "Ocultar arsenal",
+      "hideCompendium": "Ocultar compêndio",
       "hideMaps": "Ocultar mapas",
       "hideTokens": "Ocultar tokens",
       "hideCampaigns": "Ocultar campanhas",
@@ -2336,6 +2340,11 @@
       "system": "Sistema",
       "gmCampaignType": "Campanha de GM",
       "personalCampaignType": "Campanha pessoal",
+      "houseRules": "Regras da casa",
+      "houseRulesOn": "ativadas",
+      "houseRulesOff": "desativadas",
+      "gmEditsAll": "O mestre edita todas as fichas",
+      "gmEditsAllHelp": "O mestre da campanha pode editar todas as fichas de personagem desta mesa, seja qual for a escolha de cada jogador.",
       "members": "Membros",
       "invite": "Convidar",
       "noMembers": "Ainda sem membros. Convide jogadores acima.",
@@ -2372,7 +2381,21 @@
     "leaveHint": "Remover você mesmo desta campanha. O mestre mantém a campanha e suas anotações.",
     "leaveConfirm": "Sair de \"{{name}}\"? Você perderá o acesso aos recursos, wiki e agenda. O mestre pode convidá-lo novamente.",
     "actionsMenu": "Ações da campanha",
-    "openGmScreen": "Escudo do mestre"
+    "openGmScreen": "Escudo do mestre",
+    "sources": {
+      "label": "Fontes",
+      "every": "todos os livros",
+      "restricted": "limitadas",
+      "edit": "Alterar",
+      "title": "Fontes desta mesa",
+      "hint": "Às personagens desta campanha só são oferecidos os livros marcados, uma lista por tipo de entrada. Um livro importado depois fica de fora até o marcares. Os conjuntos de regras da própria campanha contam sempre, e o que já está numa ficha fica.",
+      "none": "Nenhuma ficha instalada indica de onde vêm as suas entradas.",
+      "all": "Todas",
+      "clear": "Nenhuma",
+      "noSource": "sem fonte",
+      "admitAll": "Admitir todos os livros",
+      "saveFailed": "Não foi possível guardar as fontes."
+    }
   },
   "campaignEditor": {
     "titleNew": "Nova campanha",
@@ -3030,7 +3053,29 @@
     "shareReadFor": "Acesso de leitura para {{name}}",
     "shareWriteFor": "Acesso de escrita para {{name}}",
     "shareReadLocked": "A leitura está incluída no acesso de escrita",
-    "importFolderEmpty": "Essa pasta não contém arquivos Markdown."
+    "importFolderEmpty": "Essa pasta não contém arquivos Markdown.",
+    "saveHint": "Salvar e fechar. Ctrl+S salva e deixa você continuar escrevendo.",
+    "leaveConfirm": "Sair sem salvar? Um rascunho fica guardado neste navegador.",
+    "discardConfirm": "Descartar esta edição? O que foi salvo automaticamente desde o início também é desfeito.",
+    "saveStatus": {
+      "saved": "Salvo",
+      "unsaved": "Alterações não salvas",
+      "draft": "Rascunho guardado neste navegador. Salve para atualizar a página.",
+      "failed": "Não foi salvo",
+      "conflict": "Esta página foi alterada em outro lugar. Salve para substituir aquela versão pela sua.",
+      "shared": "Outras pessoas agora podem ver esta página. Salve para mostrar suas alterações a elas."
+    },
+    "draft": {
+      "heading": "Alterações não salvas em \"{{title}}\"",
+      "savedAt": "Guardado neste navegador desde {{date}}.",
+      "outdated": "A página foi salva depois disso, então restaurar substitui um texto mais recente.",
+      "text": "Texto não salvo",
+      "discard": "Descartar rascunho",
+      "restore": "Restaurar rascunho",
+      "review": "Revisar",
+      "newPage": "Você tem uma nova página não salva.",
+      "thisPage": "Você tem alterações não salvas nesta página."
+    }
   },
   "wikiMap": {
     "newMapPage": "Nova página de mapa",
@@ -4026,6 +4071,7 @@
     "moveRowUp": "Mover para cima",
     "moveRowDown": "Mover para baixo",
     "listEmpty": "Ainda não há nada.",
+    "orderHandle": "Arraste para reordenar",
     "browseCatalog": "Explorar o catálogo",
     "searchCatalog": "Pesquisar no catálogo",
     "filters": "Filtros",
@@ -4130,9 +4176,10 @@
     "chooseConfirm": "Adicionar",
     "promptConfirm": "Confirmar",
     "promptBack": "Voltar",
-    "promptNext": "Próximo",
-    "promptSkipPage": "Pular, escolher mais tarde",
-    "promptPageOf": "Página {{page}} de {{pages}}",
+    "promptNext": "Avançar",
+    "promptSkipPage": "Pular, escolher depois",
+    "promptPageSkipped": "Pulada: fica entre as escolhas a fazer.",
+    "promptPageOf": "{{current}} de {{total}}",
     "promptTooMany_one": "{{count}} a mais: desmarque uma",
     "promptTooMany_other": "{{count}} a mais: desmarque algumas",
     "promptPatterns": "Distribua {{patterns}} · resta {{count}} ponto",
@@ -4144,8 +4191,15 @@
     "promptShowDetails": "Mostrar detalhes de {{name}}",
     "promptHideDetails": "Ocultar detalhes de {{name}}",
     "promptUseAverage": "Usar a média ({{value}})",
+    "promptPointsLeft": "Points left: {{left}} of {{budget}}",
+    "promptScore": "Score",
+    "promptBonus": "Bonus",
+    "promptTotal": "Total",
+    "promptScoreUp": "Raise {{name}}",
+    "promptScoreDown": "Lower {{name}}",
     "promptPending": "Escolhas pendentes:",
     "promptDismiss": "Descartar {{name}}",
+    "promptChooseNow": "Escolher {{name}} agora",
     "overrideValue": "Definir {{label}}",
     "overriddenValue": "{{label}}: {{value}}, definido por você",
     "overrideHint": "Calculado. Clique para definir seu próprio valor.",
@@ -4201,6 +4255,8 @@
     "gmEditing": "Personagem de um jogador - você pode editá-lo como GM",
     "gmCanEdit": "Permitir que o GM edite",
     "gmCanEditHelp": "Permite que o GM desta campanha também edite a ficha. Os outros jogadores continuam podendo apenas lê-la. É desativado se o personagem mudar de campanha.",
+    "gmEditsAllHelp": "O mestre desta campanha edita todas as fichas da mesa: ativou isso na campanha.",
+    "partyConflict": "Alguém na mesa alterou entretanto os valores do grupo: a ficha mostra agora os dele. Refaz a alteração se ainda for precisa.",
     "sortCampaign": "Campanha",
     "yourCharacters": "Seus personagens",
     "partyMembers": "Membros do grupo",
@@ -4216,6 +4272,8 @@
     "giveToPlayer": "Dar a um jogador…",
     "giveToPlayerHelp": "Entregue este personagem a um jogador da sua mesa. Você pode continuar editando até que ele desative isso.",
     "confirmGive": "Dar {{name}} para {{player}}? Ele passa a ser o personagem dessa pessoa. Você pode continuar editando até que ela desative isso.",
+    "outOfSource": "fora da fonte",
+    "outOfSourceHint": "De um livro que esta campanha não admite: fica e conta, mas já não é oferecido.",
     "installForEveryone": "Instalar para todos",
     "updateForEveryone": "Atualizar para todos para v{{version}}",
     "installedForEveryone": "Instalada para todos",
@@ -4456,6 +4514,7 @@
     "readOnly": "Somente leitura (recomendado)",
     "readOnlyHint": "Ele pode ler tudo o que sua conta pode ler, sem alterar nada.",
     "customise": "Personalizar",
+    "writeHint": "Com \"Leitura e escrita\", o aplicativo pode adicionar páginas de wiki, marcadores e tags. Ele não pode editar nem excluir nada.",
     "cannotApprove": "Você não pode permitir isso, porque as chaves de API não estão ativadas para sua conta. Ainda assim pode negar, para que o app pare de esperar.",
     "eitherWay": "Qualquer resposta envia você para {{host}}.",
     "denyGoesTo": "Negar envia você para {{host}}.",
@@ -5068,7 +5127,14 @@
       "pickField": "Escolha um valor...",
       "computed": "calculado",
       "add": "Adicionar",
-      "includeInactive": "Mostrar também personagens aposentados e mortos"
+      "includeInactive": "Mostrar também personagens aposentados e mortos",
+      "shared": "Moedas do grupo",
+      "sharedEdited": "Última alteração: {{who}}",
+      "sharedHistory": "Histórico",
+      "sharedMagicItems": "Itens mágicos do grupo",
+      "sharedList": "Grupo: {{name}}",
+      "sharedListEmpty": "Nada ainda.",
+      "attuned": "sintonizado"
     },
     "resets": {
       "label": "Esvazia",
@@ -5124,7 +5190,33 @@
       "sourceUnreadable": "Não foi possível ler um dos catálogos de modelos."
     }
   },
+  "wikiNotes": {
+    "title": "Notas",
+    "titleCount": "Notas ({{count}})",
+    "text": "Texto da nota",
+    "placeholder": "Escreva uma nota sobre esta página…",
+    "visibility": "Quem pode ler",
+    "vis": {
+      "party": "O grupo",
+      "gm": "Eu e o mestre",
+      "self": "Só eu"
+    },
+    "add": "Adicionar nota",
+    "edit": "Editar nota",
+    "delete": "Excluir nota",
+    "deleteConfirm": "Excluir esta nota?",
+    "hide": "Ocultar do grupo",
+    "unhide": "Mostrar ao grupo",
+    "hiddenByGm": "Oculta do grupo",
+    "you": "Você",
+    "unknownAuthor": "Ex-membro",
+    "showMine": "Só as minhas",
+    "showAll": "Todas as notas",
+    "loadFailed": "Não foi possível carregar as notas.",
+    "retry": "Tentar novamente"
+  },
   "compendium": {
+    "title": "Compêndio",
     "tab": "Compêndio",
     "booksTab": "Livros",
     "systemSections": "Seções do sistema",
@@ -5141,6 +5233,7 @@
     "searchAll": "Pesquisar no compêndio",
     "searchResults": "Resultados da pesquisa no compêndio",
     "filters": "Filtros",
+    "any": "Qualquer",
     "filterAny": "Qualquer",
     "noEntries": "Nenhuma entrada corresponde.",
     "pages": "Páginas",
@@ -5163,6 +5256,16 @@
     "characterSheets": "Fichas de personagem",
     "newCharacterOn": "Novo personagem com {{name}}",
     "sheetNotInstalled": "Você não tem esta ficha instalada"
+  },
+  "bestiary": {
+    "title": "Bestiário"
+  },
+  "compendiumShortcut": {
+    "pick": "Escolha um compêndio",
+    "pickBestiary": "Escolha um bestiário",
+    "none": "Nenhum sistema visível tem compêndio ainda. Um mestre vincula conteúdo na página Editar do sistema.",
+    "noneBestiary": "Ainda não há bestiário. Um bestiário é um sistema só para mestres vinculado a uma ficha de monstros.",
+    "notFound": "Esta entrada não está em nenhum compêndio que você possa ver."
   },
   "media": {
     "shelf": {

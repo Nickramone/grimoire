@@ -8,6 +8,19 @@ Release candidates are omitted; their contents are rolled into the stable releas
 
 ## [Unreleased]
 
+### Added
+
+- **Campaign notes save as you write.** Notes shared with others wait for **Save**, with a draft kept in your browser
+- Unsaved notes are offered back after a lost connection or a closed tab, and Ctrl+S saves without closing the editor
+- AI assistants connected over MCP can read character sheets, yours and your party's
+- Content packs can format long text with Markdown, such as a monster's attacks as a list or table
+
+### Fixed
+
+- The audio player no longer covers the **Save** button in campaign notes
+- Opening something in a system's compendium no longer jumps to the top of the page
+- The sign-in page for AI apps now says that **Read and write** only lets an app add things, not edit or delete them
+
 ## [1.12.0] - 2026-12-03
 
 ### Added

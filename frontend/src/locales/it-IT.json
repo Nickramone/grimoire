@@ -9,6 +9,8 @@
   "nav": {
     "library": "Libreria",
     "armory": "Armeria",
+    "compendium": "Compendio",
+    "bestiary": "Bestiario",
     "maps": "Mappe",
     "tokens": "Token",
     "search": "Cerca",
@@ -1524,6 +1526,7 @@
       "viewModeTokens": "Token",
       "viewModeAudio": "Audio",
       "viewModeModels": "Modelli",
+      "viewModeCompendium": "Compendio",
       "recentLimit": "Libri aperti di recente",
       "recentLimitHint": "Quanti libri aperti di recente ricordare (0–{{max}}). Imposta 0 per nascondere la sezione."
     },
@@ -1582,6 +1585,7 @@
       "description": "Nascondi sezioni dalla barra laterale e dalla navigazione mobile per tutti gli utenti.",
       "hideLibrary": "Nascondi Libreria",
       "hideArmory": "Nascondi Armeria",
+      "hideCompendium": "Nascondi Compendio",
       "hideMaps": "Nascondi Mappe",
       "hideTokens": "Nascondi Token",
       "hideCampaigns": "Nascondi Campagne",
@@ -2336,6 +2340,11 @@
       "system": "Sistema",
       "gmCampaignType": "Campagna del GM",
       "personalCampaignType": "Campagna personale",
+      "houseRules": "House rule",
+      "houseRulesOn": "attive",
+      "houseRulesOff": "spente",
+      "gmEditsAll": "Il GM modifica tutte le schede",
+      "gmEditsAllHelp": "Il GM della campagna può modificare tutte le schede dei personaggi a questo tavolo, qualunque cosa abbia scelto ogni giocatore.",
       "members": "Membri",
       "invite": "Invita",
       "noMembers": "Nessun membro per ora. Invita i giocatori qui sopra.",
@@ -2372,7 +2381,21 @@
     "leaveHint": "Rimuoviti da questa campagna. Il GM conserva la campagna e le sue note.",
     "leaveConfirm": "Lasciare \"{{name}}\"? Perderai l'accesso alle sue risorse, alla wiki e alla programmazione. Il GM potrà invitarti di nuovo.",
     "actionsMenu": "Azioni campagna",
-    "openGmScreen": "Schermo del GM"
+    "openGmScreen": "Schermo del GM",
+    "sources": {
+      "label": "Fonti",
+      "every": "tutte",
+      "restricted": "limitate",
+      "edit": "Modifica",
+      "title": "Fonti ammesse al tavolo",
+      "hint": "Ai personaggi di questa campagna si offrono solo le fonti spuntate, una lista per tipo di voce. Una fonte importata dopo resta esclusa finché non la spunti. I ruleset della campagna sono sempre ammessi e ciò che è già su una scheda resta.",
+      "none": "Nessuna scheda installata dichiara la fonte delle sue voci.",
+      "all": "Tutte",
+      "clear": "Nessuna",
+      "noSource": "senza fonte",
+      "admitAll": "Ammetti tutte le fonti",
+      "saveFailed": "Impossibile salvare le fonti."
+    }
   },
   "campaignEditor": {
     "titleNew": "Nuova campagna",
@@ -3030,7 +3053,29 @@
     "shareReadFor": "Accesso in lettura per {{name}}",
     "shareWriteFor": "Accesso in scrittura per {{name}}",
     "shareReadLocked": "La lettura è inclusa nell'accesso in scrittura",
-    "importFolderEmpty": "Quella cartella non contiene file Markdown."
+    "importFolderEmpty": "Quella cartella non contiene file Markdown.",
+    "saveHint": "Salva e chiudi. Ctrl+S salva e ti lascia continuare a scrivere.",
+    "leaveConfirm": "Uscire senza salvare? Una bozza resta in questo browser.",
+    "discardConfirm": "Annullare questa modifica? Viene annullato anche ciò che è stato salvato automaticamente da quando hai iniziato.",
+    "saveStatus": {
+      "saved": "Salvato",
+      "unsaved": "Modifiche non salvate",
+      "draft": "Bozza conservata in questo browser. Salva per aggiornare la pagina.",
+      "failed": "Non salvato",
+      "conflict": "Questa pagina è stata modificata altrove. Salva per sostituire quella versione con la tua.",
+      "shared": "Ora altre persone possono vedere questa pagina. Salva per mostrare loro le tue modifiche."
+    },
+    "draft": {
+      "heading": "Modifiche non salvate a \"{{title}}\"",
+      "savedAt": "Conservata in questo browser dal {{date}}.",
+      "outdated": "La pagina è stata salvata in seguito, quindi il ripristino sostituisce testo più recente.",
+      "text": "Testo non salvato",
+      "discard": "Elimina bozza",
+      "restore": "Ripristina bozza",
+      "review": "Rivedi",
+      "newPage": "Hai una nuova pagina non salvata.",
+      "thisPage": "Hai modifiche non salvate a questa pagina."
+    }
   },
   "wikiMap": {
     "newMapPage": "Nuova pagina mappa",
@@ -4026,6 +4071,7 @@
     "moveRowUp": "Sposta su",
     "moveRowDown": "Sposta giù",
     "listEmpty": "Ancora niente.",
+    "orderHandle": "Trascina per riordinare",
     "browseCatalog": "Sfoglia il catalogo",
     "searchCatalog": "Cerca nel catalogo",
     "filters": "Filtri",
@@ -4131,8 +4177,9 @@
     "promptConfirm": "Conferma",
     "promptBack": "Indietro",
     "promptNext": "Avanti",
-    "promptSkipPage": "Salta, scegli più tardi",
-    "promptPageOf": "Pagina {{page}} di {{pages}}",
+    "promptSkipPage": "Salta, scegli dopo",
+    "promptPageSkipped": "Saltata: resta tra le scelte da fare.",
+    "promptPageOf": "{{current}} di {{total}}",
     "promptTooMany_one": "{{count}} di troppo: deselezionane una",
     "promptTooMany_other": "{{count}} di troppo: deselezionane alcune",
     "promptPatterns": "Distribuisci {{patterns}} · resta {{count}} punto",
@@ -4144,8 +4191,15 @@
     "promptShowDetails": "Mostra i dettagli di {{name}}",
     "promptHideDetails": "Nascondi i dettagli di {{name}}",
     "promptUseAverage": "Usa la media ({{value}})",
+    "promptPointsLeft": "Punti rimasti: {{left}} su {{budget}}",
+    "promptScore": "Punteggio",
+    "promptBonus": "Bonus",
+    "promptTotal": "Totale",
+    "promptScoreUp": "Aumenta {{name}}",
+    "promptScoreDown": "Diminuisci {{name}}",
     "promptPending": "Scelte in sospeso:",
     "promptDismiss": "Scarta {{name}}",
+    "promptChooseNow": "Scegli {{name}} ora",
     "overrideValue": "Imposta {{label}}",
     "overriddenValue": "{{label}}: {{value}}, impostato da te",
     "overrideHint": "Calcolato. Fai clic per impostare un valore tuo.",
@@ -4201,6 +4255,8 @@
     "gmEditing": "Personaggio di un giocatore - puoi modificarlo come GM",
     "gmCanEdit": "Consenti al GM di modificare",
     "gmCanEditHelp": "Consente anche al GM di questa campagna di modificare la scheda. Gli altri giocatori possono comunque solo leggerla. Si disattiva se il personaggio passa a un'altra campagna.",
+    "gmEditsAllHelp": "Il GM di questa campagna modifica tutte le schede del tavolo: l'ha attivato lui nella campagna.",
+    "partyConflict": "Nel frattempo qualcuno al tavolo ha cambiato i valori del gruppo: la scheda ora mostra i suoi. Rifai la modifica se serve ancora.",
     "sortCampaign": "Campagna",
     "yourCharacters": "I tuoi personaggi",
     "partyMembers": "Membri del gruppo",
@@ -4216,6 +4272,8 @@
     "giveToPlayer": "Dai a un giocatore…",
     "giveToPlayerHelp": "Affida questo personaggio a un giocatore del tuo tavolo. Puoi continuare a modificarlo finché non lo disattiva.",
     "confirmGive": "Dare {{name}} a {{player}}? Diventerà il suo personaggio. Puoi continuare a modificarlo finché non lo disattiva.",
+    "outOfSource": "fuori fonte",
+    "outOfSourceHint": "Da una fonte che questa campagna non ammette: resta e conta, ma non viene più offerta.",
     "installForEveryone": "Installa per tutti",
     "updateForEveryone": "Aggiorna per tutti alla v{{version}}",
     "installedForEveryone": "Installata per tutti",
@@ -4456,6 +4514,7 @@
     "readOnly": "Sola lettura (consigliato)",
     "readOnlyHint": "Può leggere tutto ciò che il tuo account può leggere, senza modificare nulla.",
     "customise": "Personalizza",
+    "writeHint": "Con \"Lettura e scrittura\", l'app può aggiungere pagine wiki, segnalibri e tag. Non può modificare né eliminare nulla.",
     "cannotApprove": "Non puoi consentirlo, perché le chiavi API non sono attive per il tuo account. Puoi comunque rifiutare, così l'app smette di attendere.",
     "eitherWay": "Qualunque risposta ti manda su {{host}}.",
     "denyGoesTo": "Rifiuta ti manda su {{host}}.",
@@ -5068,7 +5127,14 @@
       "pickField": "Scegli un valore...",
       "computed": "calcolato",
       "add": "Aggiungi",
-      "includeInactive": "Mostra anche i personaggi ritirati e morti"
+      "includeInactive": "Mostra anche i personaggi ritirati e morti",
+      "shared": "Monete del gruppo",
+      "sharedEdited": "Ultima modifica: {{who}}",
+      "sharedHistory": "Storico",
+      "sharedMagicItems": "Oggetti magici del gruppo",
+      "sharedList": "Gruppo: {{name}}",
+      "sharedListEmpty": "Ancora niente.",
+      "attuned": "in sintonia"
     },
     "resets": {
       "label": "Si svuota",
@@ -5124,7 +5190,33 @@
       "sourceUnreadable": "Impossibile leggere uno dei cataloghi di modelli."
     }
   },
+  "wikiNotes": {
+    "title": "Note",
+    "titleCount": "Note ({{count}})",
+    "text": "Testo della nota",
+    "placeholder": "Scrivi una nota su questa pagina…",
+    "visibility": "Chi può leggerla",
+    "vis": {
+      "party": "Il gruppo",
+      "gm": "Io e il GM",
+      "self": "Solo io"
+    },
+    "add": "Aggiungi nota",
+    "edit": "Modifica nota",
+    "delete": "Elimina nota",
+    "deleteConfirm": "Eliminare questa nota?",
+    "hide": "Nascondi al gruppo",
+    "unhide": "Mostra al gruppo",
+    "hiddenByGm": "Nascosta al gruppo",
+    "you": "Tu",
+    "unknownAuthor": "Ex membro",
+    "showMine": "Solo le mie",
+    "showAll": "Tutte le note",
+    "loadFailed": "Impossibile caricare le note.",
+    "retry": "Riprova"
+  },
   "compendium": {
+    "title": "Compendio",
     "tab": "Compendio",
     "booksTab": "Libri",
     "systemSections": "Sezioni del sistema",
@@ -5141,6 +5233,7 @@
     "searchAll": "Cerca nel compendio",
     "searchResults": "Risultati della ricerca nel compendio",
     "filters": "Filtri",
+    "any": "Qualsiasi",
     "filterAny": "Qualsiasi",
     "noEntries": "Nessuna voce corrisponde.",
     "pages": "Pagine",
@@ -5163,6 +5256,16 @@
     "characterSheets": "Schede personaggio",
     "newCharacterOn": "Nuovo personaggio con {{name}}",
     "sheetNotInstalled": "Non hai installato questa scheda"
+  },
+  "bestiary": {
+    "title": "Bestiario"
+  },
+  "compendiumShortcut": {
+    "pick": "Scegli un compendio",
+    "pickBestiary": "Scegli un bestiario",
+    "none": "Nessun sistema che puoi vedere ha ancora un compendio. Un GM collega i contenuti a un sistema dalla sua pagina Modifica.",
+    "noneBestiary": "Nessun bestiario per ora. Un bestiario è un sistema riservato ai GM collegato a una scheda di soli mostri.",
+    "notFound": "Questa voce non è in nessun compendio che puoi vedere."
   },
   "media": {
     "shelf": {

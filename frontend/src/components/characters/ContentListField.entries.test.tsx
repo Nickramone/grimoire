@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import ContentListField from './ContentListField'
-import { SheetFormulaContext } from './sheetFormulaContext'
 
 const mockBrowse = vi.fn()
 vi.mock('../../api', () => ({
@@ -69,17 +68,17 @@ const renderList = (
   sheet: Record<string, unknown> | null = { limit: 1, magic_items: value, _entries: ENTRIES }
 ) =>
   render(
-    <SheetFormulaContext.Provider value={sheet}>
-      <ContentListField
-        name="magic_items"
-        definition={DEFINITION}
-        value={value}
-        entries={ENTRIES}
-        schemaId="demo"
-        typeDefinition={TYPE}
-        {...props}
-      />
-    </SheetFormulaContext.Provider>
+    // The fork hands the sheet down as `context`, not through a React context.
+    <ContentListField
+      name="magic_items"
+      definition={DEFINITION}
+      value={value}
+      entries={ENTRIES}
+      schemaId="demo"
+      typeDefinition={TYPE}
+      context={sheet || undefined}
+      {...props}
+    />
   )
 
 const rowOf = (name: string) => screen.getByText(name).closest('tr')!
@@ -138,9 +137,10 @@ describe('ContentListField new rows', () => {
     renderList([], { onChange })
     await userEvent.click(screen.getByText(/Browse catalog/i))
     await userEvent.click(await screen.findByLabelText(/Add to sheet/i))
-    expect(onChange).toHaveBeenCalledWith([
-      { _ref: 'boots', _source: 'srd', _per: { qty: 1, carried: 1 } },
-    ])
+    expect(onChange).toHaveBeenCalledWith(
+      [{ _ref: 'boots', _source: 'srd', _per: { qty: 1, carried: 1 } }],
+      expect.anything()
+    )
   })
 
   it('starts a freeform entry the same way', async () => {

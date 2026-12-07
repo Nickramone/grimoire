@@ -100,6 +100,36 @@ def test_bad_actions_are_refused(actions, message):
         _schema(actions)
 
 
+def test_revert_and_pop_take_back_what_a_level_added():
+    """Undoing a level: the record its prompt kept, then the row it appended."""
+    undo = {
+        "name": "undo",
+        "label": "Undo level up",
+        "confirm": "Take back the last level?",
+        "steps": [
+            {"revert": "concat('level:', len(resources))"},
+            {"pop": "resources"},
+            {"pop": "items"},
+        ],
+    }
+    assert _schema([undo])["actions"] == [undo]
+
+
+@pytest.mark.parametrize(
+    "step, message",
+    [
+        ({"revert": "missing + 1"}, "unknown name: missing"),
+        ({"revert": "(("}, "not a valid expression"),
+        ({"pop": "hp"}, "not a list or a content_list"),
+        ({"pop": "nope"}, "unknown field 'nope'"),
+        ({"pop": "resources", "revert": "'x'"}, "exactly one of"),
+    ],
+)
+def test_bad_revert_and_pop_are_refused(step, message):
+    with pytest.raises(svc.SchemaError, match=message):
+        _schema([{"name": "a", "label": "x", "steps": [step]}])
+
+
 def test_too_many_steps_are_refused():
     steps = [{"set": "hp", "to": "1"}] * 51
     with pytest.raises(svc.SchemaError, match="more than 50 steps"):
@@ -155,12 +185,64 @@ def test_on_change_and_on_skip_are_kept():
         ([{"set": "focus_on", "to": "1 +"}], None, "on_change"),
         ([{"prompt": "focus"}], [{"set": "nowhere", "to": "false"}], "on_skip"),
         # Putting a prompt aside only writes: it opens no prompt of its own.
-        ([{"prompt": "focus"}], [{"prompt": "focus"}], "on_skip.*exactly one of 'set', 'each', 'append'$"),
+        ([{"prompt": "focus"}], [{"prompt": "focus"}], "on_skip.*exactly one of 'set', 'each', 'append'"),
     ],
 )
 def test_bad_follow_ups_are_refused(on_change, on_skip, message):
     with pytest.raises(svc.SchemaError, match=message):
         _follow_up_schema(on_change, on_skip)
+
+
+def _paged_schema(**changes):
+    prompt = {
+        "label": "Origin",
+        "paged": True,
+        "steps": [
+            {"key": "species", "type": "select", "options": ["Elf", "Gnome"], "page": "species"},
+            {"key": "size", "type": "select", "options": ["Small", "Medium"], "page": "species"},
+            {"key": "focus", "type": "select", "options": ["Bless", "Hex"]},
+        ],
+        "pages": {"species": {"label": "Species", "later": "species_later"}},
+        "apply": [{"set": "focus_on", "to": "answer.focus"}],
+    }
+    prompt.update(changes)
+    later = {
+        "label": "Species",
+        "steps": [{"key": "species", "type": "select", "options": ["Elf", "Gnome"]}],
+        "apply": [{"set": "focus_on", "to": "answer.species"}],
+    }
+    return svc.validate_schema({
+        "id": "paged-demo",
+        "name": "Paged Demo",
+        "fields": {"focus_on": {"type": "text"}},
+        "prompts": {"origin": prompt, "species_later": later},
+    })
+
+
+def test_a_paged_prompt_is_kept():
+    document = _paged_schema()
+    assert document["prompts"]["origin"]["pages"]["species"]["later"] == "species_later"
+    assert document["prompts"]["origin"]["steps"][0]["page"] == "species"
+
+
+@pytest.mark.parametrize(
+    "changes, message",
+    [
+        ({"paged": "yes"}, "'paged' must be"),
+        ({"pages": {"species": {"later": "missing"}}}, "unknown prompt 'missing'"),
+        ({"pages": {"species": {"later": "origin"}}}, "must name another prompt"),
+        ({"pages": {"species": {"label": ""}}}, "page 'species' needs a 'label'"),
+        ({"pages": {"bad page": {}}}, "valid identifier"),
+        ({"pages": []}, "'pages'"),
+        (
+            {"steps": [{"key": "focus", "type": "select", "options": ["Bless"], "page": "a b"}]},
+            "'page' must be a valid identifier",
+        ),
+    ],
+)
+def test_bad_pages_are_refused(changes, message):
+    with pytest.raises(svc.SchemaError, match=message):
+        _paged_schema(**changes)
 
 
 @pytest.mark.parametrize("key", ["layout_html", "mobile_layout_html"])

@@ -156,19 +156,24 @@ export const content = {
           path: { schema_id: schemaId, content_type: contentType },
           query: presentParams(params),
         }),
-        Object.entries(filters)
-          .filter(([, wanted]) => wanted !== '' && wanted !== undefined)
-          .map(([field, wanted]): [string, string] => [`filter[${field}]`, String(wanted)])
+        // A list of values repeats the key, and the catalog matches any of them.
+        Object.entries(filters).flatMap(([field, wanted]) =>
+          (Array.isArray(wanted) ? wanted : [wanted])
+            .filter((value) => value !== '' && value !== undefined && value !== null)
+            .map((value): [string, string] => [`filter[${field}]`, String(value)])
+        )
       )
     ) as Promise<ResponseOf<'/content/{schema_id}/{content_type}', 'get'>>,
   entry: (schemaId: string, contentType: string, entryId: string) =>
     client.get('/content/{schema_id}/{content_type}/{entry_id}', {
       path: { schema_id: schemaId, content_type: contentType, entry_id: entryId },
     }),
-  resolve: (schemaId: string, ids: string[]) =>
+  // With a character, ids resolve as its sheet reads them: its campaign's
+  // rulesets, and a house-rule rewrite in place of the original.
+  resolve: (schemaId: string, ids: string[], characterId?: string | null) =>
     client.get('/content/{schema_id}/resolve', {
       path: { schema_id: schemaId },
-      query: { ids: ids.join(',') },
+      query: { ids: ids.join(','), character_id: characterId || undefined },
     }),
 }
 

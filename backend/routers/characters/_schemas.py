@@ -209,6 +209,9 @@ class CharacterSummary(BaseModel):
     # The player's opt-in for the campaign's GM to edit the sheet. Off by
     # default, and cleared when the character moves to another campaign.
     gm_can_edit: bool = False
+    # The campaign's GM edits every sheet at the table, whatever the player
+    # chose: the GM's switch in the campaign (Nickramone fork).
+    gm_edits_all: bool = False
     # False when the caller is reading a party member's sheet rather than
     # their own.
     owned: bool = True
@@ -243,12 +246,19 @@ class CharacterDetail(CharacterSummary):
     # The players at the character's table its owner may hand it to. Empty
     # unless the viewer owns the character *and* runs its campaign.
     transfer_candidates: list[TransferCandidate] = Field(default_factory=list)
+    # Whether the character's campaign plays its house rules: what a sheet
+    # field with `from_campaign: house_rules` reads (Nickramone fork).
+    house_rules: bool = False
     data: dict[str, Any] = Field(default_factory=dict)
     computed: dict[str, Any] = Field(default_factory=dict)
     validators: list[ValidatorResult] = Field(default_factory=list)
     # Catalog entries this character's references point at, keyed by entry id,
     # so rendering the sheet costs no extra request.
     entries: dict[str, Any] = Field(default_factory=dict)
+    # After an edit: the shared party fields it did not write, because someone
+    # changed them since the sheet read them or the editor may not change them.
+    # `data` carries what the party has now (Nickramone fork).
+    party_conflicts: list[str] = Field(default_factory=list)
 
 
 class CharacterListResponse(BaseModel):
@@ -279,6 +289,11 @@ class CharacterUpdate(BaseModel):
     # Lets the campaign's GM edit the sheet. The owner's to set; a GM sending
     # it, a campaign or a status is refused.
     gm_can_edit: Optional[bool] = None
+    # For each shared party field (`from_campaign: party:<key>`) in `data`, the
+    # value the sheet showed before the edit. A field whose value has changed
+    # since is not written (`party_conflicts`); one left out here is written
+    # whatever it was (Nickramone fork).
+    party_seen: Optional[dict[str, Any]] = None
 
 
 class CharacterTransfer(BaseModel):

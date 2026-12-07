@@ -16,7 +16,7 @@ is routinely half-filled, so a missing value reads as 0 rather than an error.
 """
 import math
 import re
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from .expressions import (
     EVALUATION_ERRORS,
@@ -194,6 +194,63 @@ def _validate_column(field_name: str, index: int, column: Any) -> None:
             )
 
 
+_FILTER_SCALARS = (str, int, float, bool)
+
+
+def _validate_catalog_filter(what: str, catalog_filter: Any) -> None:
+    """Check a catalog field's `filter`: the browser's filters, fixed.
+
+    `{"category": ["Melee Weapon", "Ranged Weapon"]}` opens the picker on those
+    entries only - a value, or a list of values any of which matches - so a
+    base weapon is never picked from the potions.
+    """
+    if catalog_filter is None:
+        return
+    if not isinstance(catalog_filter, dict) or not catalog_filter:
+        raise SchemaError(f"{what} 'filter' must be a non-empty object of field: value")
+    for key, wanted in catalog_filter.items():
+        if not _NAME_RE.match(str(key)):
+            raise SchemaError(f"{what} filter key {key!r} is not a valid identifier")
+        values = wanted if isinstance(wanted, list) else [wanted]
+        if not values or not all(
+            isinstance(value, _FILTER_SCALARS) and str(value).strip() for value in values
+        ):
+            raise SchemaError(
+                f"{what} filter {key!r} must be a value or a non-empty list of values"
+            )
+
+
+def _validate_filter_from(field_name: str, definition: Any, known: set, images: Any) -> None:
+    """Check a catalog field's `filter_from` and `filter_default_from`.
+
+    `{"option_type": "concat(ref(klass, 'option_type'), ',', ...)"}` opens the
+    picker on the entries whose `option_type` is one the character's classes
+    name. Each formula reads the character, computed values included, and works
+    out to a value, a list, or text naming several values separated by commas;
+    one that works out to nothing leaves that key unfiltered. `filter_from` is
+    fixed, like `filter`; `filter_default_from` only presets the browser's
+    filters, and the player may clear them (a spell list opening on the
+    character's classes).
+    """
+    if not isinstance(definition, dict):
+        return
+    what = f"Field {field_name!r}"
+    for name in ("filter_from", "filter_default_from"):
+        if name not in definition:
+            continue
+        if definition.get("type") not in _CONTENT_TYPES_FIELDS:
+            raise SchemaError(f"{what} has a {name!r} but does not pick from a catalog")
+        filter_from = definition[name]
+        if not isinstance(filter_from, dict) or not filter_from:
+            raise SchemaError(f"{what} {name!r} must be a non-empty object of field: formula")
+        for key, formula in filter_from.items():
+            if not _NAME_RE.match(str(key)):
+                raise SchemaError(f"{what} {name} key {key!r} is not a valid identifier")
+            if not isinstance(formula, str) or not formula.strip():
+                raise SchemaError(f"{what} {name} {key!r} must be a non-empty expression")
+            _validate_condition(formula, f"{what} {name} {key!r}", known, images)
+
+
 def _derived_columns(definition: Any) -> list[dict]:
     """A list field's columns that work out their value with `default_from`."""
     if not isinstance(definition, dict) or definition.get("type") != "list":
@@ -212,6 +269,50 @@ def _validate_field(name: str, definition: Any) -> None:
             "letters, digits, and underscores"
         )
     _validate_definition(f"Field {name!r}", name, definition, allow_image=True)
+    if "from_campaign" in definition:
+        _validate_from_campaign(name, definition)
+
+
+#: What each ``from_campaign`` source is, and the field types it fits.
+_FROM_CAMPAIGN_TYPES: dict[str, tuple[str, frozenset]] = {
+    "house_rules": ("the campaign's house rules", frozenset({"checkbox"})),
+    "in_party": ("whether the character has a party", frozenset({"checkbox"})),
+    "party_edited": ("who changed the party's values last", frozenset({"text", "textarea"})),
+    "party_log": ("the party's history", frozenset({"text", "textarea"})),
+    "party:": ("a value the party shares", frozenset({"number"})),
+    "party_list:": ("a list of the whole party", frozenset({"list"})),
+}
+
+
+def _validate_from_campaign(name: str, definition: dict) -> None:
+    """A ``from_campaign`` source this fork knows, on a field of a fitting type.
+
+    ``party:<key>`` takes a lowercase key; ``party_list:<field>`` names the field
+    read on each character of the party, which is that character's own sheet's
+    business, so it is not looked up here.
+    """
+    from . import party  # noqa: PLC0415
+
+    source = definition["from_campaign"]
+    if isinstance(source, str) and source.startswith("party:"):
+        kind = "party:" if party.party_key(source) else None
+    elif isinstance(source, str) and source.startswith("party_list:"):
+        kind = "party_list:" if party.list_field(source) else None
+    else:
+        kind = source if isinstance(source, str) and source in _FROM_CAMPAIGN_TYPES else None
+    if kind is None:
+        raise SchemaError(
+            f"Field {name!r} from_campaign must be one of 'house_rules', 'in_party', "
+            "'party_edited', 'party_log', 'party:<key>' (lowercase key) or "
+            f"'party_list:<field>', not {source!r}"
+        )
+    what, types = _FROM_CAMPAIGN_TYPES[kind]
+    field_type = definition.get("type", "text")
+    if field_type not in types:
+        raise SchemaError(
+            f"Field {name!r} takes its value from {what}, so it must be "
+            + " or ".join(f"a {t}" for t in sorted(types))
+        )
 
 
 def _validate_definition(
@@ -272,6 +373,7 @@ def _validate_definition(
                 f"{what} is a {field_type} and needs a 'content_type' naming the "
                 "catalog it picks from"
             )
+        _validate_catalog_filter(what, definition.get("filter"))
         # Per-entry fields are the character's own notes on a referenced entry —
         # prepared, equipped, uses remaining. They are ordinary field
         # definitions, validated as such.
@@ -480,17 +582,19 @@ def _validate_on_pick(
     content_types: dict,
     prompts: frozenset | set = frozenset(),
 ) -> None:
-    """Check a content_ref's `on_pick` rules.
+    """Check a content_ref's or content_list's `on_pick` rules.
 
     `on_pick` is what makes a choice *do* something: picking a background
     grants its skills and origin feat, picking a class asks for its skill
-    choices. The rules are data - a target field and the picked entry's
-    property to read - so they are checked here the way formulas are: a typo in
-    a property name would otherwise grant nothing, with no sign of why.
+    choices. On a content_list each row is a pick of its own - every class in
+    a multiclass list grants its features. The rules are data - a target field
+    and the picked entry's property to read - so they are checked here the way
+    formulas are: a typo in a property name would otherwise grant nothing, with
+    no sign of why.
     """
     what = f"Field {field_name!r} on_pick"
-    if definition.get("type") != "content_ref":
-        raise SchemaError(f"{what} only applies to a content_ref field")
+    if definition.get("type") not in ("content_ref", "content_list"):
+        raise SchemaError(f"{what} only applies to a content_ref or content_list field")
     rules = definition["on_pick"]
     if not isinstance(rules, list):
         raise SchemaError(f"{what} must be a list of rules")
@@ -529,9 +633,12 @@ def _validate_on_pick(
             continue
         if not isinstance(target, str) or target not in fields:
             raise SchemaError(f"{what} rule {index} targets unknown field {target!r}")
-        if target == field_name:
-            raise SchemaError(f"{what} rule {index} cannot target its own field")
         target_type = (fields[target] or {}).get("type", "text")
+        # A content list may grant rows into itself - an equipment pack adds
+        # its contents beside it. The rows it adds are not followed as picks,
+        # so this cannot recurse. A content_ref has one value and cannot.
+        if target == field_name and not (verb == "grant" and target_type == "content_list"):
+            raise SchemaError(f"{what} rule {index} cannot target its own field")
 
         if verb == "grant":
             if target_type not in _GRANT_TARGETS:
@@ -573,6 +680,21 @@ def _validate_on_pick(
                             f"{what} rule {index} carries {from_key!r}, which the "
                             f"{definition.get('content_type')!r} content type does not declare"
                         )
+            values = rule.get("values")
+            if values is not None:
+                # Per-entry values, each a list parallel to `from` - the
+                # quantity of each item a pack holds.
+                if target_type != "content_list" or "from" not in rule:
+                    raise SchemaError(
+                        f"{what} rule {index} values needs a content_list target and 'from'"
+                    )
+                _validate_grant_values(
+                    values,
+                    fields[target] or {},
+                    f"{what} rule {index}",
+                    lambda key: key in properties,
+                    f"the {definition.get('content_type')!r} content type does not declare",
+                )
             continue
 
         if target_type not in _CHOOSE_TARGETS:
@@ -593,6 +715,27 @@ def _validate_on_pick(
         label = rule.get("label")
         if label is not None and (not isinstance(label, str) or len(label) > 200):
             raise SchemaError(f"{what} rule {index} label must be text under 200 characters")
+
+
+def _validate_grant_values(
+    values: Any, target: dict, where: str, readable: Callable[[Any], bool], unreadable: str
+) -> None:
+    """Check a grant's `values`: per-entry fields of the target, each read from a list.
+
+    `readable(source)` says whether a value's source can be read - an entry
+    property for an `on_pick` rule, a formula for a prompt's grant.
+    """
+    if not isinstance(values, dict) or not values:
+        raise SchemaError(f"{where} 'values' must be an object of per-entry field: list")
+    declared = set(target.get("per_entry_fields") or {})
+    for key, source in values.items():
+        if key not in declared:
+            raise SchemaError(
+                f"{where} values sets {key!r}, which is not one of the target's "
+                "per_entry_fields"
+            )
+        if not readable(source):
+            raise SchemaError(f"{where} values reads {source!r}, which {unreadable}")
 
 
 #: Buttons a sheet may declare, and the steps one press may take. A rest resets
@@ -623,7 +766,7 @@ PROMPT_ANSWER_NAME = "answer"
 PROMPT_ROW_NAME = "row"
 PROMPT_ENTRY_NAME = "entry"
 _PROMPT_STEP_TYPES: frozenset = frozenset(
-    {"choose", "distribute", "entry", "entries", "number", "select"}
+    {"campaign", "choose", "distribute", "entry", "entries", "number", "scores", "select"}
 )
 #: Steps that pick from the catalog.
 _PROMPT_CATALOG_STEPS: frozenset = frozenset({"entry", "entries"})
@@ -652,8 +795,8 @@ def _validate_write_steps(
     *,
     prompts: set[str],
     prompt_verbs: bool = False,
-    content_types: dict | None = None,
     may_open_prompts: bool = True,
+    content_types: dict | None = None,
 ) -> None:
     """Check a list of writes, as an action's `steps` or a prompt's `apply`.
 
@@ -664,6 +807,12 @@ def _validate_write_steps(
     - `{"append": list, "values": {column: formula}}` adds a row to a list.
     - `{"prompt": name}` opens one of the sheet's prompts once the writes are
       made.
+    - `{"revert": formula}` takes back what a prompt kept in the record the
+      formula names (a prompt's `record`, `level:3`): the entries it picked or
+      granted come off - a pick's own grants with it - the values it added to
+      a multiselect too, and the rows it took out go back. Working out to a
+      key with no record, it changes nothing.
+    - `{"pop": list}` takes the last row off a list or a content_list.
 
     A prompt's `apply` may also:
 
@@ -677,7 +826,7 @@ def _validate_write_steps(
       being picked as `entry`; into a content_ref, its first entry;
     - `{"unpick": content_list, "entry": formula}` take out of a content_list
       the row of the entry a formula names (an `entry` step's answer, or each
-      of an `entries` step's) - an option given up for another. A reference
+      of an `entries` step's, or a text naming the row by its id or name) - an option given up for another. A reference
       is found by its id (the copy from the answer's source first), a
       freeform row by its name, in any case. The row is found when its turn
       comes, in the list as the picks before it left it, and is taken out as
@@ -690,12 +839,13 @@ def _validate_write_steps(
       lists ids (or a multiselect's values); `names`, in the same order, are
       what each falls back to when the catalog has no such id; `carry` sets
       values on those freeform entries, other than `name`, which `names`
-      sets. A formula giving text is split on its commas, so a name holding
-      a comma must come in a list; a list is taken item for item, and a
-      content_list's rows by their `_ref` (in `from`) or `name` (in
-      `names`). What it adds is recorded under
-      `source` (a content_ref with `on_pick`, so picking another class there
-      takes it back), or else under the pick that opened the prompt.
+      sets; `values` sets per-entry fields, each formula a list parallel to
+      `from` - a pack's quantities. A formula giving text is split on its
+      commas, so a name holding a comma must come in a list; a list is taken
+      item for item, and a content_list's rows by their `_ref` (in `from`) or
+      `name` (in `names`). What it adds is recorded under `source` (a
+      content_ref with `on_pick`, so picking another class there takes it
+      back), or else under the pick that opened the prompt.
 
     The writes (`set`, `each`, `append`, `add`) are made first, then the
     picks and unpicks in the order written, then every `grant`, wherever it is
@@ -736,7 +886,7 @@ def _validate_write_steps(
     # An `on_skip` only writes: it runs because a prompt was put aside, so it
     # opens none of its own.
     verbs_allowed = (
-        ["each", "append"]
+        ["each", "append", "revert", "pop"]
         + (["prompt"] if may_open_prompts else [])
         + (["add", "pick", "unpick", "grant"] if prompt_verbs else [])
     )
@@ -753,6 +903,9 @@ def _validate_write_steps(
         if verb == "prompt":
             if not isinstance(target, str) or target not in prompts:
                 raise SchemaError(f"{where} opens unknown prompt {target!r}")
+            continue
+        if verb == "revert":
+            _validate_formula(target, f"{where} 'revert'", known, images)
             continue
         if not isinstance(target, str) or target not in fields:
             raise SchemaError(f"{where} targets unknown field {target!r}")
@@ -771,6 +924,11 @@ def _validate_write_steps(
             if "where" in step:
                 _validate_formula(step["where"], f"{where} 'where'", row_known, images)
             _cells(step.get("set"), keys, target, f"{where} 'set'", row_known)
+        elif verb == "pop":
+            if field_type not in ("list", "content_list"):
+                raise SchemaError(
+                    f"{where} takes a row off {target!r}, which is not a list or a content_list"
+                )
         elif verb == "append":
             keys = _row_keys(target, where, appendable=True)
             _cells(step.get("values"), keys, target, f"{where} 'values'", known)
@@ -799,6 +957,10 @@ def _validate_write_steps(
                 _cells(
                     step["values"], keys, target, f"{where} 'values'", known | {PROMPT_ENTRY_NAME}
                 )
+
+
+#: Upstream refuses a grant reading a field its own prompt picks; the fork does not.
+REFUSE_GRANTS_READING_PICKS = False
 
 
 def _refuse_grants_reading_picks(prompts: dict) -> None:
@@ -855,7 +1017,7 @@ def _validate_prompt_grant(
             "or a content_list"
         )
     _validate_formula(step.get("from"), f"{where} 'from'", known, images)
-    for key in ("names", "carry"):
+    for key in ("names", "carry", "values"):
         if key in step and field_type != "content_list":
             raise SchemaError(f"{where} {key!r} needs a content_list target")
     if "names" in step:
@@ -878,6 +1040,14 @@ def _validate_prompt_grant(
                     "does not declare"
                 )
             _validate_formula(formula, f"{where} 'carry' {key!r}", known, images)
+    if "values" in step:
+        def _formula_ok(formula: Any) -> bool:
+            _validate_formula(formula, f"{where} 'values'", known, images)
+            return True
+
+        _validate_grant_values(
+            step["values"], fields[target] or {}, where, _formula_ok, "is not a formula"
+        )
     if "source" in step:
         source = step["source"]
         definition = fields.get(source) if isinstance(source, str) else None
@@ -968,14 +1138,48 @@ def _validate_start_prompt(
     _validate_condition(start.get("when"), "'start_prompt' when", known, images)
 
 
-def _validate_prompt_count(count: Any, where: str, base: set[str], images: frozenset) -> None:
-    """A `choose` or `entries` step's `count`: 1-20, or a formula (which may give 0)."""
+def _validate_prompt_count(count: Any, where: str, known: set[str], images: frozenset) -> None:
+    """A `choose` or `entries` step's `count`: a fixed number, or a formula
+    (which may work out to 0 - a level with nothing new to learn)."""
     if isinstance(count, str):
-        _validate_formula(count, f"{where} 'count'", base, images)
+        _validate_formula(count, f"{where} 'count'", known, images)
     elif isinstance(count, bool) or not isinstance(count, int) or not (
         1 <= count <= MAX_CHOOSE_COUNT
     ):
         raise SchemaError(f"{where} 'count' must be 1-{MAX_CHOOSE_COUNT} or a formula")
+
+
+def _validate_scores_step(step: dict, where: str, base: set[str], images: frozenset) -> None:
+    """A ``scores`` step: scores set side by side, each moved within min-max;
+    with ``costs`` and a ``budget``, the points they cost stay within it."""
+    abilities = step.get("abilities")
+    if not isinstance(abilities, list) or not 1 <= len(abilities) <= 12:
+        raise SchemaError(f"{where} needs 'abilities': one to twelve scores")
+    names: set[str] = set()
+    for ability in abilities:
+        ability = _require_dict(ability, f"{where} ability")
+        name = ability.get("key")
+        if not isinstance(name, str) or not _NAME_RE.match(name) or name in names:
+            raise SchemaError(f"{where} needs a distinct identifier 'key' for each ability")
+        names.add(name)
+        what = f"{where} ability {name!r}"
+        _validate_label(ability.get("label"), what, MAX_PROMPT_LABEL, required=False)
+        for formula in ("start", "bonus"):
+            if formula in ability:
+                _validate_formula(ability[formula], f"{what} {formula!r}", base, images)
+    for bound in ("min", "max", "budget"):
+        value = step.get(bound)
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            raise SchemaError(f"{where} {bound!r} must be a number")
+    costs = step.get("costs")
+    if costs is not None and (
+        not isinstance(costs, dict)
+        or len(costs) > 100
+        or not all(
+            isinstance(cost, (int, float)) and not isinstance(cost, bool) for cost in costs.values()
+        )
+    ):
+        raise SchemaError(f"{where} 'costs' must map each score to the points it costs")
 
 
 def _validate_prompt_step(
@@ -1033,6 +1237,12 @@ def _validate_prompt_step(
             )
         if kind == "entries":
             _validate_prompt_count(step.get("count", 1), where, base, images)
+        if kind == "entry" and "default" in step:
+            _validate_formula(step["default"], f"{where} 'default'", base, images)
+        if "entry_note" in step:
+            _validate_formula(
+                step["entry_note"], f"{where} 'entry_note'", base | {PROMPT_ENTRY_NAME}, images
+            )
     elif kind == "number":
         for formula in ("default", "average"):
             if formula in step:
@@ -1043,6 +1253,12 @@ def _validate_prompt_step(
                 isinstance(value, bool) or not isinstance(value, (int, float))
             ):
                 raise SchemaError(f"{where} {bound!r} must be a number")
+    elif kind == "scores":
+        _validate_scores_step(step, where, base, images)
+    elif kind == "campaign":
+        # The character's campaign, chosen from the player's own: no options
+        # of the sheet's (Nickramone fork).
+        pass
     else:
         _validate_prompt_options(step.get("options"), where, base, images)
 
@@ -1113,13 +1329,21 @@ def _validate_prompts(
       allowed, each a comma-separated list of amounts ("2", "1,1").
     - `entry`: one catalog entry of `content_type`, narrowed by fixed
       `filters` and a `filter` formula reading the candidate as `entry`.
-    - `entries`: `count` catalog entries, chosen as `entry` chooses one.
+    - `entries`: `count` catalog entries, narrowed as an `entry` step's -
+      the spells a level teaches. Its answer is a list, which a `pick` or an
+      `unpick` takes entry by entry.
+      Either may have an `entry_note`, a formula reading the candidate as
+      `entry` whose text shows beside its name - a spell's level.
     - `number`: a number, starting from `default`, with a button for `average`.
     - `select`: one of `options`.
 
     A step's `label_formula`, when it works out to some text, is shown in
     place of its `label` - the kind of option a class replaces. A `paged`
     prompt shows its steps a page at a time (see `_validate_prompt_pages`).
+
+    A prompt's `record`, a formula worked out when it opens, names the record
+    (`level:3`) it keeps what its `apply` adds in - and the prompts it opens
+    too - so an action's `revert` step can take it all back.
     """
     prompts = _require_dict(prompts, "'prompts'")
     if len(prompts) > MAX_PROMPTS:
@@ -1133,6 +1357,8 @@ def _validate_prompts(
         what = f"Prompt {name!r}"
         prompt = _require_dict(prompt, what)
         _validate_label(prompt.get("label"), what, MAX_PROMPT_LABEL)
+        if "record" in prompt:
+            _validate_formula(prompt["record"], f"{what} 'record'", base, images)
 
         steps = prompt.get("steps")
         if not isinstance(steps, list) or not steps:
@@ -1158,6 +1384,7 @@ def _validate_prompts(
             if "label_formula" in step:
                 _validate_formula(step["label_formula"], f"{where} 'label_formula'", base, images)
             _validate_condition(step.get("visible_if"), f"{where} visible_if", base, images)
+            _validate_condition(step.get("valid_if"), f"{where} valid_if", base, images)
             _validate_prompt_step(step, kind, where, fields, base, images, content_types)
         _validate_prompt_pages(name, prompt, names)
 
@@ -1336,6 +1563,58 @@ def _validate_layout(layout: Any, known: set[str], images: frozenset = frozenset
 MAX_CONTENT_TYPES = 50
 
 
+def _check_source_groups(content_types: dict) -> None:
+    """A content type's ``source_group`` names another type that declares its
+    own ``source_field``, and is declared only beside a ``source_field``: the
+    campaign keeps one list for the group, read by every type in it."""
+    for name, definition in content_types.items():
+        group = definition.get("source_group")
+        if group is None:
+            continue
+        what = f"Content type {name!r}"
+        if "source_field" not in definition:
+            raise SchemaError(f"{what} has a source_group but no source_field")
+        target = content_types.get(group) if isinstance(group, str) else None
+        if group == name or not isinstance(target, dict) or "source_field" not in target:
+            raise SchemaError(
+                f"{what} source_group {group!r} is not another content type with a source_field"
+            )
+        if "source_group" in target:
+            raise SchemaError(f"{what} source_group {group!r} is itself in a group")
+
+
+def _check_text_format(what: str, definition: Any) -> None:
+    """Check a field's `format`, and its columns' and per-entry fields' too."""
+    if not isinstance(definition, dict):
+        return
+    field_type = definition.get("type", "text")
+    if "format" in definition:
+        if field_type != "textarea":
+            raise SchemaError(f"{what} has a 'format', which only a textarea can have")
+        if definition["format"] != "markdown":
+            raise SchemaError(f"{what} 'format' must be 'markdown'")
+    if field_type in _CONTENT_TYPES_FIELDS:
+        for name, nested in (definition.get("per_entry_fields") or {}).items():
+            _check_text_format(f"{what} per-entry field {name!r}", nested)
+    if field_type == "list":
+        for column in definition["columns"]:
+            _check_text_format(f"{what} column {column['key']!r}", column)
+
+
+def _check_text_formats(fields: dict, content_types: dict) -> None:
+    """Check the `format` of every field of a sheet and of its content types.
+
+    Not run on a stored sheet: the key was accepted, and ignored, before it
+    meant anything, and an unknown format still draws as plain text. A pack is
+    read from its files each time, so its own types are always checked.
+    """
+    for name, definition in fields.items():
+        _check_text_format(f"Field {name!r}", definition)
+    for type_name, content_type in content_types.items():
+        for name, definition in content_type["fields"].items():
+            _check_text_format(f"Content type {type_name!r} field {name!r}", definition)
+
+
 def _validate_content_type(name: str, definition: Any) -> None:
     """Check one `content_types` entry.
 
@@ -1380,6 +1659,11 @@ def _validate_content_type(name: str, definition: Any) -> None:
                 f"{'fields' if len(unknown) > 1 else 'field'}: {', '.join(map(str, unknown))}"
             )
 
+    # Where an entry's book is written, for the sources a campaign admits
+    # (Nickramone fork, ``services.characters.campaign_sources``).
+    source = definition.get("source_field")
+    if source is not None and (not isinstance(source, str) or source not in fields):
+        raise SchemaError(f"{what} source_field {source!r} is not one of its fields")
     # `{"origin": "class"}`: the origin filter narrows within a chosen class.
     # One level only, so a chain or a cycle is refused rather than half-honoured.
     dependencies = definition.get("filter_depends", {})
@@ -1423,6 +1707,7 @@ def validate_content_types(value: Any, *, what: str = "'content_types'") -> dict
         raise SchemaError(f"{what} has more than {MAX_CONTENT_TYPES} content types")
     for type_name, type_definition in content_types.items():
         _validate_content_type(str(type_name), type_definition)
+    _check_text_formats({}, content_types)
     return content_types
 
 
@@ -1706,6 +1991,7 @@ def validate_schema(document: Any, *, scope: str = "gc-sheet", stored: bool = Fa
                         "values, which are worked out after it"
                     ) from exc
                 raise
+        _validate_filter_from(field_name, definition, known, images)
         _validate_column_formulas(field_name, definition, fields, computed, images)
 
     content_types = _require_dict(document.get("content_types", {}), "'content_types'")
@@ -1713,11 +1999,13 @@ def validate_schema(document: Any, *, scope: str = "gc-sheet", stored: bool = Fa
         raise SchemaError(f"Schema has more than {MAX_CONTENT_TYPES} content types")
     for type_name, type_definition in content_types.items():
         _validate_content_type(type_name, type_definition)
+    _check_source_groups(content_types)
 
     _check_content_pickers(fields, content_types, per_entry=not stored)
     _check_entry_notes(fields, known, images)
     if not stored:
         _check_entry_rows(fields, content_types, known, images)
+        _check_text_formats(fields, content_types)
 
     prompts = document.get("prompts")
     prompt_names = set(prompts) if isinstance(prompts, dict) else set()
@@ -1745,7 +2033,11 @@ def validate_schema(document: Any, *, scope: str = "gc-sheet", stored: bool = Fa
 
     if "prompts" in document:
         _validate_prompts(prompts, fields, known, images, content_types)
-        if not stored:
+        # Nickramone fork: not refused. The dnd-5e-2024 sheet's Level up picks
+        # `klass` only when the class is first chosen and grants from the class
+        # already held otherwise, reading the field on purpose; the formulas
+        # still read the sheet as the prompt opened.
+        if not stored and REFUSE_GRANTS_READING_PICKS:
             _refuse_grants_reading_picks(prompts)
     if "start_prompt" in document:
         _validate_start_prompt(document["start_prompt"], prompt_names, known, images)
@@ -2249,6 +2541,23 @@ def run_validators(document: dict, data: dict, entries: Optional[dict] = None) -
             }
         )
     return fired
+
+
+@each_work_budget()
+def field_values(document: dict, data: dict, entries: Optional[dict] = None) -> dict[str, Any]:
+    """What each filled-in field reads as on the sheet, keyed by field name.
+
+    The player's own value, else the one the sheet works out for it
+    (``default_from``) or starts it with - the stored data alone has neither.
+    A field with none of those is blank on the sheet and left out: what a
+    formula reads for it (0, mostly) is a placeholder, not a value.
+    """
+    context = _build_context(document, data, entries)
+    return {
+        name: context.get(name)
+        for name, definition in (document.get("fields") or {}).items()
+        if name in data or "default" in definition or definition.get("default_from")
+    }
 
 
 @each_work_budget()

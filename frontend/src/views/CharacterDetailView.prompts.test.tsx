@@ -51,6 +51,10 @@ function StubSheet({
       <button onClick={() => onChange('species', { _ref: 'elf' }, { entry: ELF })}>pick elf</button>
       <button onClick={() => open?.({ prompt: 'feat_up' })}>gain a feat</button>
       <button onClick={() => open?.({ prompt: 'level_gain' })}>gain a level</button>
+      <button onClick={() => open?.({ prompt: 'recorded_up' })}>gain a recorded level</button>
+      <button onClick={() => open?.({ prompt: 'paged_up' })}>gain a paged level</button>
+      <button onClick={() => onChange('boons', [{ _ref: 'elf' }], { entry: ELF })}>add boon</button>
+      <button onClick={() => onChange('boons', [])}>drop boon</button>
       <button onClick={() => open?.({ prompt: 'bonus_feat' })}>gain a bonus feat</button>
       <button onClick={() => open?.({ prompt: 'origin_up' })}>take an origin</button>
       <button onClick={() => open?.({ prompt: 'swap_feat' })}>swap a feat</button>
@@ -67,8 +71,8 @@ function StubSheet({
         add a feature by hand
       </button>
       <button onClick={() => onChange('focused', true)}>focus</button>
-      <button onClick={() => onChange('hp', 0)}>drop to 0</button>
       <button onClick={() => onChange('focused', true, { written: true })}>action focus</button>
+      <button onClick={() => onChange('hp', 0)}>drop to 0</button>
       <input aria-label="Gold" onChange={(e) => onChange('gold', Number(e.target.value))} />
       <input aria-label="Hit points" onChange={(e) => onChange('hp', Number(e.target.value))} />
     </div>
@@ -87,6 +91,12 @@ const DOCUMENT = {
       on_pick: [{ prompt: 'lineage' }],
     },
     lineage: { type: 'select', options: ['Drow', 'High Elf', 'Wood Elf'] },
+    boons: {
+      type: 'content_list',
+      content_type: 'species',
+      label: 'Boons',
+      on_pick: [{ prompt: 'lineage' }],
+    },
     feats: {
       type: 'content_list',
       content_type: 'feat',
@@ -190,6 +200,32 @@ const DOCUMENT = {
         { pick: 'origin_feat', entry: 'answer.feat' },
       ],
     },
+    recorded_up: {
+      label: 'Recorded level',
+      record: "concat('level:', level + 1)",
+      steps: [{ key: 'feat', type: 'entry', content_type: 'feat' }],
+      apply: [
+        { pick: 'feats', entry: 'answer.feat', values: { from_level: 'level + 1' } },
+        { pick: 'origin_feat', entry: 'answer.feat' },
+        { prompt: 'recorded_more' },
+      ],
+    },
+    paged_up: {
+      label: 'Paged level',
+      paged: true,
+      record: "concat('level:', level + 1)",
+      steps: [
+        { key: 'feat', type: 'entry', content_type: 'feat', page: 'feat' },
+        { key: 'skill', type: 'select', options: ['Stealth'], page: 'skill' },
+      ],
+      pages: { skill: { label: 'Skill', later: 'recorded_more' } },
+      apply: [{ pick: 'feats', entry: 'answer.feat', values: { from_level: 'level + 1' } }],
+    },
+    recorded_more: {
+      label: 'More of the level',
+      steps: [{ key: 'skill', type: 'select', options: ['Stealth'] }],
+      apply: [{ add: 'skills', values: 'answer.skill' }],
+    },
     level_gain: {
       label: 'Level gained',
       steps: [{ key: 'sure', type: 'select', options: ['yes'] }],
@@ -290,6 +326,21 @@ const START = { ...DOCUMENT, start_prompt: { prompt: 'level_gain', when: 'len(fe
 const lastSaved = () => mockUpdate.mock.calls.at(-1)![1]
 
 describe('CharacterDetailView — prompts', () => {
+  it('opens the prompt a new content_list row names, and forgets it with the row', async () => {
+    await renderView()
+    await userEvent.click(screen.getByText('add boon'))
+    expect(await screen.findByRole('dialog', { name: 'Lineage' })).toBeInTheDocument()
+    expect(screen.getByText('From Boons')).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Choose later'))
+    await waitFor(() =>
+      expect(lastSaved().data._pending_prompts).toEqual([
+        { prompt: 'lineage', source: 'boons', ref: 'elf' },
+      ])
+    )
+    await userEvent.click(screen.getByText('drop boon'))
+    await waitFor(() => expect(lastSaved().data._pending_prompts).toEqual([]))
+  })
+
   it("opens the sheet's start prompt by itself while its condition holds", async () => {
     mockGetSchema.mockResolvedValue({
       document: { ...DOCUMENT, start_prompt: { prompt: 'level_gain', when: 'len(feats) == 0' } },
@@ -401,7 +452,7 @@ describe('CharacterDetailView — prompts', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Lineage' }))
     expect(await screen.findByRole('dialog', { name: 'Lineage' })).toBeInTheDocument()
-    expect(mockResolve).toHaveBeenCalledWith('demo', ['elf'])
+    expect(mockResolve).toHaveBeenCalledWith('demo', ['elf'], 'c1')
     await userEvent.click(screen.getByLabelText('Drow'))
     await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     await waitFor(() => expect(lastSaved().data._pending_prompts).toEqual([]))
@@ -437,10 +488,79 @@ describe('CharacterDetailView — prompts', () => {
     expect(saved.origin_feat).toEqual({ _ref: 'alert', _source: 'xphb' })
     expect(saved._granted.origin_feat.skills).toEqual(['Perception'])
     expect(mockBrowse).toHaveBeenCalledWith('demo', 'feat', {
+      character_id: 'c1',
       filters: {},
       page: 1,
       page_size: 200,
     })
+  })
+
+  it('keeps what a recording prompt and the prompts it opens add under its record', async () => {
+    await renderView()
+    await userEvent.click(screen.getByText('gain a recorded level'))
+    await userEvent.click(await screen.findByLabelText('Alert'))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByRole('dialog', { name: 'More of the level' })).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Stealth'))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(lastSaved().data.skills).toEqual(['Perception', 'Stealth']))
+    const saved = lastSaved().data
+    expect(saved._records).toEqual({
+      'level:5': {
+        granted: { feats: ['alert'], origin_feat: ['alert'], skills: ['Stealth'] },
+      },
+    })
+    // The pick's own grants stay under the pick.
+    expect(saved._granted).toEqual({ origin_feat: { skills: ['Perception'] } })
+  })
+
+  it('goes Back from a prompt to the one confirmed before it, the sheet put back', async () => {
+    await renderView()
+    await userEvent.click(screen.getByText('gain a recorded level'))
+    await userEvent.click(await screen.findByLabelText('Alert'))
+    // The first prompt of a chain has nothing to go back to.
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByRole('dialog', { name: 'More of the level' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('dialog', { name: 'Recorded level' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('Alert')).toBeChecked()
+    // What it picked and granted is taken back: none of it was there before.
+    await waitFor(() =>
+      expect(lastSaved().unset).toEqual(
+        expect.arrayContaining(['feats', 'origin_feat', 'skills', '_records'])
+      )
+    )
+    expect(lastSaved().data.feats).toBeUndefined()
+    // Asked again, it goes on as the first time.
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByRole('dialog', { name: 'More of the level' })).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Stealth'))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(lastSaved().data.skills).toEqual(['Perception', 'Stealth']))
+    expect(lastSaved().data._records).toEqual({
+      'level:5': {
+        granted: { feats: ['alert'], origin_feat: ['alert'], skills: ['Stealth'] },
+      },
+    })
+  })
+
+  it('keeps a skipped page for later as the prompt it names, under the same record', async () => {
+    await renderView()
+    await userEvent.click(screen.getByText('gain a paged level'))
+    await userEvent.click(await screen.findByLabelText('Alert'))
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('Skill · 2 of 2')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Skip, choose later' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() =>
+      expect(lastSaved().data._pending_prompts).toEqual([
+        { prompt: 'recorded_more', record: 'level:5' },
+      ])
+    )
+    expect(lastSaved().data.feats).toEqual([
+      expect.objectContaining({ _ref: 'alert', _per: { from_level: 5 } }),
+    ])
   })
 
   it('grants what a prompt names, as references the catalog has, under the source given', async () => {
@@ -462,7 +582,7 @@ describe('CharacterDetailView — prompts', () => {
     expect(saved._granted).toEqual({
       origin_feat: { features: ['action-surge', 'Tactical Mind'] },
     })
-    expect(mockResolve).toHaveBeenCalledWith('demo', ['action-surge', 'tactical-mind'])
+    expect(mockResolve).toHaveBeenCalledWith('demo', ['action-surge', 'tactical-mind'], 'c1')
   })
 
   it('keeps a grant into the list the same prompt picks into', async () => {
@@ -632,6 +752,8 @@ describe('CharacterDetailView — prompts', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByLabelText('Alert')
     await userEvent.click(screen.getByRole('button', { name: 'Skip, choose later' }))
+    // The fork keeps a skipped last page open until the prompt is confirmed.
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() =>
       expect(lastSaved().data).toMatchObject({

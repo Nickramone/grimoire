@@ -1,13 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LuArrowLeft, LuArrowRight, LuCheck } from 'react-icons/lu'
+import { LuCheck, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 import { goldBtn, ghostBtn, scrim, card, helpText } from './characterStyles'
-import { numberDefault, promptContext, stepLabel } from './sheetPrompts'
-import type { Answers, PromptDocument, SheetPrompt } from './sheetPrompts'
-import { catalogKey, loadCatalog } from './promptCatalog'
-import type { CatalogRead } from './promptCatalog'
-import { promptPages, promptState } from './promptPages'
-import type { PromptPage, StepState } from './promptPages'
+import {
+  entryDefault,
+  isAnswered,
+  isComplete,
+  laterPrompts,
+  loadCatalog,
+  numberDefault,
+  scoresStart,
+  promptContext,
+  shownPages,
+  stepLabel,
+  visibleSteps,
+} from './sheetPrompts'
+import type { Answers, EntryAnswer, PromptDocument, PromptStep, SheetPrompt } from './sheetPrompts'
 import PromptStepControl from './PromptStepControl'
 import type { BrowseEntries } from './promptStepShared'
 import useDialogFocus from '../../hooks/useDialogFocus'
@@ -16,14 +24,6 @@ export type { BrowseEntries } from './promptStepShared'
 
 type Values = Record<string, unknown>
 
-/** How a prompt was confirmed, besides its answers. */
-export interface PromptOutcome {
-  // The `later` prompts of the pages skipped: kept among the choices to make.
-  later: string[]
-  // The pages skipped, by name: to open the prompt again as it was confirmed.
-  skipped: string[]
-}
-
 export interface PromptDialogProps {
   prompt: SheetPrompt
   document: PromptDocument | null | undefined
@@ -31,43 +31,25 @@ export interface PromptDialogProps {
   // The sheet as its formulas read it.
   context: Values
   row?: Values | null
+  // The campaign the character is in now: a `campaign` step starts on it.
+  campaignId?: string
   sourceLabel?: string
   browse?: BrowseEntries
-  // A prompt opened again to be answered anew: its answers, the pages it
-  // skipped, and whether to start on its last page.
-  initialAnswers?: Answers
-  initialSkipped?: string[]
-  startAtEnd?: boolean
-  onConfirm?: (answers: Answers, outcome: PromptOutcome) => void
+  // Confirmed: the answers, the pages skipped and the prompts they keep for later.
+  onConfirm?: (answers: Answers, skipped: string[], later: string[]) => void
   onSkip?: () => void
-  // Back from a paged prompt's first page: take back the prompt before it.
+  // Back from the first page: to the prompt confirmed before this one.
   onBack?: () => void
-}
-
-const disabledGold = { ...goldBtn, opacity: 0.55, cursor: 'default' }
-
-// The pages with a step showing, each with its steps.
-function shownPages(pages: PromptPage[], steps: StepState[]) {
-  const byKey = new Map(steps.map((state) => [state.step.key, state]))
-  return pages
-    .map((page) => ({
-      page,
-      steps: page.keys.map((key) => byKey.get(key)).filter((state): state is StepState => !!state),
-    }))
-    .filter((shown) => shown.steps.length)
+  // Opened again by Back: the answers given and the pages skipped, on its last page.
+  resume?: { answers: Answers; skipped: string[] }
 }
 
 /**
  * Asks the questions of one of the sheet's `prompts`: the steps showing for
- * the answers given so far, each with its own control. A `paged` prompt shows
- * them a page at a time, with Back and Next; Next waits for the page's own
- * answers, and a page `pages` gives a `later` prompt can be skipped, to be
- * chosen later. Confirming needs every step showing answered, skipped pages
- * aside; putting the whole prompt off is always allowed, and the sheet keeps
- * it to open again later.
- *
- * The catalog each catalog step chooses from is read once, as the dialog
- * opens, and its `filter` worked out again at every answer.
+ * the answers given so far, each with its own control - all on one page, or a
+ * page at a time when the prompt is `paged`, with Back and Next. Confirming
+ * needs every step showing answered but those on the pages skipped; skipping
+ * the whole prompt is always allowed, and the sheet keeps it to open later.
  *
  * Like the `choose` dialog it extends, it knows nothing about what it asks:
  * every question, option and limit comes from the sheet's data.
@@ -78,114 +60,88 @@ export default function PromptDialog({
   data,
   context,
   row,
+  campaignId,
   sourceLabel,
   browse,
-  initialAnswers,
-  initialSkipped,
-  startAtEnd = false,
   onConfirm,
   onSkip,
   onBack,
+  resume,
 }: PromptDialogProps) {
   const { t } = useTranslation()
-  // Numbers start from their worked-out default, which counts as an answer.
-  // A prompt opened again keeps its answers, and a number it lacks - on a
-  // page skipped before - starts from its default too.
+  // Numbers start from their worked-out default, which counts as an answer. A
+  // prompt opened again keeps its answers, and a number it lacks - on a page
+  // skipped before - starts from its default too.
   const [answers, setAnswers] = useState<Answers>(() => {
-    const start: Answers = { ...(initialAnswers || {}) }
+    const start: Answers = { ...(resume?.answers || {}) }
     for (const step of prompt.steps || []) {
-      if (step?.type !== 'number' || step.key in start) continue
+      if (!step || step.key in start) continue
+      if (step.type === 'campaign') start[step.key] = campaignId || ''
+      if (step.type === 'scores')
+        start[step.key] = scoresStart(step, promptContext(context, start, row))
+      if (step.type !== 'number') continue
       const value = numberDefault(step, promptContext(context, start, row))
       if (value !== undefined) start[step.key] = value
     }
     return start
   })
-  const pages = useMemo(() => promptPages(prompt), [prompt])
-  // Where it opens: its first page, or its last when taken back to be
-  // answered again - asked again, should that page have been skipped.
-  const [opening] = useState(() => {
-    const steps = promptState(prompt, { context, answers, row, document, data }).steps
-    const first = shownPages(pages, steps)
-    const page = (startAtEnd ? first[first.length - 1] : first[0])?.page.name ?? ''
-    return { page, skipped: (initialSkipped || []).filter((name) => name !== page) }
-  })
-  const [skipped, setSkipped] = useState(() => new Set(opening.skipped))
-  const [pageName, setPageName] = useState(opening.page)
-  const [catalogs, setCatalogs] = useState<Record<string, CatalogRead>>({})
-  const paged = Boolean(prompt.paged)
 
-  // Every catalog the prompt reads, read once as it opens; two steps asking
-  // for the same content type with the same fixed filters share a read.
+  // The catalog each `entry` step chooses from, read once when the dialog
+  // opens - every step's, shown yet or not - and filtered again at each answer.
+  const catalogs = useRef(new Map<string, Promise<EntryAnswer[]>>())
+  const loadEntries = useCallback(
+    (step: PromptStep): Promise<EntryAnswer[]> => {
+      const contentType = step.content_type || ''
+      if (!browse || !contentType) return Promise.resolve([])
+      const filters = step.filters || {}
+      const key = `${contentType} ${JSON.stringify(filters)}`
+      let loading = catalogs.current.get(key)
+      if (!loading) {
+        loading = loadCatalog((page, size) => browse(contentType, filters, page, size))
+        // A failed read is tried again by the next step asking for it.
+        loading.catch(() => catalogs.current.delete(key))
+        catalogs.current.set(key, loading)
+      }
+      return loading
+    },
+    [browse]
+  )
   useEffect(() => {
-    let cancelled = false
-    const wanted = new Map<string, (typeof prompt.steps)[number]>()
     for (const step of prompt.steps || []) {
-      const key = step ? catalogKey(step) : undefined
-      if (key && !wanted.has(key)) wanted.set(key, step)
+      if (step?.type === 'entry' || step?.type === 'entries') loadEntries(step).catch(() => {})
     }
-    for (const [key, step] of wanted) {
-      const read: Promise<CatalogRead> = browse
-        ? loadCatalog(step, browse).catch((e: Error) => ({ error: e.message }))
-        : Promise.resolve([])
-      void read.then((found) => {
-        if (!cancelled) setCatalogs((prev) => ({ ...prev, [key]: found }))
-      })
+  }, [prompt, loadEntries])
+
+  // An `entry` step with a `default` starts on that entry, once its catalog is
+  // read, unless it was answered meanwhile; a prompt opened again keeps its
+  // answers.
+  useEffect(() => {
+    if (resume) return
+    let live = true
+    for (const step of prompt.steps || []) {
+      const id = step ? entryDefault(step, promptContext(context, {}, row)) : undefined
+      if (!id) continue
+      loadEntries(step)
+        .then((entries) => {
+          const found = entries.find((entry) => entry._ref === id)
+          if (!live || !found) return
+          setAnswers((prev) => (step.key in prev ? prev : { ...prev, [step.key]: found }))
+        })
+        .catch(() => {})
     }
     return () => {
-      cancelled = true
+      live = false
     }
-  }, [browse, prompt])
+    // Worked out once, when the dialog opens, as the numbers' defaults are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prompt, loadEntries])
 
-  const state = promptState(prompt, {
-    context,
-    answers,
-    row,
-    document,
-    data,
-    catalogs,
-    skipped,
-  })
-
-  // A choice the `filter` no longer lets through - its prerequisite unticked,
-  // an earlier answer changed - is let go.
-  const dropped = state.dropped
-  useEffect(() => {
-    if (!Object.keys(dropped).length) return
-    setAnswers((prev) => {
-      const next = { ...prev }
-      for (const [key, value] of Object.entries(dropped)) {
-        if (value === undefined) delete next[key]
-        else next[key] = value
-      }
-      return next
-    })
-  }, [dropped])
-
-  const shown = shownPages(pages, state.steps)
-  // The page on show; should it no longer have a step showing, the next one
-  // that does, in the prompt's order.
-  let index = shown.findIndex((item) => item.page.name === pageName)
-  if (index < 0) {
-    const order = pages.findIndex((page) => page.name === pageName)
-    index = shown.findIndex((item) => pages.indexOf(item.page) >= order)
-    if (index < 0) index = shown.length - 1
-  }
-  const current = shown[index]
-  const last = index >= shown.length - 1
-  const pageDone = Boolean(current?.steps.every((step) => step.answered))
-  const complete = shown.length > 0 && state.steps.every((step) => step.answered)
-
-  // A new page is announced from its top.
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const firstPage = useRef(true)
-  useEffect(() => {
-    if (firstPage.current) {
-      firstPage.current = false
-      return
-    }
-    bodyRef.current?.scrollTo?.({ top: 0 })
-    bodyRef.current?.focus()
-  }, [pageName])
+  // How many entries each `entries` step found: it asks for no more.
+  const [available, setAvailable] = useState<Record<string, number>>({})
+  // The page showing - the last, when Back opens the prompt again - and the
+  // pages skipped to choose later.
+  const [pageIndex, setPageIndex] = useState(resume ? Number.MAX_SAFE_INTEGER : 0)
+  const [skipped, setSkipped] = useState<string[]>(resume?.skipped || [])
 
   // Focus moves into the prompt when it opens, Tab stays inside it, and it
   // goes back to whatever opened it afterwards. Escape puts the prompt off -
@@ -193,19 +149,22 @@ export default function PromptDialog({
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialogFocus(dialogRef, { onClose: onSkip })
 
+  const steps = visibleSteps(prompt, context, answers, row)
+  const pages = shownPages(prompt, steps)
+  const current = Math.max(0, Math.min(pageIndex, pages.length - 1))
+  const page = pages[current]
+  const last = current >= pages.length - 1
+  const complete = isComplete(prompt, context, answers, document, data, row, available, skipped)
   const answer = (key: string, value: unknown) => {
     // Answering a skipped page's question asks the page again, as going back
-    // to it does: a skipped page's answers are set aside, so its controls
-    // would otherwise take nothing. A page can be on show skipped when the
-    // one after it disappears and leaves it the last.
-    const page = pages.find((item) => item.keys.includes(key))
-    if (page && skipped.has(page.name)) {
-      setSkipped((prev) => {
-        const next = new Set(prev)
-        next.delete(page.name)
-        return next
-      })
-    }
+    // to it does: a page can be left on show skipped when the ones after it
+    // stop showing.
+    const owner =
+      value === undefined
+        ? undefined
+        : pages.find((item) => item.steps.some((step) => step.key === key))
+    if (owner && skipped.includes(owner.id))
+      setSkipped((prev) => prev.filter((id) => id !== owner.id))
     setAnswers((prev) => {
       const next = { ...prev }
       if (value === undefined) delete next[key]
@@ -214,99 +173,69 @@ export default function PromptDialog({
     })
   }
 
-  // `showing` is the pages on show as it confirms: a skip can hide some.
-  const outcome = (showing: typeof shown, skippedNow: Set<string>): PromptOutcome => {
-    const pagesSkipped = showing
-      .map((item) => item.page)
-      .filter((page) => skippedNow.has(page.name))
-    return {
-      later: [
-        ...new Set(pagesSkipped.map((page) => page.later).filter((name): name is string => !!name)),
-      ],
-      skipped: pagesSkipped.map((page) => page.name),
-    }
+  // Each step reads the answers of the steps showing before it, on any page.
+  const contexts: Record<string, ReturnType<typeof promptContext>> = {}
+  const before: Answers = {}
+  for (const step of steps) {
+    contexts[step.key] = promptContext(context, { ...before }, row)
+    before[step.key] = answers[step.key]
   }
+  const skippedHere = !!page && skipped.includes(page.id)
+  const pageDone =
+    !!page &&
+    (skippedHere ||
+      page.steps.every((step) =>
+        isAnswered(step, answers[step.key], contexts[step.key], document, data, available[step.key])
+      ))
+  const pageInfo = page ? prompt.pages?.[page.id] : undefined
+  const canSkipPage = !!pageInfo?.later && !skippedHere
+  const paging = !!prompt.paged && pages.length > 1
 
-  const goTo = (target: number) => {
-    const page = shown[target]?.page
-    if (page) goToPage(page)
+  const goTo = (index: number) => {
+    // A skipped page come back to is asked again.
+    const target = pages[index]
+    if (target) setSkipped((prev) => prev.filter((id) => id !== target.id))
+    setPageIndex(index)
   }
-
-  const goToPage = (page: PromptPage) => {
-    // A skipped page gone back to is asked again.
-    if (skipped.has(page.name)) {
-      setSkipped((prev) => {
-        const next = new Set(prev)
-        next.delete(page.name)
-        return next
-      })
-    }
-    setPageName(page.name)
-  }
-
-  const back = () => {
-    if (index > 0) goTo(index - 1)
-    else onBack?.()
-  }
-
-  // Skipping a page drops what it was answering; its `later` prompt asks it
-  // again. The pages after it are the ones still showing once its answers are
-  // gone - a page that only followed from them goes too. With none left,
-  // skipping confirms when nothing else is waiting, and otherwise goes to the
-  // page that is.
   const skipPage = () => {
-    if (!current) return
-    const nextSkipped = new Set(skipped).add(current.page.name)
-    const nextAnswers = { ...answers }
-    for (const key of current.page.keys) delete nextAnswers[key]
-    setSkipped(nextSkipped)
-    setAnswers(nextAnswers)
-    const after = promptState(prompt, {
-      context,
-      answers: nextAnswers,
-      row,
-      document,
-      data,
-      catalogs,
-      skipped: nextSkipped,
-    })
-    const remaining = shownPages(pages, after.steps)
-    const order = pages.indexOf(current.page)
-    const following = remaining.findIndex((item) => pages.indexOf(item.page) > order)
-    if (following >= 0) {
-      goToPage(remaining[following].page)
-      return
-    }
-    if (after.steps.length && after.steps.every((step) => step.answered)) {
-      onConfirm?.(after.answers, outcome(remaining, nextSkipped))
-      return
-    }
-    const waiting = remaining.find((item) => item.steps.some((step) => !step.answered))
-    if (waiting) goToPage(waiting.page)
+    if (!page) return
+    for (const step of page.steps) answer(step.key, undefined)
+    setSkipped((prev) => (prev.includes(page.id) ? prev : [...prev, page.id]))
+    if (!last) setPageIndex(current + 1)
+  }
+  const confirmAll = () => {
+    // Only the pages still showing count as skipped.
+    const shown = skipped.filter((id) => pages.some((item) => item.id === id))
+    onConfirm?.(answers, shown, laterPrompts(prompt, shown))
   }
 
-  const rendered = (current?.steps || []).map((item) => {
-    const heading = stepLabel(item.step, item.context)
+  const rendered = (page?.steps || []).map((step) => {
+    const stepContext = contexts[step.key]
+    const heading = stepLabel(step, stepContext)
     return (
-      <section key={item.step.key} style={{ display: 'grid', gap: 6 }}>
+      <section key={step.key} style={{ display: 'grid', gap: 6 }}>
         {heading ? <h3 style={{ margin: 0, fontSize: 14 }}>{heading}</h3> : null}
         <PromptStepControl
           // The heading it shows, so a control named after its step (a
           // number's input) is announced as it reads.
-          step={heading ? { ...item.step, label: heading } : item.step}
-          value={item.answer}
-          context={item.context}
+          step={heading ? { ...step, label: heading } : step}
+          value={answers[step.key]}
+          context={stepContext}
           document={document}
           data={data}
-          options={item.options}
-          failed={item.failed}
-          onAnswer={(value) => answer(item.step.key, value)}
+          browse={browse}
+          loadEntries={loadEntries}
+          onAnswer={(value) => answer(step.key, value)}
+          onAvailable={(count) =>
+            setAvailable((prev) =>
+              prev[step.key] === count ? prev : { ...prev, [step.key]: count }
+            )
+          }
         />
       </section>
     )
   })
 
-  const skippable = paged && Boolean(current?.page.later)
   return (
     <div
       ref={dialogRef}
@@ -331,53 +260,53 @@ export default function PromptDialog({
       >
         <div>
           <h2 style={{ margin: 0, fontSize: 16 }}>{prompt.label}</h2>
+          {paging ? (
+            <p style={helpText}>
+              {[
+                pageInfo?.label,
+                t('characters.promptPageOf', { current: current + 1, total: pages.length }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          ) : null}
           {sourceLabel ? (
             <p style={helpText}>{t('characters.chooseFrom', { source: sourceLabel })}</p>
           ) : null}
-          {paged && shown.length > 1 ? (
-            <p style={helpText}>
-              {t('characters.promptPageOf', { page: index + 1, pages: shown.length })}
-              {current?.page.label ? ` · ${current.page.label}` : ''}
-            </p>
-          ) : null}
         </div>
 
-        <div
-          ref={bodyRef}
-          tabIndex={-1}
-          // A page is a group named after it, so moving to one says where.
-          role={paged ? 'group' : undefined}
-          aria-label={paged ? current?.page.label || prompt.label : undefined}
-          style={{ display: 'grid', gap: 16, overflowY: 'auto', paddingRight: 2, outline: 'none' }}
-        >
-          {rendered}
+        <div style={{ display: 'grid', gap: 16, overflowY: 'auto', paddingRight: 2 }}>
+          {skippedHere ? <p style={helpText}>{t('characters.promptPageSkipped')}</p> : rendered}
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {paged && (index > 0 || onBack) ? (
-              <button type="button" onClick={back} style={ghostBtn}>
-                <LuArrowLeft size={14} />
-                {t('characters.promptBack')}
-              </button>
-            ) : null}
-            <button type="button" onClick={skippable ? skipPage : onSkip} style={ghostBtn}>
-              {skippable ? t('characters.promptSkipPage') : t('characters.chooseLater')}
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+          {current > 0 || onBack ? (
+            <button
+              type="button"
+              onClick={() => (current > 0 ? goTo(current - 1) : onBack?.())}
+              style={ghostBtn}
+            >
+              <LuChevronLeft size={14} />
+              {t('characters.promptBack')}
             </button>
-          </div>
+          ) : null}
+          {/* One way to leave a choice for later, beside Back: the page's own
+              when it can be skipped, else the whole prompt's. */}
+          {canSkipPage ? (
+            <button type="button" onClick={skipPage} style={{ ...ghostBtn, marginRight: 'auto' }}>
+              {t('characters.promptSkipPage')}
+            </button>
+          ) : (
+            <button type="button" onClick={onSkip} style={{ ...ghostBtn, marginRight: 'auto' }}>
+              {t('characters.chooseLater')}
+            </button>
+          )}
           {last ? (
             <button
               type="button"
-              onClick={() => onConfirm?.(state.answers, outcome(shown, skipped))}
+              onClick={confirmAll}
               disabled={!complete}
-              style={complete ? goldBtn : disabledGold}
+              style={complete ? goldBtn : { ...goldBtn, opacity: 0.55, cursor: 'default' }}
             >
               <LuCheck size={14} />
               {t('characters.promptConfirm')}
@@ -385,12 +314,12 @@ export default function PromptDialog({
           ) : (
             <button
               type="button"
-              onClick={() => goTo(index + 1)}
+              onClick={() => goTo(current + 1)}
               disabled={!pageDone}
-              style={pageDone ? goldBtn : disabledGold}
+              style={pageDone ? goldBtn : { ...goldBtn, opacity: 0.55, cursor: 'default' }}
             >
               {t('characters.promptNext')}
-              <LuArrowRight size={14} />
+              <LuChevronRight size={14} />
             </button>
           )}
         </div>

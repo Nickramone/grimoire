@@ -108,6 +108,21 @@ from .guests import (
 )
 from .wiki_io import export_wiki, import_wiki
 from .wiki_pins import create_pin, delete_pin, update_pin
+from .house_rules import (
+    GmEditsAllOut,
+    HouseRulesOut,
+    get_gm_edits_all,
+    get_house_rules,
+    set_gm_edits_all,
+    set_house_rules,
+)
+from .sources import CampaignSourcesOut, get_campaign_sources, set_campaign_sources
+from .wiki_annotations import (
+    create_annotation,
+    delete_annotation,
+    list_annotations,
+    update_annotation,
+)
 from .gm_screen import (
     apply_gm_screen_preset,
     browse_gm_screen_presets,
@@ -188,6 +203,7 @@ from ._response_schemas import (
     SuggestedResourceOut,
     WikiImportOut,
     WikiMapPinOut,
+    WikiAnnotationOut,
     WikiPageDetailOut,
     WikiPageHiddenOut,
     WikiPageListItem,
@@ -939,6 +955,77 @@ router.add_api_route(
     delete_page,
     methods=["DELETE"],
     summary="Delete a wiki page",
+    status_code=204,
+)
+router.add_api_route(
+    "/{campaign_id}/house-rules",
+    get_house_rules,
+    methods=["GET"],
+    summary="Whether the campaign plays its house rules",
+    response_model=HouseRulesOut,
+)
+router.add_api_route(
+    "/{campaign_id}/house-rules",
+    set_house_rules,
+    methods=["PUT"],
+    summary="GM: switch the campaign's house rules on or off",
+    response_model=HouseRulesOut,
+)
+router.add_api_route(
+    "/{campaign_id}/gm-edits-all",
+    get_gm_edits_all,
+    methods=["GET"],
+    summary="Whether the campaign's GM edits every character sheet at the table",
+    response_model=GmEditsAllOut,
+)
+router.add_api_route(
+    "/{campaign_id}/gm-edits-all",
+    set_gm_edits_all,
+    methods=["PUT"],
+    summary="GM: edit every character sheet at the table, whatever each player chose",
+    response_model=GmEditsAllOut,
+)
+router.add_api_route(
+    "/{campaign_id}/sources",
+    get_campaign_sources,
+    methods=["GET"],
+    summary="GM: the books the campaign's characters build from, with the catalog's",
+    response_model=CampaignSourcesOut,
+)
+router.add_api_route(
+    "/{campaign_id}/sources",
+    set_campaign_sources,
+    methods=["PUT"],
+    summary="GM: set the books the campaign admits, or null to admit every book",
+    response_model=CampaignSourcesOut,
+)
+router.add_api_route(
+    "/{campaign_id}/wiki/{page_id}/annotations",
+    list_annotations,
+    methods=["GET"],
+    summary="List the notes on a wiki page this user can see",
+    response_model=list[WikiAnnotationOut],
+)
+router.add_api_route(
+    "/{campaign_id}/wiki/{page_id}/annotations",
+    create_annotation,
+    methods=["POST"],
+    summary="Leave a note on a wiki page",
+    status_code=201,
+    response_model=WikiAnnotationOut,
+)
+router.add_api_route(
+    "/{campaign_id}/wiki/{page_id}/annotations/{annotation_id}",
+    update_annotation,
+    methods=["PATCH"],
+    summary="Edit, or (GM) hide, a note on a wiki page",
+    response_model=WikiAnnotationOut,
+)
+router.add_api_route(
+    "/{campaign_id}/wiki/{page_id}/annotations/{annotation_id}",
+    delete_annotation,
+    methods=["DELETE"],
+    summary="Delete your note on a wiki page",
     status_code=204,
 )
 router.add_api_route(

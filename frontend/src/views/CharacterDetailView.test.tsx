@@ -392,3 +392,49 @@ describe('CharacterDetailView', () => {
     expect(await screen.findByText(/nope/)).toBeInTheDocument()
   })
 })
+
+describe('CharacterDetailView — values the party shares', () => {
+  const PARTY_DOCUMENT = {
+    id: 'dnd-5e',
+    name: 'D&D 5e',
+    fields: {
+      party_gp: { type: 'number', label: 'Party GP', default: 0, from_campaign: 'party:gp' },
+    },
+    layout: [{ title: 'Coins', fields: ['party_gp'] }],
+  }
+  const PARTY_CHARACTER = { ...CHARACTER, data: { party_gp: 10 }, computed: {} }
+
+  beforeEach(() => {
+    mockGet.mockResolvedValue(PARTY_CHARACTER)
+    mockGetSchema.mockResolvedValue({ document: PARTY_DOCUMENT })
+  })
+
+  it('sends the value the sheet showed, so a stale edit is refused', async () => {
+    const user = userEvent.setup()
+    mockUpdate.mockResolvedValue({ ...PARTY_CHARACTER, data: { party_gp: 15 } })
+    renderView()
+    const input = await screen.findByLabelText('Party GP')
+    await user.clear(input)
+    await user.type(input, '15')
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalled(), { timeout: 3000 })
+    const [, body] = mockUpdate.mock.calls[0]!
+    expect(body.party_seen).toEqual({ party_gp: 10 })
+  })
+
+  it("takes the party's value and says so when someone changed it meanwhile", async () => {
+    const user = userEvent.setup()
+    mockUpdate.mockResolvedValue({
+      ...PARTY_CHARACTER,
+      data: { party_gp: 40 },
+      party_conflicts: ['party_gp'],
+    })
+    renderView()
+    const input = await screen.findByLabelText('Party GP')
+    await user.clear(input)
+    await user.type(input, '5')
+    await waitFor(() => expect(screen.getByLabelText('Party GP')).toHaveValue(40), {
+      timeout: 3000,
+    })
+    expect(screen.getByText(/changed the party's values meanwhile/)).toBeInTheDocument()
+  })
+})

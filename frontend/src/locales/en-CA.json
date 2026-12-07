@@ -9,6 +9,8 @@
   "nav": {
     "library": "Library",
     "armory": "Armoury",
+    "compendium": "Compendium",
+    "bestiary": "Bestiary",
     "maps": "Maps",
     "tokens": "Tokens",
     "search": "Search",
@@ -1524,6 +1526,7 @@
       "viewModeTokens": "Tokens",
       "viewModeAudio": "Audio",
       "viewModeModels": "Models",
+      "viewModeCompendium": "Compendium",
       "recentLimit": "Recently opened books",
       "recentLimitHint": "How many recently opened books to remember (0–{{max}}). Set to 0 to hide the section."
     },
@@ -1582,6 +1585,7 @@
       "description": "Hide sections from the sidebar and mobile navigation for all users.",
       "hideLibrary": "Hide Library",
       "hideArmory": "Hide Armoury",
+      "hideCompendium": "Hide Compendium",
       "hideMaps": "Hide Maps",
       "hideTokens": "Hide Tokens",
       "hideCampaigns": "Hide Campaigns",
@@ -2336,6 +2340,11 @@
       "system": "System",
       "gmCampaignType": "GM Campaign",
       "personalCampaignType": "Personal Campaign",
+      "houseRules": "House rules",
+      "houseRulesOn": "on",
+      "houseRulesOff": "off",
+      "gmEditsAll": "GM edits every sheet",
+      "gmEditsAllHelp": "The campaign's GM can edit every character sheet at this table, whatever each player chose.",
       "members": "Members",
       "invite": "Invite",
       "noMembers": "No members yet. Invite players above.",
@@ -2372,7 +2381,21 @@
     "leaveHint": "Remove yourself from this campaign. The GM keeps the campaign and its notes.",
     "leaveConfirm": "Leave \"{{name}}\"? You will lose access to its resources, wiki, and schedule. The GM can invite you back.",
     "actionsMenu": "Campaign actions",
-    "openGmScreen": "GM screen"
+    "openGmScreen": "GM screen",
+    "sources": {
+      "label": "Sources",
+      "every": "every book",
+      "restricted": "limited",
+      "edit": "Change",
+      "title": "Sources the table builds from",
+      "hint": "Characters at this table are offered only the ticked books, one list per kind of entry. A book imported later stays out until you tick it. The campaign's own rulesets are always in, and anything already on a sheet stays.",
+      "none": "No installed sheet declares where its entries come from.",
+      "all": "All",
+      "clear": "None",
+      "noSource": "no source",
+      "admitAll": "Admit every book",
+      "saveFailed": "The sources could not be saved."
+    }
   },
   "campaignEditor": {
     "titleNew": "New Campaign",
@@ -3030,7 +3053,29 @@
     "shareReadFor": "Read access for {{name}}",
     "shareWriteFor": "Write access for {{name}}",
     "shareReadLocked": "Read is included with write access",
-    "importFolderEmpty": "That folder has no Markdown files in it."
+    "importFolderEmpty": "That folder has no Markdown files in it.",
+    "saveHint": "Save and close. Ctrl+S saves and keeps you writing.",
+    "leaveConfirm": "Leave without saving? A draft is kept in this browser.",
+    "discardConfirm": "Discard this edit? Anything saved automatically since you started is undone too.",
+    "saveStatus": {
+      "saved": "Saved",
+      "unsaved": "Unsaved changes",
+      "draft": "Draft kept in this browser. Save to update the page.",
+      "failed": "Not saved",
+      "conflict": "This page was changed somewhere else. Save to replace that version with yours.",
+      "shared": "Other people can see this page now. Save to show them your changes."
+    },
+    "draft": {
+      "heading": "Unsaved changes to \"{{title}}\"",
+      "savedAt": "Kept in this browser since {{date}}.",
+      "outdated": "The page has been saved since, so restoring this replaces newer text.",
+      "text": "Unsaved text",
+      "discard": "Discard draft",
+      "restore": "Restore draft",
+      "review": "Review",
+      "newPage": "You have an unsaved new page.",
+      "thisPage": "You have unsaved changes to this page."
+    }
   },
   "wikiMap": {
     "newMapPage": "New map page",
@@ -4026,6 +4071,7 @@
     "moveRowUp": "Move row up",
     "moveRowDown": "Move row down",
     "listEmpty": "Nothing here yet.",
+    "orderHandle": "Drag to reorder",
     "browseCatalog": "Browse catalogue",
     "searchCatalog": "Search the catalogue",
     "filters": "Filters",
@@ -4132,7 +4178,8 @@
     "promptBack": "Back",
     "promptNext": "Next",
     "promptSkipPage": "Skip, choose later",
-    "promptPageOf": "Page {{page}} of {{pages}}",
+    "promptPageSkipped": "Skipped: it waits among the choices to make.",
+    "promptPageOf": "{{current}} of {{total}}",
     "promptTooMany_one": "{{count}} too many: untick one",
     "promptTooMany_other": "{{count}} too many: untick some",
     "promptPatterns": "Spread {{patterns}} · {{count}} point left",
@@ -4144,8 +4191,15 @@
     "promptShowDetails": "Show details of {{name}}",
     "promptHideDetails": "Hide details of {{name}}",
     "promptUseAverage": "Use average ({{value}})",
+    "promptPointsLeft": "Points left: {{left}} of {{budget}}",
+    "promptScore": "Score",
+    "promptBonus": "Bonus",
+    "promptTotal": "Total",
+    "promptScoreUp": "Raise {{name}}",
+    "promptScoreDown": "Lower {{name}}",
     "promptPending": "Choices to make:",
     "promptDismiss": "Dismiss {{name}}",
+    "promptChooseNow": "Choose {{name}} now",
     "overrideValue": "Set {{label}}",
     "overriddenValue": "{{label}}: {{value}}, set by you",
     "overrideHint": "Calculated. Click to set your own value.",
@@ -4201,6 +4255,8 @@
     "gmEditing": "A player's character - you can edit it as GM",
     "gmCanEdit": "Let the GM edit",
     "gmCanEditHelp": "Lets this campaign's GM edit the sheet too. Other players can still only read it. Turns off if the character moves to another campaign.",
+    "gmEditsAllHelp": "The campaign's GM edits every sheet at this table: the GM switched it on in the campaign.",
+    "partyConflict": "Someone at the table changed the party's values meanwhile: the sheet now shows theirs. Make your change again if it still applies.",
     "sortCampaign": "Campaign",
     "yourCharacters": "Your characters",
     "partyMembers": "Party members",
@@ -4216,6 +4272,8 @@
     "giveToPlayer": "Give to player…",
     "giveToPlayerHelp": "Hand this character to a player at your table. You can keep editing it until they switch that off.",
     "confirmGive": "Give {{name}} to {{player}}? It becomes their character. You can keep editing it until they switch that off.",
+    "outOfSource": "out of source",
+    "outOfSourceHint": "From a book this campaign does not admit: it stays and counts, but is no longer offered.",
     "installForEveryone": "Install for everyone",
     "updateForEveryone": "Update everyone to v{{version}}",
     "installedForEveryone": "Installed for everyone",
@@ -4456,6 +4514,7 @@
     "readOnly": "Read only (recommended)",
     "readOnlyHint": "It can read everything your account can read, and change nothing.",
     "customise": "Customize",
+    "writeHint": "With Read and write, the app can add wiki pages, bookmarks and tags. It can't edit or delete anything.",
     "cannotApprove": "You can't allow this, because API keys aren't turned on for your account. You can still deny it, so the app stops waiting.",
     "eitherWay": "Either answer sends you to {{host}}.",
     "denyGoesTo": "Deny sends you to {{host}}.",
@@ -5068,7 +5127,14 @@
       "pickField": "Choose a value...",
       "computed": "worked out",
       "add": "Add",
-      "includeInactive": "Show retired and dead characters too"
+      "includeInactive": "Show retired and dead characters too",
+      "shared": "Party coins",
+      "sharedEdited": "Last edit: {{who}}",
+      "sharedHistory": "History",
+      "sharedMagicItems": "Party magic items",
+      "sharedList": "Party: {{name}}",
+      "sharedListEmpty": "Nothing yet.",
+      "attuned": "attuned"
     },
     "resets": {
       "label": "Clears",
@@ -5124,7 +5190,33 @@
       "sourceUnreadable": "One of the preset catalogues couldn't be read."
     }
   },
+  "wikiNotes": {
+    "title": "Notes",
+    "titleCount": "Notes ({{count}})",
+    "text": "Note text",
+    "placeholder": "Write a note on this page…",
+    "visibility": "Who can read it",
+    "vis": {
+      "party": "The party",
+      "gm": "Me and the GM",
+      "self": "Only me"
+    },
+    "add": "Add note",
+    "edit": "Edit note",
+    "delete": "Delete note",
+    "deleteConfirm": "Delete this note?",
+    "hide": "Hide from the party",
+    "unhide": "Show to the party",
+    "hiddenByGm": "Hidden from the party",
+    "you": "You",
+    "unknownAuthor": "Former member",
+    "showMine": "Only mine",
+    "showAll": "All notes",
+    "loadFailed": "The notes could not be loaded.",
+    "retry": "Retry"
+  },
   "compendium": {
+    "title": "Compendium",
     "tab": "Compendium",
     "booksTab": "Books",
     "systemSections": "System sections",
@@ -5141,6 +5233,7 @@
     "searchAll": "Search the compendium",
     "searchResults": "Compendium search results",
     "filters": "Filters",
+    "any": "Any",
     "filterAny": "Any",
     "noEntries": "No entries match.",
     "pages": "Pages",
@@ -5163,6 +5256,16 @@
     "characterSheets": "Character sheets",
     "newCharacterOn": "New character on {{name}}",
     "sheetNotInstalled": "You do not have this sheet installed"
+  },
+  "bestiary": {
+    "title": "Bestiary"
+  },
+  "compendiumShortcut": {
+    "pick": "Choose a compendium",
+    "pickBestiary": "Choose a bestiary",
+    "none": "No system you can see has a compendium yet. A GM links content to a system from its Edit page.",
+    "noneBestiary": "No bestiary yet. A bestiary is a GM-only system linked to a monsters sheet.",
+    "notFound": "This entry is not in any compendium you can see."
   },
   "media": {
     "shelf": {

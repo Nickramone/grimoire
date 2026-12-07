@@ -523,6 +523,29 @@ class TestGlobalSearch:
             db.commit()
             db.close()
 
+    def test_a_system_with_only_a_sheet_is_searched(
+        self, client, admin_headers, player_headers, system
+    ):
+        _install_sheet(client, admin_headers, server_wide="true")
+        assert _link(client, admin_headers, system.id, sheet_ids=[SHEET_ID]).status_code == 200
+        db = SessionLocal()
+        try:
+            rules = Ruleset(name="House rules", schema_id=SHEET_ID)
+            db.add(rules)
+            db.flush()
+            db.add(RulesetEntry(ruleset_id=rules.id, schema_id=SHEET_ID, content_type="spell",
+                                entry_id="firebolt", name="Fire Bolt",
+                                data={"name": "Fire Bolt", "level": 0}))
+            db.commit()
+        finally:
+            db.close()
+        body = client.get(
+            "/api/compendium/search", params={"q": "fire"}, headers=player_headers
+        ).json()
+        assert [(row["name"], row["systems"]) for row in body["results"]] == [
+            ("Fire Bolt", [{"id": system.id, "name": system.name}])
+        ]
+
     def test_a_short_query_finds_nothing(self, client, player_headers, srd):
         body = client.get("/api/compendium/search", params={"q": "f"}, headers=player_headers)
         assert body.json() == {"results": []}

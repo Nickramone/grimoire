@@ -432,6 +432,35 @@ def _fn_at(value: Any, index: Any, prop: Any = None, entries: Any = None) -> Any
     return "" if found_value is None else found_value
 
 
+_NUMBER_TEXT = re.compile(r"-?\d+(\.\d+)?")
+
+
+def _fn_by_level(table: Any, level: Any) -> Any:
+    """The value a level reaches in a `'level:value'` table.
+
+    `by_level('1:2,3:3,6:4', 5)` is 3: the pairs are separated by commas, and
+    the one with the highest level not above `level` wins. A numeric value comes
+    back as a number, anything else as text (`'1:long,5:short'`). Below the
+    first level, an empty table or a non-text reads as ``""``, which is 0 in
+    arithmetic; a malformed pair is skipped.
+    """
+    if not isinstance(table, str):
+        return ""
+    reached = math.floor(_to_number(level))
+    best_level, best_value = None, ""
+    for pair in table.split(","):
+        key, sep, raw = pair.partition(":")
+        key, raw = key.strip(), raw.strip()
+        if not sep or not re.fullmatch(r"-?\d+", key):
+            continue
+        at_level = int(key)
+        if at_level <= reached and (best_level is None or at_level >= best_level):
+            best_level, best_value = at_level, raw
+    if _NUMBER_TEXT.fullmatch(best_value):
+        return _to_number(best_value)
+    return best_value
+
+
 FUNCTIONS: dict[str, Callable[..., Any]] = {
     "floor": _fn_floor,
     "ceil": _fn_ceil,
@@ -456,6 +485,7 @@ FUNCTIONS: dict[str, Callable[..., Any]] = {
     "count_refs": _fn_count_refs,
     "sum_qty": _fn_sum_qty,
     "at": _fn_at,
+    "by_level": _fn_by_level,
 }
 
 #: Functions that read resolved catalog entries. `_eval_node` passes the table
@@ -478,6 +508,11 @@ _ENTRY_AWARE: frozenset = frozenset({"ref", "sum_refs", "count_refs", "sum_qty",
 #: The name a per-row formula reads its row through. Inside these forms it
 #: shadows a field of the same name.
 ROW_NAME = "row"
+
+#: Inside a per-row form, the row of the scope around it (an enclosing form's
+#: row, or a `<g-repeat>`'s), so a nested form can match its rows against it:
+#: `count_each(items, row._ref == outer.source_ref)` (Nickramone fork).
+OUTER_NAME = "outer"
 
 #: Rows a single form will visit; past it the remaining rows are ignored. A
 #: list field is far shorter in practice, and nested forms multiply.
@@ -819,6 +854,11 @@ def _lookup(path: list[str], context: dict) -> Any:
     if work is not None and work.rows:
         if path[0] == ROW_NAME:
             current = {ROW_NAME: work.rows[-1]}
+        elif path[0] == OUTER_NAME:
+            # The enclosing form's row, or outside any other form the row the
+            # context carries (a `<g-repeat>`'s).
+            outer = work.rows[-2] if len(work.rows) > 1 else context.get(ROW_NAME)
+            current = {OUTER_NAME: outer}
         value = _lookup_in(path, current)
         work.spend(_value_cost(value))
         return value
@@ -991,8 +1031,8 @@ def evaluate(source: Any, context: dict, default: Any = 0) -> Any:
 def referenced_names(node: tuple) -> set[str]:
     """Every top-level field name an AST reads, for dependency ordering.
 
-    Inside a per-row form's row formulas `row` names the row, not a field, so
-    it is left out there.
+    Inside a per-row form's row formulas `row` and `outer` name rows, not
+    fields, so they are left out there.
     """
     found: set[str] = set()
     stack: list[tuple[Any, bool]] = [(node, False)]
@@ -1003,7 +1043,7 @@ def referenced_names(node: tuple) -> set[str]:
                 stack.extend((item, in_row) for item in current)
             continue
         if current[0] == "name":
-            if not (in_row and current[1][0] == ROW_NAME):
+            if not (in_row and current[1][0] in (ROW_NAME, OUTER_NAME)):
                 found.add(current[1][0])
             continue
         if current[0] == "call" and current[1] in _EACH_FORMS and current[2]:

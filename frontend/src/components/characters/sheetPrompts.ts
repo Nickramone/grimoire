@@ -1,12 +1,21 @@
 import { createContext } from 'react'
-import { buildContext, computeValues, evaluate, toNumber } from './expressions'
-import type { ExprContext, ExpressionDocument } from './expressions'
-import { GRANTED_KEY, asList as listOf, grantInto, rowKey, sameKey } from './onPick'
+import { buildContext, computeValues, evaluate, parse, toNumber } from './expressions'
+import type { ExprContext, ExprNode, ExpressionDocument } from './expressions'
+import {
+  GRANTED_KEY,
+  asList as listOf,
+  grantInto,
+  parallelList,
+  perEntryAt,
+  rowKey,
+  sameKey,
+} from './onPick'
 import type { ResolvedRefs } from './onPick'
 import { planAction } from './sheetActions'
 import { startEntryRow } from './entryRows'
 import type { EntryListDefinition, SheetValues } from './entryRows'
 import type { ActionStep } from './sheetActions'
+import { PENDING_PROMPTS_KEY, RECORDS_KEY, recordsOf, withRecord } from './sheetRecords'
 import type { FieldDefinition } from './FieldRenderer'
 
 /**
@@ -24,11 +33,19 @@ import type { FieldDefinition } from './FieldRenderer'
 
 type Values = Record<string, unknown>
 
-export const PENDING_PROMPTS_KEY = '_pending_prompts'
+export { PENDING_PROMPTS_KEY }
 
-export type PromptStepType = 'choose' | 'distribute' | 'entry' | 'entries' | 'number' | 'select'
+// The most catalog entries an `entry` step reads, in pages of the catalog's
+// largest size. A feat list is a few hundred; a filter narrows the rest.
+const ENTRY_PAGE_SIZE = 200
+const ENTRY_MAX_PAGES = 10
+
+export type PromptStepType =
+  'campaign' | 'choose' | 'distribute' | 'entry' | 'entries' | 'number' | 'scores' | 'select'
 
 export interface PromptStep {
+  // The page of a paged prompt it is shown on; alone on its own without one.
+  page?: string
   key: string
   type: PromptStepType
   label?: string
@@ -36,9 +53,9 @@ export interface PromptStep {
   // of `label` when it is not empty.
   label_formula?: string
   visible_if?: string
-  // In a paged prompt, the page the step is on; a step without one is alone
-  // on its own page.
-  page?: string
+  // A formula reading the answers, this step's own included: the step counts
+  // as answered only while it holds - points spent within a budget.
+  valid_if?: string
   // choose
   target?: string
   // choose, entries
@@ -51,11 +68,29 @@ export interface PromptStep {
   content_type?: string
   filters?: Record<string, string | number>
   filter?: string
-  // number
+  // Text worked out for each candidate, read as `entry`, shown beside its
+  // name - a spell's level.
+  entry_note?: string
+  // scores: the scores set, each from its `start` up or down within
+  // `min`-`max`; with `costs` (score -> points) and `budget`, the points they
+  // cost may not go past the budget. Each shows its `bonus` and the total.
+  abilities?: ScoreAbility[]
+  costs?: Record<string, number>
+  budget?: number
+  // number: the starting value; entry: the id of the entry chosen at the
+  // start, which the player may keep or change
   default?: string
   average?: string
   min?: number
   max?: number
+}
+
+/** One score of a `scores` step: its formulas read the sheet and the answers. */
+export interface ScoreAbility {
+  key: string
+  label?: string
+  start?: string
+  bonus?: string
 }
 
 export interface PromptApplyStep extends Omit<ActionStep, 'values'> {
@@ -66,21 +101,15 @@ export interface PromptApplyStep extends Omit<ActionStep, 'values'> {
   entry?: string
   // grant: formulas for the ids, the names they fall back to, and the values
   // carried onto a freeform entry; `source` is the pick it is recorded under.
+  // Its `values` are per-entry formulas, each a list parallel to `from`.
   grant?: string
   from?: string
   names?: string
   carry?: Record<string, string>
   source?: string
-  // An `append`'s or a `pick`'s per-entry formulas; an `add`'s one formula.
+  // An `append`'s, a `pick`'s or a `grant`'s per-entry formulas; an `add`'s
+  // one formula.
   values?: string | Record<string, string>
-}
-
-/** One page of a paged prompt, as `pages` describes it. */
-export interface PromptPageDefinition {
-  label?: string
-  // Another of the sheet's prompts, kept among the choices still to make when
-  // the player skips this page.
-  later?: string
 }
 
 export interface SheetPrompt {
@@ -89,9 +118,27 @@ export interface SheetPrompt {
   apply: PromptApplyStep[]
   // Writes made when the prompt is put aside, in place of keeping it for later.
   on_skip?: ActionStep[]
-  // One page at a time, with Back and Next.
+  // Asked a page at a time: the steps grouped by their `page`.
   paged?: boolean
-  pages?: Record<string, PromptPageDefinition>
+  // The pages by name: a label, and the prompt kept for later when skipped.
+  pages?: Record<string, PromptPage>
+  // A formula, worked out when the prompt opens, naming the record what it
+  // adds is kept under - `level:3` - so an action's `revert` can take it back.
+  // The prompts its `apply` opens record under the same key.
+  record?: string
+}
+
+/** One page of a paged prompt, as the sheet describes it. */
+export interface PromptPage {
+  label?: string
+  // The prompt kept among the choices to make when the player skips the page.
+  later?: string
+}
+
+/** A page as shown: its name and the steps showing on it, in order. */
+export interface ShownPage {
+  id: string
+  steps: PromptStep[]
 }
 
 /** A prompt waiting to be shown: which one, and the pick that opened it. */
@@ -102,11 +149,10 @@ export type PromptRequest = {
   source?: string
   ref?: string
   row?: Values | null
-  // A prompt taken back to be answered again: the answers it was confirmed
-  // with and the pages skipped, opened on its last page. Never stored.
-  answers?: Answers
-  skipped?: string[]
-  atEnd?: boolean
+  // The record a prompt before it in the chain was keeping: this one adds to it.
+  record?: string
+  // Opened again by Back: the answers it was confirmed with and the pages skipped.
+  resume?: { answers: Answers; skipped: string[] }
 }
 
 /** An `entry` step's answer: the catalog entry, its id and its properties. */
@@ -128,7 +174,33 @@ export interface PromptDocument extends ExpressionDocument {
 /** Opens one of the sheet's prompts; provided by the character view. */
 export const PromptLauncher = createContext<((request: PromptRequest) => void) | null>(null)
 
+/**
+ * The choices put off, for the field or row whose pick opened each to mark
+ * it there and open it again; provided by the character view when the sheet
+ * can be edited.
+ */
+export interface PendingChoicesValue {
+  pending: PromptRequest[]
+  label: (request: PromptRequest) => string
+  reopen: (request: PromptRequest) => void
+}
+export const PendingChoices = createContext<PendingChoicesValue | null>(null)
+
+/** The choices put off that a field's pick - or one row of it, by `ref` - opened. */
+export function pendingFrom(
+  pending: PromptRequest[],
+  source: string,
+  ref?: string
+): PromptRequest[] {
+  return pending.filter(
+    (item) => item.source === source && (ref === undefined || (item.ref || '') === ref)
+  )
+}
+
 const FAILED = Symbol('failed')
+
+// The longest record key, as the server keeps it.
+const MAX_RECORD_KEY = 100
 
 function isObject(value: unknown): value is Values {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -268,7 +340,7 @@ export function stepOptions(
   return options
 }
 
-/** How many a `choose` asks for. */
+/** How many a `choose` or an `entries` step asks for. */
 export function stepCount(step: PromptStep, context: ExprContext): number {
   const count =
     typeof step.count === 'string' ? toNumber(evaluate(step.count, context)) : (step.count ?? 1)
@@ -319,27 +391,32 @@ export function chooseTarget(
   return Math.min(stepCount(step, context), free.length)
 }
 
-/** Whether an `entry` answer, or one of an `entries` answer, is a catalog entry. */
-export function isEntry(value: unknown): value is EntryAnswer {
+function isAnswerEntry(value: unknown): value is EntryAnswer {
   return isObject(value) && typeof value._ref === 'string' && !!value._ref
 }
 
-/**
- * How many an `entries` step really asks for: its `count`, or as many as the
- * catalog offers when that is fewer (`available`, once it is known).
- */
-export function entriesTarget(step: PromptStep, context: ExprContext, available?: number): number {
-  const count = stepCount(step, context)
-  return available === undefined ? count : Math.min(count, available)
+/** Whether a step has an answer the prompt can be confirmed with. */
+export function isAnswered(
+  step: PromptStep,
+  answer: unknown,
+  context: ExprContext,
+  document: PromptDocument | null | undefined,
+  data: Values | null | undefined,
+  // How many entries an `entries` step has to choose from, once it has read them.
+  available?: number
+): boolean {
+  if (!answeredByType(step, answer, context, document, data, available)) return false
+  if (!step.valid_if) return true
+  const answers = isObject(context.answer) ? context.answer : {}
+  const value = evaluate<symbol>(
+    step.valid_if,
+    { ...context, answer: { ...answers, [step.key]: answer } },
+    FAILED
+  )
+  return value !== FAILED && Boolean(value)
 }
 
-/**
- * Whether a step has an answer the prompt can be confirmed with.
- *
- * @param available  for an `entries` step, how many entries the catalog
- *   offers it; until that is known it needs its whole `count`
- */
-export function isAnswered(
+function answeredByType(
   step: PromptStep,
   answer: unknown,
   context: ExprContext,
@@ -355,15 +432,23 @@ export function isAnswered(
     case 'distribute':
       return matchesPattern(answer, stepPatterns(step))
     case 'entry':
-      return isEntry(answer)
+      return isAnswerEntry(answer)
     case 'entries': {
-      const wanted = entriesTarget(step, context, available)
+      // No more than the catalog offers, once the step has read it.
+      const count = stepCount(step, context)
+      const wanted = available === undefined ? count : Math.min(count, available)
       return (
-        wanted === 0 || (Array.isArray(answer) && answer.length === wanted && answer.every(isEntry))
+        wanted === 0 ||
+        (Array.isArray(answer) && answer.length === wanted && answer.every(isAnswerEntry))
       )
     }
     case 'number':
       return typeof answer === 'number' && Number.isFinite(answer)
+    case 'scores':
+      return scoresValid(step, answer)
+    // The campaign the character is played in, or none: '' is an answer.
+    case 'campaign':
+      return typeof answer === 'string'
     case 'select':
       return (
         typeof answer === 'string' &&
@@ -374,24 +459,110 @@ export function isAnswered(
   }
 }
 
-/** Whether every step showing has its answer. */
+/**
+ * Whether every step showing has its answer - but those on the pages the
+ * player skipped, left for later.
+ */
 export function isComplete(
   prompt: SheetPrompt,
   context: Values,
   answers: Answers,
   document: PromptDocument | null | undefined,
   data: Values | null | undefined,
-  row?: Values | null
+  row?: Values | null,
+  // By step key: how many entries each `entries` step found to choose from.
+  available: Record<string, number> = {},
+  skipped: readonly string[] = []
 ): boolean {
   const steps = visibleSteps(prompt, context, answers, row)
   const seen: Answers = {}
   for (const step of steps) {
-    if (!isAnswered(step, answers[step.key], promptContext(context, seen, row), document, data)) {
+    const ctx = promptContext(context, seen, row)
+    if (
+      !skipped.includes(stepPage(prompt, step)) &&
+      !isAnswered(step, answers[step.key], ctx, document, data, available[step.key])
+    ) {
       return false
     }
     seen[step.key] = answers[step.key]
   }
   return steps.length > 0
+}
+
+/** The page a step is on: its `page`, or one of its own; one page when not paged. */
+export function stepPage(prompt: SheetPrompt, step: PromptStep): string {
+  if (!prompt.paged) return ''
+  return typeof step.page === 'string' && step.page ? step.page : `step:${step.key}`
+}
+
+/**
+ * The pages showing for these answers, in the order their first step comes:
+ * a page none of whose steps shows is passed over.
+ */
+export function shownPages(prompt: SheetPrompt, steps: PromptStep[]): ShownPage[] {
+  const pages: ShownPage[] = []
+  for (const step of steps) {
+    const id = stepPage(prompt, step)
+    const page = pages.find((item) => item.id === id)
+    if (page) page.steps.push(step)
+    else pages.push({ id, steps: [step] })
+  }
+  return pages
+}
+
+/** The prompts kept for later by the pages skipped, once each. */
+export function laterPrompts(prompt: SheetPrompt, skipped: readonly string[]): string[] {
+  const later: string[] = []
+  for (const id of skipped) {
+    const name = prompt.pages?.[id]?.later
+    if (name && !later.includes(name)) later.push(name)
+  }
+  return later
+}
+
+/** What a `scores` step's score costs: by its `costs`, 0 without them. */
+export function scoreCost(step: PromptStep, score: number): number {
+  if (!step.costs) return 0
+  const cost = step.costs[String(score)]
+  return typeof cost === 'number' ? cost : Number.POSITIVE_INFINITY
+}
+
+/** The points a `scores` step has left: its budget less what the scores cost. */
+export function scoresLeft(step: PromptStep, answer: unknown): number | undefined {
+  if (!step.costs || typeof step.budget !== 'number') return undefined
+  const values = isObject(answer) ? answer : {}
+  let spent = 0
+  for (const ability of step.abilities || []) spent += scoreCost(step, Number(values[ability.key]))
+  return step.budget - spent
+}
+
+/** Each score of a `scores` step at its start, within its bounds. */
+export function scoresStart(step: PromptStep, context: ExprContext): Values {
+  const start: Values = {}
+  for (const ability of step.abilities || []) {
+    const value = ability.start ? toNumber(evaluate(ability.start, context)) : (step.min ?? 0)
+    start[ability.key] = clampNumber(step, Math.round(Number(value) || 0))
+  }
+  return start
+}
+
+function scoresValid(step: PromptStep, answer: unknown): boolean {
+  if (!isObject(answer)) return false
+  for (const ability of step.abilities || []) {
+    const value = answer[ability.key]
+    if (typeof value !== 'number' || !Number.isFinite(value)) return false
+    if (clampNumber(step, value) !== value) return false
+  }
+  const left = scoresLeft(step, answer)
+  return left === undefined || left >= 0
+}
+
+/** An `entry` step's starting choice: the entry id its `default` works out. */
+export function entryDefault(step: PromptStep, context: ExprContext): string | undefined {
+  if (step.type !== 'entry' || !step.default) return undefined
+  const value = evaluate<symbol>(step.default, context, FAILED)
+  if (value === FAILED || value === null || value === undefined || value === '') return undefined
+  return String(value)
 }
 
 /** A `number` step's starting value, from its `default` formula. */
@@ -435,6 +606,83 @@ export function entryAnswer(entry: {
 }
 
 /**
+ * Whether an entry passes an `entry` or `entries` step's `filter`. One that
+ * fails to work out is left out.
+ */
+export function passesFilter(step: PromptStep, entry: EntryAnswer, context: ExprContext): boolean {
+  if (!step.filter) return true
+  const value = evaluate<symbol>(step.filter, { ...context, entry }, FAILED)
+  return value !== FAILED && Boolean(value)
+}
+
+/**
+ * An `entry` step's `filter`, parsed once: a step's list is filtered again at
+ * each answer, so the formula is not read anew for every entry each time.
+ */
+export function entryFilter(
+  step: PromptStep
+): (entry: EntryAnswer, context: ExprContext) => boolean {
+  if (!step.filter) return () => true
+  let node: ExprNode
+  try {
+    node = parse(step.filter)
+  } catch {
+    return () => false
+  }
+  return (entry, context) => {
+    const value = evaluate<symbol>(node, { ...context, entry }, FAILED)
+    return value !== FAILED && Boolean(value)
+  }
+}
+
+/** Reads one page of one content type, with a step's fixed `filters`. */
+export type BrowsePage = (
+  page: number,
+  pageSize: number
+) => Promise<{
+  entries?: { entry_id: string; source?: string; name?: string; data?: unknown }[]
+  total?: number
+}>
+
+/**
+ * Every catalog entry of a content type the server lets through a step's fixed
+ * `filters`, read in pages - before its `filter` formula, which reads the
+ * answers and is worked out again as they change.
+ */
+export async function loadCatalog(browse: BrowsePage): Promise<EntryAnswer[]> {
+  const found: EntryAnswer[] = []
+  for (let page = 1; page <= ENTRY_MAX_PAGES; page += 1) {
+    const result = await browse(page, ENTRY_PAGE_SIZE)
+    const rows = result.entries || []
+    for (const row of rows) found.push(entryAnswer(row))
+    if (rows.length < ENTRY_PAGE_SIZE || page * ENTRY_PAGE_SIZE >= (result.total ?? 0)) break
+  }
+  return found
+}
+
+/**
+ * Every entry an `entry` step offers: the catalog read in pages, with the
+ * step's fixed `filters` asked of the server and its `filter` formula worked
+ * out here, where the character is known.
+ */
+export async function loadEntryOptions(
+  step: PromptStep,
+  context: ExprContext,
+  browse: BrowsePage
+): Promise<EntryAnswer[]> {
+  const passes = entryFilter(step)
+  return (await loadCatalog(browse)).filter((entry) => passes(entry, context))
+}
+
+/**
+ * The entries a `pick` or an `unpick` names: an `entry` step's answer, or each
+ * of an `entries` step's.
+ */
+function entriesOf(value: unknown): EntryAnswer[] {
+  return (Array.isArray(value) ? value : [value]).filter(isAnswerEntry)
+}
+
+/**
  * A pick a prompt makes, in order. A content_ref's `value` goes the way a pick
  * by hand goes, so its `on_pick` runs. A content_list's row to `add`, or the
  * entry whose row to `remove` (`unpick`), is a change made to the list as it
@@ -444,7 +692,7 @@ export function entryAnswer(entry: {
 export type PromptPick =
   | { field: string; value: Values; entry: Values }
   | { field: string; add: Values; entry: Values }
-  | { field: string; remove: Values }
+  | { field: string; remove: Values; record?: string }
 
 /**
  * A `grant` a prompt makes, its formulas worked out: what `planGrants` adds
@@ -454,7 +702,11 @@ export type PromptGrant = {
   target: string
   pairs: [string, string][]
   carried: Values
+  // Slot by slot beside `pairs`: the per-entry values each entry takes.
+  lists?: Record<string, unknown[]>
   source?: string
+  // The record it is kept under, in place of a pick's `source`.
+  record?: string
 }
 
 /**
@@ -478,6 +730,7 @@ export function planPrompt(
     answers,
     row,
     source,
+    record,
   }: {
     document: PromptDocument | null | undefined
     data: Values | null | undefined
@@ -485,6 +738,8 @@ export function planPrompt(
     answers: Answers
     row?: Values | null
     source?: string
+    // The record key what it adds is kept under, in place of `source`.
+    record?: string
   }
 ): { patch: Values; picks: PromptPick[]; prompts: string[]; grants: PromptGrant[] } {
   const fields = document?.fields || {}
@@ -536,16 +791,25 @@ export function planPrompt(
           carried[key] = value
         }
       }
-      const pairs = ids
-        .map((id, i): [string, string] => [id, names[i] || ''])
-        .filter(([id, name]) => id || name)
+      const lists: Record<string, unknown[]> = {}
+      for (const [key, formula] of Object.entries(isObject(step.values) ? step.values : {})) {
+        const value = evaluate<symbol>(formula as string, ctx, FAILED)
+        if (value !== FAILED) lists[key] = parallelList(value)
+      }
+      // An empty slot in both is no entry; the per-entry lists drop it too.
+      const kept = ids.map((_, i) => i).filter((i) => ids[i] || names[i])
+      const pairs = kept.map((i): [string, string] => [ids[i], names[i] || ''])
+      for (const key of Object.keys(lists)) lists[key] = kept.map((i) => lists[key][i])
       if (pairs.length) {
-        const recordedUnder = step.source || source
+        // A grant naming its own `source` is that pick's, as ever.
+        const recordedUnder = step.source || (record ? undefined : source)
         grants.push({
           target: step.grant,
           pairs,
           carried,
+          ...(Object.keys(lists).length ? { lists } : {}),
           ...(recordedUnder ? { source: recordedUnder } : {}),
+          ...(!step.source && record ? { record } : {}),
         })
       }
       continue
@@ -574,27 +838,37 @@ export function planPrompt(
     }
     if (typeof step.unpick === 'string') {
       // The row is found when its turn comes (`listPick`), in the list as the
-      // picks before it left it. A list of entries - an `entries` answer - is
-      // taken out one by one.
+      // picks before it left it. An `entries` step's answer takes out each of
+      // its entries in turn; a text names the row by its id or name - a grant
+      // the sheet made from an entry's id.
       const field = step.unpick
       if (fields[field]?.type !== 'content_list') continue
-      for (const entry of entriesOf(evaluate<symbol>(step.entry, ctx, FAILED))) {
-        if (unpickKeys(entry).length) picks.push({ field, remove: entry })
+      const named = evaluate<symbol>(step.entry, ctx, FAILED)
+      const taken =
+        typeof named === 'string'
+          ? named.trim()
+            ? [{ _ref: named.trim(), name: named.trim() }]
+            : []
+          : entriesOf(named)
+      for (const entry of taken) {
+        if (!unpickKeys(entry).length) continue
+        picks.push({ field, remove: entry, ...(record ? { record } : {}) })
       }
       continue
     }
     if (typeof step.pick === 'string') {
+      // An `entries` step's answer picks each of its entries in turn, the
+      // per-entry formulas reading the one being picked as `entry`. A
+      // content_ref holds one: a list picks its first there.
       const field = step.pick
       const definition = fields[field]
       if (!definition) continue
-      // A list of entries is picked one by one; into a content_ref, its first.
-      const chosen = entriesOf(evaluate<symbol>(step.entry, ctx, FAILED)).filter(isEntry)
-      for (const entry of definition.type === 'content_ref' ? chosen.slice(0, 1) : chosen) {
-        // Each value reads the entry being picked as `entry`.
-        const perContext = { ...ctx, entry }
+      let entries = entriesOf(evaluate<symbol>(step.entry, ctx, FAILED))
+      if (definition.type === 'content_ref') entries = entries.slice(0, 1)
+      for (const entry of entries) {
         const per: Values = {}
         for (const [key, formula] of Object.entries(isObject(step.values) ? step.values : {})) {
-          const value = evaluate<symbol>(formula, perContext, FAILED)
+          const value = evaluate<symbol>(formula, { ...ctx, entry }, FAILED)
           if (value !== FAILED) per[key] = value
         }
         const picked: Values = { _ref: entry._ref }
@@ -602,16 +876,25 @@ export function planPrompt(
         if (Object.keys(per).length) picked._per = per
         if (definition.type === 'content_ref') {
           picks.push({ field, value: picked, entry })
+          // Kept only in a record: taking it back clears the field, which
+          // takes back what the pick granted. A pick's own record of what it
+          // granted lists entries in lists, not a single pick's value.
+          if (record) granted[field] = [entry._ref as string]
         } else if (definition.type === 'content_list') {
           // Its other per-entry fields start as an entry added by hand does.
           const added = startEntryRow(definition as EntryListDefinition, picked, entry, context)
           picks.push({ field, add: added, entry })
-          granted[field] = [...(granted[field] || []), entry._ref]
+          granted[field] = [...(granted[field] || []), entry._ref as string]
         }
       }
     }
   }
 
+  // Kept in the record, when the prompt keeps one.
+  if (record) {
+    Object.assign(patch, withRecord(data, record, { granted }))
+    return { patch, picks, prompts, grants }
+  }
   // Recorded under the pick that opened the prompt, so picking something
   // else there takes back what the prompt added along with the pick's own.
   if (source && Object.keys(granted).length) {
@@ -626,11 +909,6 @@ export function planPrompt(
     patch[GRANTED_KEY] = recorded
   }
   return { patch, picks, prompts, grants }
-}
-
-// What a `pick` or `unpick` formula gave, as entries: one, or a list of them.
-function entriesOf(value: unknown): Values[] {
-  return (Array.isArray(value) ? value : [value]).filter(isObject)
 }
 
 // The keys an `unpick` answer is matched by: its id, and its name for a
@@ -685,6 +963,29 @@ export function listPick(
   const removed = rowKey(rows[index])!
   const left = rows.filter((_, i) => i !== index)
   const patch: Values = { [pick.field]: left }
+  // A prompt keeping a record (a level gained): a row it added itself leaves
+  // the record; a row that was there before is kept there, to be put back
+  // (Nickramone fork).
+  if ('remove' in pick && pick.record) {
+    const records = recordsOf(data)
+    const own = records[pick.record] || {}
+    const held = own.granted?.[pick.field] || []
+    const at = held.findIndex((key) => sameKey(key, removed))
+    if (at >= 0) {
+      patch[RECORDS_KEY] = {
+        ...records,
+        [pick.record]: {
+          ...own,
+          granted: { ...own.granted, [pick.field]: held.filter((_, i) => i !== at) },
+        },
+      }
+    } else if (isObject(rows[index])) {
+      Object.assign(
+        patch,
+        withRecord(data, pick.record, { dropped: { [pick.field]: [rows[index] as Values] } })
+      )
+    }
+  }
   if (left.some((item) => sameKey(rowKey(item) ?? '', removed))) return patch
   const recorded = {
     ...((data?.[GRANTED_KEY] || {}) as Record<string, Record<string, string[]>>),
@@ -743,6 +1044,8 @@ export async function planGrants(
   const patch: Values = {}
   const all = { ...((data?.[GRANTED_KEY] || {}) as Record<string, Record<string, string[]>>) }
   let recordedAny = false
+  // What grants kept in a record added, by record key and target.
+  const kept: Record<string, Record<string, string[]>> = {}
   for (const grant of grants) {
     const definition = fields[grant.target]
     if (!definition) continue
@@ -753,12 +1056,17 @@ export async function planGrants(
       list: Array.isArray(held) ? [...held] : [],
       pairs: grant.pairs,
       carried: grant.carried,
+      perEntry: grant.pairs.map((_, i) => perEntryAt(definition, grant.lists || {}, i)),
       resolved,
       record: (key) => added.push(key),
       sheet,
     })
     if (!list) continue
     patch[grant.target] = list
+    if (grant.record && added.length) {
+      const own = (kept[grant.record] ||= {})
+      own[grant.target] = [...(own[grant.target] || []), ...added]
+    }
     if (grant.source && added.length) {
       const fromSource = { ...(all[grant.source] || {}) }
       fromSource[grant.target] = [...(fromSource[grant.target] || []), ...added]
@@ -767,7 +1075,29 @@ export async function planGrants(
     }
   }
   if (recordedAny) patch[GRANTED_KEY] = all
+  let records: Values | null | undefined = data
+  for (const [key, granted] of Object.entries(kept)) {
+    Object.assign(patch, withRecord(records, key, { granted }))
+    records = { ...(records || {}), ...patch }
+  }
   return patch
+}
+
+/**
+ * The record key a prompt keeps what it adds under: the one the prompt
+ * before it in the chain was keeping, or else its own `record` worked out
+ * against the sheet as it opened. None is ''.
+ */
+export function promptRecord(
+  prompt: SheetPrompt | undefined,
+  request: PromptRequest | undefined,
+  context: Values
+): string {
+  if (request?.record) return request.record
+  if (!prompt || typeof prompt.record !== 'string' || !prompt.record.trim()) return ''
+  const value = evaluate<symbol>(prompt.record, context, FAILED)
+  if (value === FAILED || value === null || value === undefined) return ''
+  return String(value).trim().slice(0, MAX_RECORD_KEY)
 }
 
 function samePrompt(a: PromptRequest, b: PromptRequest): boolean {
@@ -776,6 +1106,14 @@ function samePrompt(a: PromptRequest, b: PromptRequest): boolean {
     (a.source || '') === (b.source || '') &&
     (a.ref || '') === (b.ref || '')
   )
+}
+
+/** An `entry` or `entries` step's note beside a candidate: its `entry_note` worked out, or ''. */
+export function entryNote(step: PromptStep, entry: EntryAnswer, context: ExprContext): string {
+  if (!step.entry_note) return ''
+  const value = evaluate<symbol>(step.entry_note, { ...context, entry }, FAILED)
+  if (value === FAILED || value === null || value === undefined) return ''
+  return String(value).trim()
 }
 
 /**
@@ -824,6 +1162,9 @@ function stored(request: PromptRequest): PromptRequest {
   const kept: PromptRequest = { prompt: request.prompt }
   if (request.source) kept.source = request.source
   if (request.source && request.ref) kept.ref = request.ref
+  // The record it adds to - a level's - is kept with it, so it is taken back
+  // with that level even when chosen later.
+  if (request.record) kept.record = request.record
   return kept
 }
 
@@ -835,9 +1176,16 @@ export function withPending(data: Values | null | undefined, request: PromptRequ
 }
 
 /** The patch that forgets a prompt put off - answered, or dismissed. */
-export function withoutPending(data: Values | null | undefined, request: PromptRequest): Values {
+export function withoutPending(
+  data: Values | null | undefined,
+  request: PromptRequest,
+  // Every prompt that pick opened, whichever: the row it read is gone.
+  anyPrompt = false
+): Values {
   const list = pendingPrompts(data)
-  const next = list.filter((item) => !samePrompt(item, request))
+  const next = list.filter((item) =>
+    anyPrompt ? !samePrompt(item, { ...request, prompt: item.prompt }) : !samePrompt(item, request)
+  )
   return next.length === list.length ? {} : { [PENDING_PROMPTS_KEY]: next }
 }
 

@@ -7,7 +7,7 @@ keeps the list of prompts the player put off; the sheet asks and writes.
 """
 import pytest
 
-from backend.routers.characters.core import _coerce_pending_prompts
+from backend.routers.characters.core import _coerce_pending_prompts, _coerce_records
 from backend.services import characters as svc
 
 LEVEL_UP = {
@@ -156,6 +156,11 @@ def _with_apply(apply_step):
         (_with_apply({"grant": "feats", "from": "'a'", "carry": []}), "'carry'"),
         (_with_apply({"grant": "feats", "from": "'a'", "carry": {"name": "'b'"}}), "'names' sets"),
         (_with_apply({"grant": "feats", "from": "'a'", "source": "origin"}), "'source'"),
+        (_with_apply({"grant": "feats", "from": "'a'", "values": {"nope": "1"}}), "per_entry"),
+        (_with_apply({"grant": "feats", "from": "'a'", "values": {"from_level": "nowhere"}}),
+         "unknown name"),
+        (_with_apply({"grant": "skills", "from": "'a'", "values": {"x": "1"}}),
+         "content_list target"),
         (_with_apply({"grant": "feats", "from": "'a'", "source": "nowhere"}), "'source'"),
         (_with_apply({"set": "level", "to": "missing + 1"}), "unknown name"),
     ],
@@ -177,6 +182,9 @@ def test_a_grant_step_reads_formulas_and_records_under_a_pick():
     )
     _validate(_document(prompts))
     _validate(_document(_with_apply({"grant": "skills", "from": "answer.skills"})))
+    _validate(
+        _document(_with_apply({"grant": "feats", "from": "'a'", "values": {"from_level": "'2'"}}))
+    )
 
 
 @pytest.mark.parametrize(
@@ -187,7 +195,12 @@ def test_a_grant_step_reads_formulas_and_records_under_a_pick():
         {"grant": "feats", "from": "'a'", "carry": {"level": "len(feats)"}},
     ],
 )
-def test_a_grant_may_not_read_a_field_its_prompt_picks(grant):
+def test_a_grant_may_not_read_a_field_its_prompt_picks(grant, monkeypatch):
+    # The fork turns the check off (REFUSE_GRANTS_READING_PICKS); upstream's
+    # behaviour is still tested with it on.
+    monkeypatch.setattr(
+        "backend.services.characters.schema.REFUSE_GRANTS_READING_PICKS", True
+    )
     # Worked out as the prompt opened, it would read the entry being replaced.
     prompts = {
         "level_up": {
@@ -221,6 +234,32 @@ def test_an_unpick_step_takes_a_row_out_of_a_content_list():
         _validate(document)
 
 
+def test_an_entries_step_asks_for_several_entries_picked_one_by_one():
+    step = {
+        "key": "spells",
+        "type": "entries",
+        "content_type": "feat",
+        "count": "level",
+        "filters": {"category": "General"},
+        "filter": "not has_ref(feats, entry._ref)",
+    }
+    apply = [
+        {"pick": "feats", "entry": "answer.spells", "values": {"from_level": "entry.level"}},
+        {"unpick": "feats", "entry": "answer.spells"},
+    ]
+    prompts = {"level_up": {**LEVEL_UP, "steps": [step], "apply": apply}, "lineage": LINEAGE}
+    _validate(_document(prompts))
+    _validate(_document(_with_step({**step, "count": 3})))
+    for broken, message in [
+        ({**step, "count": 0}, "'count'"),
+        ({**step, "count": "nowhere"}, "unknown name"),
+        ({**step, "content_type": "spell"}, "unknown content type"),
+        ({**step, "filter": "nope"}, "unknown name"),
+    ]:
+        with pytest.raises(svc.SchemaError, match=message):
+            _validate(_document(_with_step(broken)))
+
+
 def test_a_start_prompt_names_a_prompt_and_a_condition():
     prompts = {"level_up": LEVEL_UP, "lineage": LINEAGE}
     _validate(_document(prompts, start_prompt={"prompt": "level_up", "when": "level == 0"}))
@@ -229,6 +268,19 @@ def test_a_start_prompt_names_a_prompt_and_a_condition():
         _validate(_document(prompts, start_prompt={"prompt": "nowhere"}))
     with pytest.raises(svc.SchemaError, match="start_prompt"):
         _validate(_document(prompts, start_prompt={"prompt": "lineage", "when": "missing + 1"}))
+
+
+def test_an_entry_step_may_note_each_candidate_by_a_formula():
+    step = {
+        "key": "spell",
+        "type": "entry",
+        "content_type": "feat",
+        "entry_note": "concat('Lv. ', entry.level)",
+    }
+    _validate(_document(_with_step(step)))
+    _validate(_document(_with_step({**step, "type": "entries", "count": 2})))
+    with pytest.raises(svc.SchemaError, match="entry_note"):
+        _validate(_document(_with_step({**step, "entry_note": "nowhere + 1"})))
 
 
 @pytest.mark.parametrize("name", [[], {}, 1, None, True])
@@ -283,33 +335,6 @@ def test_grant_belongs_to_prompts_only():
     )
     with pytest.raises(svc.SchemaError, match="exactly one of"):
         _validate(document)
-
-
-@pytest.mark.parametrize("kind", [[], {}, 1, None, True])
-def test_a_step_type_that_is_not_text_is_refused(kind):
-    with pytest.raises(svc.SchemaError, match="'type'"):
-        _validate(_document(_with_step({"key": "x", "type": kind})))
-
-
-def test_a_step_type_that_is_not_text_is_a_400(client, player_headers):
-    document = {
-        "id": "d",
-        "name": "D",
-        "fields": {"hp": {"type": "number"}},
-        "prompts": {
-            "p": {
-                "label": "P",
-                "steps": [{"key": "k", "type": []}],
-                "apply": [{"set": "hp", "to": "1"}],
-            }
-        },
-    }
-    res = client.post(
-        "/api/characters/schemas",
-        json={"document": document},
-        headers=player_headers,
-    )
-    assert res.status_code == 400
 
 
 def test_two_steps_may_not_share_a_key():
@@ -386,9 +411,113 @@ class TestPendingPrompts:
             ],
         ) == [{"prompt": "lineage"}]
 
+    def test_keeps_the_record_it_adds_to(self):
+        assert _coerce_pending_prompts(
+            self.document,
+            [
+                {"prompt": "lineage", "record": " level:1 "},
+                {"prompt": "level_up", "record": ""},
+                {"prompt": "level_up", "source": "species", "ref": "elf", "record": ["level:2"]},
+                {"prompt": "lineage", "record": "x" * 300},
+            ],
+        ) == [
+            {"prompt": "lineage", "record": "level:1"},
+            {"prompt": "level_up"},
+            {"prompt": "level_up", "source": "species", "ref": "elf"},
+            {"prompt": "lineage", "record": "x" * 100},
+        ]
+
     def test_keeps_at_most_twenty(self):
         many = [{"prompt": "lineage", "source": "species", "ref": str(i)} for i in range(30)]
         assert len(_coerce_pending_prompts(self.document, many)) == 20
 
     def test_a_sheet_without_prompts_keeps_none(self):
         assert _coerce_pending_prompts({"fields": {}}, [{"prompt": "lineage"}]) == []
+
+
+def test_a_prompt_may_keep_a_record():
+    prompts = {"level_up": {**LEVEL_UP, "record": "concat('level:', level + 1)"}, "lineage": LINEAGE}
+    validated = _validate(_document(prompts))
+    assert validated["prompts"]["level_up"]["record"] == "concat('level:', level + 1)"
+
+
+@pytest.mark.parametrize(("record", "message"), [("nope + 1", "unknown name: nope"), ("((", "not a valid")])
+def test_a_bad_record_is_refused(record, message):
+    prompts = {"level_up": {**LEVEL_UP, "record": record}, "lineage": LINEAGE}
+    with pytest.raises(svc.SchemaError, match=message):
+        _validate(_document(prompts))
+
+
+class TestCoerceRecords:
+    """What prompts kept under a record: narrow, as `_granted` is."""
+
+    FIELDS = _document()["fields"]
+
+    def _coerce(self, value):
+        return _coerce_records(self.FIELDS, value, _document()["content_types"])
+
+    def test_keeps_additions_and_rows_taken_out(self):
+        value = {
+            "level:3": {
+                "granted": {"feats": ["alert"], "origin": ["tough"], "skills": ["a", 2]},
+                "dropped": {"feats": [{"_ref": "lucky", "_per": {"from_level": 1}}]},
+            }
+        }
+        assert self._coerce(value) == {
+            "level:3": {
+                "granted": {"feats": ["alert"], "origin": ["tough"], "skills": ["a", "2"]},
+                "dropped": {"feats": [{"_ref": "lucky", "_per": {"from_level": 1}}]},
+            }
+        }
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "not a mapping",
+            {"level:1": "not a mapping"},
+            {"": {"granted": {"skills": ["a"]}}},
+            {"x" * 101: {"granted": {"skills": ["a"]}}},
+            # Targets must be fields a record can take back from.
+            {"level:1": {"granted": {"nowhere": ["a"]}}},
+            {"level:1": {"granted": {"hp_max": ["a"]}}},
+            {"level:1": {"granted": {"skills": "a"}}},
+            {"level:1": {"granted": ["skills"]}},
+            # Only a content_list's rows are put back.
+            {"level:1": {"dropped": {"skills": [{"_ref": "a"}]}}},
+            {"level:1": {"dropped": {"feats": "row"}}},
+            {"level:1": {}},
+        ],
+    )
+    def test_drops_anything_outside_the_shape(self, value):
+        assert self._coerce(value) == {}
+
+    def test_keeps_at_most_forty_records(self):
+        value = {f"level:{n}": {"granted": {"skills": ["a"]}} for n in range(50)}
+        assert len(self._coerce(value)) == 40
+
+
+@pytest.mark.parametrize("kind", [[], {}, 1, None, True])
+def test_a_step_type_that_is_not_text_is_refused(kind):
+    with pytest.raises(svc.SchemaError, match="'type'"):
+        _validate(_document(_with_step({"key": "x", "type": kind})))
+
+
+def test_a_step_type_that_is_not_text_is_a_400(client, player_headers):
+    document = {
+        "id": "d",
+        "name": "D",
+        "fields": {"hp": {"type": "number"}},
+        "prompts": {
+            "p": {
+                "label": "P",
+                "steps": [{"key": "k", "type": []}],
+                "apply": [{"set": "hp", "to": "1"}],
+            }
+        },
+    }
+    res = client.post(
+        "/api/characters/schemas",
+        json={"document": document},
+        headers=player_headers,
+    )
+    assert res.status_code == 400

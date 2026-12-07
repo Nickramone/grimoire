@@ -16,6 +16,9 @@ import {
   LuLayoutDashboard,
 } from 'react-icons/lu'
 import api, { campaigns } from '../api'
+import CampaignHouseRules from '../components/campaigns/CampaignHouseRules'
+import CampaignGmEditsAll from '../components/campaigns/CampaignGmEditsAll'
+import CampaignSources from '../components/campaigns/CampaignSources'
 import type { ResponseOf } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useUISettings } from '../context/UISettingsContext'
@@ -506,6 +509,9 @@ export default function CampaignDetailView() {
                   </span>
                 )
               )}
+              {isGmCampaign && <CampaignHouseRules campaignId={campaign.id} />}
+              {isGmCampaign && <CampaignGmEditsAll campaignId={campaign.id} />}
+              {isGmCampaign && canManage && <CampaignSources campaignId={campaign.id} />}
               {isGmCampaign && schedule?.definition && (
                 <span>
                   {t('campaignDetail.tabs.schedule')}:{' '}

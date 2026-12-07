@@ -445,6 +445,44 @@ class TestSchemaValidation:
         with pytest.raises(svc.SchemaError, match="options"):
             svc.validate_schema(_schema(fields={"x": {"type": "select"}}))
 
+    @staticmethod
+    def _items(**attuned):
+        return {
+            **_schema()["fields"],
+            "items": {
+                "type": "content_list",
+                "content_type": "magic_item",
+                "per_entry_fields": {"attuned": {"type": "checkbox", **attuned}},
+            }
+        }
+
+    @staticmethod
+    def _types():
+        return {
+            "magic_item": {
+                "identity_field": "name",
+                "fields": {"name": {"type": "text"}, "attunement": {"type": "checkbox"}},
+            }
+        }
+
+    def test_accepts_conditions_on_a_per_entry_field(self):
+        svc.validate_schema(
+            _schema(
+                fields=self._items(
+                    visible_if="row.attunement",
+                    disabled_if="not row.attuned && count_refs(items, 'attuned') >= 3",
+                ),
+                content_types=self._types(),
+            )
+        )
+
+    @pytest.mark.parametrize("key", ["visible_if", "disabled_if"])
+    def test_rejects_a_broken_condition_on_a_per_entry_field(self, key):
+        with pytest.raises(svc.SchemaError, match=key):
+            svc.validate_schema(
+                _schema(fields=self._items(**{key: "row.attuned &&"}), content_types=self._types())
+            )
+
     def test_rejects_an_invalid_formula(self):
         with pytest.raises(svc.SchemaError, match="invalid formula"):
             svc.validate_schema(_schema(computed={"x": {"formula": "1 +"}}))
@@ -765,6 +803,22 @@ class TestListFields:
                 )
             )
 
+    def test_a_column_may_be_readonly_and_still_written(self):
+        """Read-only is the player's view of it; a prompt's write is still a write."""
+        column = {"key": "choice", "type": "text", "readonly": True}
+        validated = svc.validate_schema(
+            _phase2_schema(fields={"x": {"type": "list", "columns": [column]}}, computed={})
+        )
+        assert validated["fields"]["x"]["columns"][0]["readonly"] is True
+        assert svc.coerce_value({"type": "list", "columns": [column]}, [{"choice": "asi"}]) == [
+            {"choice": "asi"}
+        ]
+
+    def test_rejects_a_readonly_that_is_not_true_or_false(self):
+        column = {"key": "a", "type": "text", "readonly": "yes"}
+        with pytest.raises(svc.SchemaError, match="readonly must be true or false"):
+            svc.validate_schema(_phase2_schema(fields={"x": {"type": "list", "columns": [column]}}))
+
     def test_coerces_rows_column_by_column(self):
         rows = svc.coerce_value(EQUIPMENT, [{"name": "Sword", "qty": "2", "equipped": "yes"}])
         assert rows == [{"name": "Sword", "qty": 2, "equipped": True}]
@@ -1080,6 +1134,45 @@ class TestAt:
         assert svc.evaluate(formula, self.CONTEXT) == expected
 
 
+class TestByLevel:
+    """Mirrors the frontend's by_level() cases: the two evaluators must agree."""
+
+    CONTEXT = {
+        "level": 5,
+        "uses": "1:2,3:3,6:4,12:5,17:6",
+        "recovery": "1:long,5:short",
+        "rage": {"_ref": "rage"},
+        "_entries": {"rage": {"uses_by_level": "1:2, 3:3, 6:4"}},
+    }
+
+    @pytest.mark.parametrize(
+        "formula,expected",
+        [
+            ("by_level(uses, level)", 3),
+            ("by_level(uses, 1)", 2),
+            ("by_level(uses, 17)", 6),
+            ("by_level(uses, 20)", 6),
+            ("by_level(uses, 0)", ""),
+            # A fractional level is floored, as floor() would.
+            ("by_level(uses, 5.9)", 3),
+            ("by_level(uses, 6)", 4),
+            ("by_level(recovery, level)", "short"),
+            ("by_level(recovery, 4)", "long"),
+            # Pairs need not be in order, and a malformed one is skipped.
+            ("by_level('6:4,1:2,x:9,3,3:3', 4)", 3),
+            ("by_level('1:1.5', 1)", 1.5),
+            ("by_level('', 5)", ""),
+            ("by_level(nothing, 5)", ""),
+            ("by_level(level, 5)", ""),
+            ("by_level(uses, 0) + 1", 1),
+            ("by_level(uses, level) * 2", 6),
+            ("by_level(ref(rage, 'uses_by_level'), level)", 3),
+        ],
+    )
+    def test_reads_the_value_a_level_reaches(self, formula, expected):
+        assert svc.evaluate(formula, self.CONTEXT) == expected
+
+
 # --- derived defaults and picks ----------------------------------------------
 
 from backend.services.characters.schema import _build_context  # noqa: E402
@@ -1345,13 +1438,33 @@ class TestOnPickValidation:
     def test_accepts_the_rules_a_real_sheet_uses(self):
         assert _pick_schema()["fields"]["background"]["on_pick"]
 
-    def test_only_a_content_ref_may_carry_rules(self):
+    def test_only_a_content_ref_or_list_may_carry_rules(self):
         with pytest.raises(svc.SchemaError, match="only applies to a content_ref"):
             _pick_schema(
-                feats={
+                speed={"type": "number", "on_pick": [{"grant": "skills", "from": "name"}]}
+            )
+
+    def test_a_content_list_may_carry_rules(self):
+        """Each row is a pick of its own - every class in a multiclass list."""
+        document = _pick_schema(
+            classes={
+                "type": "content_list",
+                "content_type": "class",
+                "on_pick": [
+                    {"choose": "skills", "count": "skill_choices", "from": "skill_options"},
+                    {"grant": "feats", "name": "spellcasting"},
+                ],
+            }
+        )
+        assert document["fields"]["classes"]["on_pick"]
+
+    def test_a_list_rule_reads_the_list_content_type(self):
+        with pytest.raises(svc.SchemaError, match="does not declare"):
+            _pick_schema(
+                classes={
                     "type": "content_list",
-                    "content_type": "feat",
-                    "on_pick": [{"grant": "skills", "from": "name"}],
+                    "content_type": "class",
+                    "on_pick": [{"grant": "skills", "from": "skill_proficiencies"}],
                 }
             )
 
@@ -1404,6 +1517,39 @@ class TestOnPickValidation:
             }
         )
         assert document["fields"]["background"]["on_pick"]
+
+    def _pack_list(self, rule, per_entry=None):
+        return _pick_schema(
+            equipment={
+                "type": "content_list",
+                "content_type": "class",
+                "per_entry_fields": per_entry or {"qty": {"type": "number"}},
+                "on_pick": [rule],
+            }
+        )
+
+    def test_a_content_list_may_grant_rows_into_itself(self):
+        """An equipment pack adds its contents beside it, in the same list."""
+        document = self._pack_list(
+            {"grant": "equipment", "from": "skill_options", "values": {"qty": "skill_choices"}}
+        )
+        assert document["fields"]["equipment"]["on_pick"]
+
+    @pytest.mark.parametrize(
+        "rule, message",
+        [
+            ({"grant": "equipment", "from": "skill_options", "values": {"nope": "skill_choices"}},
+             "per_entry_fields"),
+            ({"grant": "equipment", "from": "skill_options", "values": {"qty": "nope"}},
+             "does not declare"),
+            ({"grant": "equipment", "from": "skill_options", "values": {}}, "'values'"),
+            ({"grant": "equipment", "name": "name", "values": {"qty": "skill_choices"}},
+             "'from'"),
+        ],
+    )
+    def test_rejects_malformed_grant_values(self, rule, message):
+        with pytest.raises(svc.SchemaError, match=message):
+            self._pack_list(rule)
 
 
 class TestOverridingComputedValues:
@@ -1559,6 +1705,25 @@ class TestEachForms:
         context = self._context(gear=_gear(("chain-mail", True), ("shield", True)))
         assert svc.evaluate("count_each(gear, row.ac_base > 0)", context) == 1
         assert svc.evaluate("count_each(gear)", context) == 2
+
+    def test_a_picked_entry_reads_its_id_as_row_ref(self):
+        context = self._context(gear=_gear(("chain-mail", True), ("shield", True)))
+        assert svc.evaluate("count_each(gear, row._ref == 'shield')", context) == 1
+        assert svc.evaluate("count_each(gear, contains('shield,rope', row._ref))", context) == 1
+        # ref() still reads the entry as it is: no id added to it.
+        assert svc.evaluate("ref(gear, '_ref')", context) in ("", None, [])
+
+
+    def test_outer_names_the_row_around_a_nested_form(self):
+        context = {
+            "spells": [{"name": "a", "src": "wand"}, {"name": "b", "src": "ring"}, {"name": "c", "src": ""}],
+            "items": [{"id": "wand", "on": True}, {"id": "ring", "on": False}],
+        }
+        formula = "count_each(spells, count_each(items, row.id == outer.src and row.on) > 0)"
+        assert svc.evaluate(formula, context) == 1
+        # Under a repeat's row the outermost form sees that row as `outer`.
+        assert svc.evaluate("count_each(items, row.id == outer.src)", {**context, "row": {"src": "ring"}}) == 1
+
 
     def test_plain_list_rows_are_read_as_they_are(self):
         context = {"attacks": [{"bonus": 5, "magic": True}, {"bonus": 3}, "junk"]}

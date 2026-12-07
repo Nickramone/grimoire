@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session
 from ...config import CHARACTER_PORTRAIT_DIR
 from ...models import Character, CharacterSchema, User
 from ..characters import compute_values
+from ..characters import party as shared
+from ..characters.house_rules import scope_for, with_derived
 from ..characters.sheet_values import resolved_entries, validated_document
 
 __all__ = ["party_overview"]
@@ -113,6 +115,7 @@ def party_overview(db: Session, campaign_id: str, viewer_id: str) -> dict:
     schemas = _schemas(db, viewer_id, characters)
     names = _owner_names(db, (row.user_id for row in characters))
 
+    gm_all = shared.gm_edits_all(db, campaign_id)
     fields: dict[str, dict] = {}
     documents: dict[tuple[Optional[str], str], dict] = {}
     out = []
@@ -128,7 +131,8 @@ def party_overview(db: Session, campaign_id: str, viewer_id: str) -> dict:
         if schema and key not in documents:
             documents[key] = validated_document(schema)
         document = documents.get(key) or {"fields": {}, "computed": {}}
-        data = row.data if isinstance(row.data, dict) else {}
+        # The party's lists are read once for the whole table, below.
+        data = with_derived(db, document, row.data, row.campaign_id, row.user_id, lists=False)
 
         values: dict[str, Any] = {}
         for name, definition in (document.get("fields") or {}).items():
@@ -150,7 +154,7 @@ def party_overview(db: Session, campaign_id: str, viewer_id: str) -> dict:
         # Formulas run only from the viewer's own copy, as on a sheet read -
         # which is the server-wide one when they have none of their own.
         if document.get("computed") and schema is not None and schema.user_id in (viewer_id, None):
-            entries = resolved_entries(db, document, data, row.user_id)
+            entries = resolved_entries(db, document, data, row.user_id, scope_for(db, row))
             for name, value in compute_values(document, data, entries).items():
                 fields.setdefault(
                     name,
@@ -174,7 +178,8 @@ def party_overview(db: Session, campaign_id: str, viewer_id: str) -> dict:
                 "status": row.status if row.status in _STATUSES else "active",
                 # The GM edits their own characters, and a player's once the
                 # player has let the campaign's GM in.
-                "editable": row.user_id == viewer_id or bool(row.gm_can_edit),
+                # Or every one, when the GM's switch in the campaign says so.
+                "editable": row.user_id == viewer_id or bool(row.gm_can_edit) or gm_all,
                 "schema_ref": row.schema_ref,
                 "schema_name": schema.name if schema else "",
                 "portrait_path": row.portrait_path,
@@ -186,4 +191,5 @@ def party_overview(db: Session, campaign_id: str, viewer_id: str) -> dict:
     return {
         "characters": out,
         "fields": sorted(fields.values(), key=lambda item: item["label"].lower()),
+        "party": shared.party_summary(db, campaign_id, documents.values()),
     }

@@ -1986,7 +1986,7 @@ Because a player edits this stripped body, a player saving an edit would otherwi
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
 | `/api/campaigns/:id/wiki` | GET | member or owner | List pages the caller can see (`id, title, slug, visibility, page_type, session_date, parent_id, icon, icon_color, sort_order, updated_at, can_edit, can_delete, is_mine, is_hidden`), ordered by `sort_order`. Build the page tree client-side from `parent_id`. Query: `mine=true` restricts to pages the caller authored; `include_hidden=true` also returns the pages they have [hidden](#hidden-pages) (omitted by default) |
-| `/api/campaigns/:id/wiki` | POST | member or owner | Create a page. Body: `{title?, body?, visibility?, page_type?, session_date?, shared_user_ids?, shared_write_user_ids?, parent_id?, icon?, icon_color?, map_id?, map_file_id?}` (`page_type` is `note`, `session` or `map`; the map fields apply to a [map page](#map-pages)) (`parent_id` nests the page and requires write access to that parent; see [Page permissions](#page-permissions) and [Entry icons](#entry-icons)). Any visibility may be created by any member. A share list entry that names no user is `400` |
+| `/api/campaigns/:id/wiki` | POST | member or owner | Create a page. Body: `{title?, body?, visibility?, page_type?, session_date?, shared_user_ids?, shared_write_user_ids?, parent_id?, icon?, icon_color?, map_id?, map_file_id?, autosave?}` (`page_type` is `note`, `session` or `map`; the map fields apply to a [map page](#map-pages)) (`parent_id` nests the page and requires write access to that parent; see [Page permissions](#page-permissions) and [Entry icons](#entry-icons)). Any visibility may be created by any member. A share list entry that names no user is `400`. `autosave: true` leaves `[[links]]` to pages that don't exist yet alone instead of creating them, and creates the page visible to its author only |
 | `/api/campaigns/:id/wiki/search` | GET | member or owner | Search visible pages by title/body. Query: `q` |
 | `/api/campaigns/:id/wiki/titles` | GET | member or owner | `{id, title, slug, ambiguous, parent_title, headings[]}` list for `[[link]]` autocomplete. `ambiguous` is true when another visible page normalizes to the same slug (the editor then emits `:id-`, and labels the suggestion `Title (parent_title)` to tell the collisions apart); `parent_title` is the immediate parent's title, or null at top level **or when that parent isn't visible to the caller**; `headings` is the page's ATX headings as `{text, level}` in document order, for `:#Heading` completions. Headings inside `\|\|GM secrets\|\|` are omitted for non-owners |
 | `/api/campaigns/:id/wiki/reorder` | PUT | member or owner | Drag-and-drop order. Body: `{ordered_ids}`. **Relative, not absolute**: `sort_order` is global but a caller only sees a subset, so the submitted list is applied as an ordering *of the slots those pages already occupy* - the pages named are redealt into their own existing positions, and every other page (invisible to the caller, or visible but not writable by them) keeps the `sort_order` it had. A caller's drag therefore never renumbers pages they cannot see. Ids the caller cannot write are skipped and hold their slot; unknown and duplicate ids are ignored rather than rejected |
@@ -2003,11 +2003,15 @@ Because a player edits this stripped body, a player saving an edit would otherwi
 | `/api/campaigns/:id/wiki/templates/:template_id/export` | GET | owner | Download the template as a `.zip` holding `<id>/<id>.yml` + `<id>/<id>.md` - the community repo's folder layout, ready to contribute back. Uses `source_id` as the folder name when the template was downloaded, else a slug of its name |
 | `/api/campaigns/:id/wiki/templates/:template_id/use` | POST | owner | Create a wiki page from the template server-side. The Markdown body (with its frontmatter) is run through the same parser as file import. Non-destructive: always a new page with a de-duplicated slug. Returns `{imported, template_id, pages[]}`. **The web UI does not use this** - it reads the template and opens an unsaved editor instead, so picking the wrong template costs a cancel rather than a delete. Kept for API clients that do want a page created in one call |
 | `/api/campaigns/:id/wiki/:page_id` | GET | per visibility | Page detail incl. `body`, `backlinks` (each with `via_pin`), `icon`, `icon_color`, `can_edit`, `can_delete`, `is_mine`, `is_hidden`, and for a [map page](#map-pages) `map` and the `pins` the caller may see. `shared_user_ids` / `shared_write_user_ids` are populated only for the page's author and empty for everyone else |
-| `/api/campaigns/:id/wiki/:page_id` | PATCH | page author, or anyone with write access | Update fields (each optional; `icon: ""` / `icon_color: ""` clear those fields). Body and metadata follow write access, but `visibility` / `shared_user_ids` / `shared_write_user_ids` are author-only (`403` otherwise), and either share list alone is a full replacement of the pair - the one you omit is preserved as stored. A share list entry that names no user is `400`. See [Page permissions](#page-permissions) |
+| `/api/campaigns/:id/wiki/:page_id` | PATCH | page author, or anyone with write access | Update fields (each optional; `icon: ""` / `icon_color: ""` clear those fields). Body and metadata follow write access, but `visibility` / `shared_user_ids` / `shared_write_user_ids` are author-only (`403` otherwise), and either share list alone is a full replacement of the pair - the one you omit is preserved as stored. A share list entry that names no user is `400`. `autosave: true` marks text still being written: it creates no pages for new `[[links]]`, and is `409` on a page anyone but its author can see, or when it would share one. `base_body` is the body the edit started from; the update is `412` when the page no longer reads that way. See [Page permissions](#page-permissions) |
 | `/api/campaigns/:id/wiki/:page_id` | DELETE | page author | Delete the page and its link rows; pins linking it are unlinked, made GM-only or deleted (see [map pages](#map-pages)). Author-only: neither the campaign owner nor a member with write access may delete a page they did not author (`403`) |
 | `/api/campaigns/:id/wiki/:page_id/pins` | POST | anyone who can edit the page | Add a pin to a [map page](#map-pages) (`400` on any other type). Body: `{x, y, label?, target_page_id?, target_title?, icon?, icon_color?, visibility?}`. The target is a page the caller can see, by id, or by title - a title naming no page the caller can see creates a stub with the map page's visibility, as a `[[link]]` does. `visibility: "gm"` is GM only (`403`). Returns the pin |
 | `/api/campaigns/:id/wiki/:page_id/pins/:pin_id` | PATCH | anyone who can edit the page and see the pin | Move or edit a pin; every field optional. `target_page_id: ""` unlinks it; `target_title` relinks by title. `404` for a pin the caller cannot see. Returns the pin |
 | `/api/campaigns/:id/wiki/:page_id/pins/:pin_id` | DELETE | anyone who can edit the page and see the pin | Remove a pin |
+| `/api/campaigns/:id/wiki/:page_id/annotations` | GET | anyone who can read the page | The notes on the page this caller can see, oldest first: `[{id, page_id, body, visibility, hidden_by_gm, author_id, author_name, is_mine, can_edit, can_hide, created_at, updated_at}]`. `404` for a page the caller cannot read (fork) |
+| `/api/campaigns/:id/wiki/:page_id/annotations` | POST | anyone who can read the page | Leave a note. Body: `{body, visibility?}`; `body` is plain text, 1-4000 characters; `visibility` is `party` (default: everyone who can read the page), `gm` (author and campaign GM) or `self` (author). A server admin sees every note. No edit right is needed and the page is not changed. Returns the note (fork) |
+| `/api/campaigns/:id/wiki/:page_id/annotations/:annotation_id` | PATCH | the author; the GM or an admin for `hidden_by_gm` | Every field optional. `body` and `visibility` are the author's alone (`403`); `hidden_by_gm` hides a `party` note from the party (GM or admin, `403` otherwise or on another visibility); its author, the GM and admins still see it. `404` for a note the caller cannot see (fork) |
+| `/api/campaigns/:id/wiki/:page_id/annotations/:annotation_id` | DELETE | the author | Delete your note (`403` for anyone else). Notes go with their page when it is deleted (fork) |
 | `/api/campaigns/:id/wiki/:page_id/hide` | POST | per visibility | [Hide](#hidden-pages) the page from the caller's own view. Available on any page they can see, including ones they cannot edit or delete, and permitted on an archived campaign. `409` in a personal campaign, which has no hidden pages |
 | `/api/campaigns/:id/wiki/:page_id/hide` | DELETE | any member | Un-hide a page the caller had hidden; `403` for a non-member. Clears only their own row; a page hidden because an ancestor is hidden has no row of its own, so this is a no-op for it. Allowed in a personal campaign even though hiding is not - clearing state is always safe, and refusing would strand a row written before that guard existed |
 
@@ -2131,7 +2135,9 @@ A campaign's GM screen is a board of built-in tools on a twelve-column snap grid
 | `/api/campaigns/:id/gm-screen/import` | POST | owner | Body: `{document, replace?}`. Puts a board document on this campaign - an export, or one written by hand. Overlapping panels move to the first free cell. 400 for a document with no panels or a panel of unknown kind. Returns `{panels}`. |
 | `/api/campaigns/:id/gm-screen/presets` | GET | owner | The community preset catalogue: `{presets: [{id, name, version, system, description, author, author_url, license, panel_count, index_url}], errors: [{url, error}]}`. Read from `gm-screens/index.json` beside the configured add-on sources; a source with no such file (`404`) simply has no presets. `errors` lists the sources that could not be read; their `url` and `error` are filled in for an admin and `""` for anyone else, since the sources are server configuration. 403 when community installs are disabled. |
 | `/api/campaigns/:id/gm-screen/presets/apply` | POST | owner | Body: `{preset_id, index_url?, replace?}`. Downloads the preset, checks it against the catalogue's digest and puts it on the board. 404 for a preset the catalogue doesn't list, 502 for one that fails to download, fails its integrity check or is not a valid board. Returns `{panels}`. |
-| `/api/campaigns/:id/gm-screen/party` | GET | owner | The campaign's characters for the party overview: `{characters: [{id, name, user_id, owner_name, status, editable, schema_ref, schema_name, portrait_path, portrait_version, portrait_crop, values}], fields: [{name, label, type, source}]}`. `values` holds each character's scalar fields and computed values, worked out against the caller's copy of the sheet. A sheet the caller has not installed is read through the player's copy for its stored fields only: its computed values are left out. `editable` is true for the caller's own characters and those whose player let the GM edit; changes go through `PUT /api/characters/:id`. `fields` lists every scalar field (`source: "field"`) and computed value (`source: "computed"`) across the party's sheets. |
+| `/api/campaigns/:id/gm-screen/party` | GET | owner | The campaign's characters for the party overview: `{characters: [{id, name, user_id, owner_name, status, editable, schema_ref, schema_name, portrait_path, portrait_version, portrait_crop, values}], fields: [{name, label, type, source}]}`. `values` holds each character's scalar fields and computed values, worked out against the caller's copy of the sheet. A sheet the caller has not installed is read through the player's copy for its stored fields only: its computed values are left out. `editable` is true for the caller's own characters and those whose player let the GM edit; changes go through `PUT /api/characters/:id`. `fields` lists every scalar field (`source: "field"`) and computed value (`source: "computed"`) across the party's sheets. `party` (Nickramone fork) is what the table shares: `{values: [{key, label, value}], edited, log: [{at, user, label, before, after}], lists: {field: [row]}}`; `editable` is also true for every character while the campaign's GM edits every sheet. |
+| `/api/campaigns/:id/gm-edits-all` | GET | member | Nickramone fork. Whether the campaign's GM edits every character sheet at the table, whatever each player chose: `{on, editable}`; `editable` is true for the GM and admins. |
+| `/api/campaigns/:id/gm-edits-all` | PUT | owner | Nickramone fork. Switch it: body `{on}`. |
 
 ### Settings *(admin only)*
 
@@ -2541,7 +2547,7 @@ user's own copy always wins over it. The browse listing marks each sheet with
 | `/api/characters` | GET | user | The user's characters plus their parties', newest first. `?schema_ref=` filters by schema, `?campaign_id=` by campaign |
 | `/api/characters` | POST | user | Create a character. Body is `{schema_ref, name?, data?, campaign_id?}`. 400 if that schema is not installed, 403 if the campaign is not one you own or have joined |
 | `/api/characters/:id` | GET | user | One character with its `data` and freshly evaluated `computed` |
-| `/api/characters/:id` | PUT | user | Update `name`, `data`, `unset`, `campaign_id`, `status`, `portrait_crop` and/or `gm_can_edit`. `data` is a **partial patch** - only the fields it names are touched. See below for the reserved keys. The owner, or the campaign's GM when `gm_can_edit` is on; a GM sending `campaign_id`, `status` or `gm_can_edit` gets 403, anyone else 404 |
+| `/api/characters/:id` | PUT | user | Update `name`, `data`, `unset`, `campaign_id`, `status`, `portrait_crop` and/or `gm_can_edit`. `data` is a **partial patch** - only the fields it names are touched. See below for the reserved keys. The owner, or the campaign's GM when `gm_can_edit` is on (or the GM edits every sheet, Nickramone fork); a GM sending `campaign_id`, `status` or `gm_can_edit` gets 403, anyone else 404. Nickramone fork: a `from_campaign: party:<key>` field in `data` is written to the campaign; `party_seen` (`{field: value}`) is the value the sheet showed, and a field changed since, or one the caller may not write, is left as it is and named in the reply's `party_conflicts` |
 | `/api/characters/:id` | DELETE | user | Delete a character. Owner only |
 | `/api/characters/import` | POST | user | Rebuild a character from an exported file |
 | `/api/characters/importers` | GET | user | `{importers, available, downloads_enabled}`. `importers` are the ones you can run - the server's and your own - each with `scope` (`server`/`user`), the `sheet` it builds on, `sheet_installed`, `extensions`, `accepts_files`, `accepts_url`, the `inputs` it asks for (`{key, label, help, secret, required, when}`), and `available_version` when your own copy has an update. `available` are catalogue importers you lack, each with `install_as`: `user` (install it yourself), `server` (an admin installs it for everyone via `POST /api/addons/:id/install`), `settings` (an admin installs it from Settings, where a script's consent is asked) or `admin` (ask one). An empty add-on index is refreshed once from the configured sources |
@@ -2597,14 +2603,15 @@ field names to remove, which is how a field goes back to its `default_from`
 value after the player typed over it - separate from `data`, because a `null`
 there already means "cleared" mid-edit.
 
-Three reserved keys may ride in `data` beside the fields, each checked strictly
+Four reserved keys may ride in `data` beside the fields, each checked strictly
 rather than stored as sent:
 
 | Key | Shape | Purpose |
 |---|---|---|
 | `_overrides` | `{computed name: value}` | The player's own value for a computed value. It replaces the formula, and everything depending on it follows. Names must be computed values; values must be short scalars. Sent whole - leaving a name out resets it |
-| `_granted` | `{picking field: {target field: [value, ...]}}` | What each pick added, so changing the pick can take it back off: its `on_pick` rules' grants and choices, and what a prompt it opened added (a prompt's `add`, `pick` and `grant` steps, or a `grant` recorded under its own `source`). A prompt's `unpick` takes the row's key out of every record, unless a row still on the list answers to it. The source must carry `on_pick` and each target must be a declared field |
-| `_pending_prompts` | `[{prompt, source?, ref?}, ...]` | The sheet's `prompts` the player put off, shown as choices still to make. `prompt` must be one the sheet declares; `source` (a field) and `ref` (an entry id) name the pick that opened it. A paged prompt's skipped page keeps its `later` prompt here with the `source` and `ref` of the prompt it was skipped in, so what that prompt adds is recorded under the same pick. At most 20, sent whole |
+| `_granted` | `{source: {target field: [value, ...]}}` | What each pick added, so changing the pick can take it back off. The source is the picking content_ref field, or `field:ref` for one row of a content_list with `on_pick` (each row is a pick of its own, and removing it takes back only its grants): its `on_pick` rules' grants and choices, and what a prompt it opened added (a prompt's `add`, `pick` and `grant` steps, or a `grant` recorded under its own `source`). A prompt's `unpick` takes the row's key out of every record, unless a row still on the list answers to it. The source must carry `on_pick` and each target must be a declared field |
+| `_pending_prompts` | `[{prompt, source?, ref?}, ...]` | The sheet's `prompts` the player put off, shown as choices still to make. `prompt` must be one the sheet declares; `source` (a field) and `ref` (an entry id) name the pick that opened it. A paged prompt's skipped page keeps its `later` prompt here with the `source` and `ref` of the prompt it was skipped in (or the `record` it keeps), so what that prompt adds is recorded under the same pick. At most 20, sent whole |
+| `_records` | `{key: {granted?: {target field: [value, ...]}, dropped?: {content_list field: [row, ...]}}}` | What a prompt with `record` (and the prompts it opens) added under its key - `level:3` - so an action's `revert` step can take it all back: `granted` lists entry ids or names of a content_list or content_ref and values of a multiselect, `dropped` the content_list rows its `unpick` took out, cleaned as the field's own rows. At most 40 keys of up to 100 characters; anything else is dropped |
 
 **Schema fields:** `id`, `schema_id`, `name`, `system`, `description`,
 `version`, `source_id`, `source_url`, `source_version`, `is_community`,
@@ -2807,10 +2814,22 @@ catalogue is unreachable.
 Field types are `text`, `number`, `textarea`, `checkbox`, `select`,
 `multiselect`, and `list`. Formulas are a small arithmetic/comparison/logic
 language with a closed function table (`floor`, `ceil`, `round`, `abs`, `min`,
-`max`, `sum`, `len`, `if`, `clamp`, `signed`, plus the list functions below).
+`max`, `sum`, `len`, `if`, `clamp`, `signed`, `by_level`, plus the list
+functions below). `by_level(table, level)` reads a `'level:value'` table such
+as `'1:2,3:3,6:4'`: the pair with the highest level not above `level` wins, so
+`by_level(ref(feature, 'uses_by_level'), class_level)` is a feature's uses at
+that level. A numeric value comes back as a number, anything else as text
+(`'1:long,5:short'`); below the first level it reads as `''`, which is 0 in
+arithmetic.
 They are **parsed, never executed** - there is no `eval` anywhere in the engine
 - and a formula referencing an unknown name is rejected at install rather than
 failing at render.
+
+A `textarea` with `"format": "markdown"` draws its value as Markdown wherever it
+is read rather than edited: a catalog or compendium entry, or a sheet you cannot
+change. Lists, tables, headings, emphasis and links are drawn; raw HTML is not, and
+an image shows as its description. It works on a list column and a per-entry
+field too. Any other `format`, or one on another type, is refused at install.
 
 #### List fields
 
@@ -2871,8 +2890,10 @@ and its id as `row._ref`) and every other name still reads the character.
 
 `list` may be a `list` field, a `content_list`, or a single `content_ref`.
 Inside the forms `row` shadows a field called `row`; a nested form sees its own
-row. A content_list's `row_computed` values are worked out only on screen, so a
-form over that list cannot read them, nor can a catalog function that names one
+row, and `outer` names the row around it - the enclosing form's, or a
+`<g-repeat>`'s: `count_each(magic_items, row._ref == outer.source_ref)`. A
+content_list's `row_computed` values are worked out only on screen, so a form
+over that list cannot read them, nor can a catalog function that names one
 (`sum_refs(magic_items, 'to_hit')`): either is refused at install. To give `max_each`/`min_each` an `empty` value without filtering, pass
 `true` as `where`. A list or reference is never equal to text, so test for an
 empty one with `row.tags == 0` rather than `row.tags == ''`.
@@ -2950,45 +2971,26 @@ Directives include `g-field`, `g-computed`, `g-label`, `g-value`, `g-section`,
 `g-if`, `g-repeat`, `g-order` and `g-order-item`. Inside a `g-repeat` over a list field, a `g-field`
 naming one of that list's columns addresses **that row's** cell, so a custom
 layout can draw an editable table of its own. A `g-repeat` may also go over a
-`content_list`: each pass reads the entry as `row` - the catalog entry with the
+`content_list`: each pass reads the entry as `row` (the catalog entry with the
 character's per-entry values on top, its id as `row._ref` and the list's
-`row_computed` values (a freeform entry as written, `_inline` included) - and a
+`row_computed` values; a freeform entry as written, `_inline` included), and a
 `g-field` naming a per-entry field edits that entry's value, honouring the
-field's `visible_if` and `disabled_if`. The entry is read only through `row`,
-so an item's `name` never hides the character's. A reference whose entry is not
-installed is still drawn, with its per-entry values and id alone. Inside a
-repeat over a list, the row's columns are also `row` (a column called `row`
-keeps reading its own cell). `where` on a `g-repeat`
-is a condition on `row` choosing the rows drawn
-(`where="row.equipped && row.attack_bonus"`); one that cannot be worked out
-draws none. `<g-value formula="signed(proficiency + row.attack_bonus)" />`
-shows an expression's value instead of a named one, as a display only. `<g-value name="notes" markdown />`
-draws a text value as Markdown - lists, emphasis, tables and links - with the
-same renderer as the GM screen's reference panel: raw HTML is never markup, an
-image shows as its description, and a link opens in a new tab. Only text is
-drawn: an empty value, or one that is not text, draws nothing.
-
-`<g-order field="attack_order">` lets the player drag blocks of the sheet into
-their own order - attacks drawn from several lists, say. Each row a
-`<g-repeat>` inside it draws is one block, whatever it draws;
-`<g-order-item key="unarmed">` is a fixed block; a `<g-if>` that holds lends
-its blocks, and one that does not lends none. The order is kept in `field`, a
-`text` or `textarea` field, as block keys one per line: a `<g-order-item>` by
-its `key`, a list row by `<list>:<first column's value>`, a catalog row by
-`<list>:ref:<id>`, and a second block with the same key as `<key>#2`. A block
-the stored order does not know yet comes first. A row whose first column is
-typed in keeps its place: its new key takes the old one's place in the order,
-which is written straight away. A move writes the blocks drawn in their new
-order and keeps the stored keys of blocks not drawn now - behind a `<g-if>`
-that does not hold, say - each after the key it followed, so the block is back
-in its place when it shows again. At most 50 such keys are kept (the first
-listed), so keys of rows deleted long ago do not pile up. Each block gets a drag
-handle (mouse, pen or touch, or the arrow keys once it has focus); a read-only
-sheet shows the order without handles. The blocks are drawn as `.gc-order >
-.gc-order-block > .gc-order-handle + .gc-order-content` for the stylesheet to
-place. At install, `field` must be a text field, a `<g-order-item>` needs a
-`key`, a `<g-order>` may hold only `<g-repeat>`, `<g-order-item>` and `<g-if>`
-(and a `<g-if>` inside it the same), and orders do not nest. Everything else is a closed allowlist of structural
+field's `visible_if` and `disabled_if`.
+`where` on a `g-repeat` is a condition on `row` choosing the rows drawn
+(`where="row.equipped && row.attack_bonus"`), and `formula` on a `g-value`
+shows an expression's value instead of a named one
+(`<g-value formula="signed(proficiency + row.attack_bonus)" />`), a display
+only; with `markdown` it draws text as Markdown, as the catalog draws an
+entry's description (`<details><summary><g-value formula="row.name" /></summary>
+<g-value formula="row.description" markdown /></details>` for a row that opens).
+`<g-order field="attack_order">` lets the player drag what it holds into
+an order of their own, by a handle beside each block: every row a `g-repeat`
+inside draws is one block (whatever lines it draws), a
+`<g-order-item key="spell">` is one fixed block, and a `g-if` that holds lends
+its children. The order is stored in the text field `field` as the blocks'
+keys, one per line (`equipment:ref:<entry id>`, `#2` on a second copy of the
+same entry; a list row by its first column); a block the stored order does not
+know yet comes first. Everything else is a closed allowlist of structural
 tags. **The template never becomes markup**: it is parsed to an AST server-side
 and rendered as React elements, so no schema string ever reaches `innerHTML`.
 Event handlers, `<script>`, `<style>`, `<iframe>`, `<input>` and friends, and
@@ -3048,7 +3050,7 @@ browses the content types their copy declares.
 | `/api/content/packs` | GET | user | Installed packs with their licence and credit. `?schema_id=` filters |
 | `/api/content/packs/reload` | POST | **admin** | Re-read every pack from disk |
 | `/api/content/:schema_id/types` | GET | user | The content types this user's schema declares, each with an entry count |
-| `/api/content/:schema_id/:content_type` | GET | user | Browse: `search`, `filter[field]=value`, `sort`, `page`, `page_size` |
+| `/api/content/:schema_id/:content_type` | GET | user | Browse: `search`, `filter[field]=value` (repeated: any of the values), `sort`, `page`, `page_size` |
 | `/api/content/:schema_id/:content_type/:entry_id` | GET | user | One entry in full |
 | `/api/content/:schema_id/resolve?ids=a,b,c` | GET | user | Resolve many references at once, for rendering a sheet |
 
@@ -3134,7 +3136,67 @@ kit); `content_list` takes many (spells known, feats). Both name the
 
 `per_entry_fields` are the **character's own** notes on an entry - prepared,
 equipped, uses remaining. They are ordinary field definitions, validated and
-coerced like any other.
+coerced like any other. Two conditions read the entry as `row` (the catalog
+entry with the per-entry values on top) beside the character's own names:
+`visible_if` draws the field only where it holds, and `disabled_if` shows it
+read-only where it holds - an "attuned" box only on items that need
+attunement, and no new one past the limit:
+
+```json
+"attuned": {
+  "type": "checkbox",
+  "visible_if": "row.attunement",
+  "disabled_if": "not row.attuned && count_refs(magic_items, 'attuned') >= 3"
+}
+```
+
+A per-entry field can itself be a `content_ref`: a pick made on the row, such as
+the base weapon of a generic "+1 Weapon". It opens the catalog like any other
+pick, its entry comes back in the character's `entries` beside the top-level
+ones, and a formula reads it through the row:
+`sum_each(magic_items, ref(row.base_weapon, 'damage_bonus'))`.
+
+```json
+{
+  "magic_items": {
+    "type": "content_list", "content_type": "magic_item",
+    "per_entry_fields": {
+      "base_weapon": {
+        "type": "content_ref", "content_type": "item",
+        "filter": { "category": ["Melee Weapon", "Ranged Weapon"] },
+        "default_from": "row.base_item_ref"
+      }
+    }
+  }
+}
+```
+
+- `filter` (on any `content_ref` or `content_list`) fixes the browser's filters:
+  each key is a field of the content type, each value one value or a list of
+  values any of which matches. Those fields offer no facet of their own. The
+  catalog endpoint takes the same shape as a repeated `filter[field]=value`.
+- `filter_from` (on the same fields) works filters out from the character:
+  each key is a field of the content type, each value a formula reading the
+  sheet, computed values included. Its result is a value, a list, or text naming
+  several values separated by commas; one that works out to nothing leaves that
+  key unfiltered. It adds to `filter`, so a list of class options can offer only
+  the kinds the character's classes name.
+- `filter_default_from` (on the same fields, same shape) only presets the
+  browser's filters: it opens on them, and the player may set the facet back to
+  any. A spell list can open on the character's classes and still offer every
+  spell. A key the field already fixes is left out.
+- `default_from` on a per-entry field is worked out once, when the entry is
+  added, with the added entry as `row`. For a per-entry `content_ref` a text
+  result is the id of the entry to pick; an empty result leaves it unset.
+- `row_computed` (on a `content_list`) works values out for each row: each key
+  a name, each value a formula (or `{"formula": ...}`) reading the row as `row`
+  - the entry with its per-entry values on top - beside the sheet's names,
+  computed values included. They are worked out in order, so a later one reads
+  an earlier one, and the layout's `<g-repeat>` over the list and the per-entry
+  fields' `visible_if` and `disabled_if` read them as `row.<name>`: a condition
+  every row shares is written once. A name may not be a per-entry field's. Only
+  the screen works them out; formulas on the server (`computed`, `count_each`)
+  do not see them.
 
 On a `content_list`, three formulas on a per-entry field read the row as `row`
 (the catalog entry with the per-entry values on top, its id as `row._ref`, and

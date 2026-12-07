@@ -9,6 +9,8 @@
   "nav": {
     "library": "Bibliotek",
     "armory": "Rustkammare",
+    "compendium": "Kompendium",
+    "bestiary": "Bestiarium",
     "maps": "Kartor",
     "tokens": "Tokens",
     "search": "Sök",
@@ -1524,6 +1526,7 @@
       "viewModeTokens": "Tokens",
       "viewModeAudio": "Ljud",
       "viewModeModels": "Modeller",
+      "viewModeCompendium": "Kompendium",
       "recentLimit": "Nyligen öppnade böcker",
       "recentLimitHint": "Hur många nyligen öppnade böcker som ska kommas ihåg (0–{{max}}) och visas överst i biblioteket. Sätt till 0 för att dölja nyligen öppnade böcker helt."
     },
@@ -1582,6 +1585,7 @@
       "description": "Dölj kategori från sidofältet och mobilnavigeringen för alla användare.",
       "hideLibrary": "Dölj bibliotek",
       "hideArmory": "Dölj rustkammare",
+      "hideCompendium": "Dölj kompendium",
       "hideMaps": "Dölj kartor",
       "hideTokens": "Dölj tokens",
       "hideCampaigns": "Dölj kampanjer",
@@ -2336,6 +2340,11 @@
       "system": "System",
       "gmCampaignType": "Spelledarkampanj",
       "personalCampaignType": "Personlig kampanj",
+      "houseRules": "Husregler",
+      "houseRulesOn": "på",
+      "houseRulesOff": "av",
+      "gmEditsAll": "SL redigerar alla formulär",
+      "gmEditsAllHelp": "Kampanjens SL kan redigera alla rollformulär vid det här bordet, oavsett vad varje spelare valt.",
       "members": "Medlemmar",
       "invite": "Bjud in",
       "noMembers": "Inga medlemmar än. Bjud in spelare ovan.",
@@ -2372,7 +2381,21 @@
     "leaveHint": "Ta bort dig själv från den här kampanjen. Spelledaren behåller kampanjen och dess anteckningar.",
     "leaveConfirm": "Lämna \"{{name}}\"? Du förlorar åtkomst till dess resurser, wiki och schema. Spelledaren kan bjuda in dig igen.",
     "actionsMenu": "Kampanjåtgärder",
-    "openGmScreen": "SL-skärm"
+    "openGmScreen": "SL-skärm",
+    "sources": {
+      "label": "Källor",
+      "every": "alla böcker",
+      "restricted": "begränsade",
+      "edit": "Ändra",
+      "title": "Källor för det här bordet",
+      "hint": "Rollpersoner i den här kampanjen erbjuds bara de markerade böckerna, en lista per typ av post. En bok som importeras senare hålls utanför tills du markerar den. Kampanjens egna regeluppsättningar gäller alltid, och det som redan står på ett formulär stannar.",
+      "none": "Inget installerat formulär anger var dess poster kommer ifrån.",
+      "all": "Alla",
+      "clear": "Inga",
+      "noSource": "utan källa",
+      "admitAll": "Tillåt alla böcker",
+      "saveFailed": "Källorna kunde inte sparas."
+    }
   },
   "campaignEditor": {
     "titleNew": "Ny kampanj",
@@ -3030,7 +3053,29 @@
     "shareReadFor": "Läsåtkomst för {{name}}",
     "shareWriteFor": "Skrivåtkomst för {{name}}",
     "shareReadLocked": "Läsning ingår med skrivåtkomst",
-    "importFolderEmpty": "Den mappen innehåller inga Markdown-filer."
+    "importFolderEmpty": "Den mappen innehåller inga Markdown-filer.",
+    "saveHint": "Spara och stäng. Ctrl+S sparar och låter dig skriva vidare.",
+    "leaveConfirm": "Lämna utan att spara? Ett utkast finns kvar i den här webbläsaren.",
+    "discardConfirm": "Kasta den här redigeringen? Även det som sparats automatiskt sedan du började ångras.",
+    "saveStatus": {
+      "saved": "Sparat",
+      "unsaved": "Osparade ändringar",
+      "draft": "Utkast sparat i den här webbläsaren. Spara för att uppdatera sidan.",
+      "failed": "Inte sparat",
+      "conflict": "Sidan har ändrats någon annanstans. Spara för att ersätta den versionen med din.",
+      "shared": "Andra kan se den här sidan nu. Spara för att visa dem dina ändringar."
+    },
+    "draft": {
+      "heading": "Osparade ändringar i \"{{title}}\"",
+      "savedAt": "Finns i den här webbläsaren sedan {{date}}.",
+      "outdated": "Sidan har sparats sedan dess, så en återställning ersätter nyare text.",
+      "text": "Osparad text",
+      "discard": "Kasta utkast",
+      "restore": "Återställ utkast",
+      "review": "Granska",
+      "newPage": "Du har en osparad ny sida.",
+      "thisPage": "Du har osparade ändringar på den här sidan."
+    }
   },
   "wikiMap": {
     "newMapPage": "Ny kartsida",
@@ -4026,6 +4071,7 @@
     "moveRowUp": "Flytta raden uppåt",
     "moveRowDown": "Flytta raden nedåt",
     "listEmpty": "Inget här än.",
+    "orderHandle": "Dra för att ändra ordning",
     "browseCatalog": "Bläddra i katalogen",
     "searchCatalog": "Sök i katalogen",
     "filters": "Filter",
@@ -4132,7 +4178,8 @@
     "promptBack": "Tillbaka",
     "promptNext": "Nästa",
     "promptSkipPage": "Hoppa över, välj senare",
-    "promptPageOf": "Sida {{page}} av {{pages}}",
+    "promptPageSkipped": "Överhoppad: väntar bland valen att göra.",
+    "promptPageOf": "{{current}} av {{total}}",
     "promptTooMany_one": "{{count}} för många: avmarkera en",
     "promptTooMany_other": "{{count}} för många: avmarkera några",
     "promptPatterns": "Fördela {{patterns}} · {{count}} poäng kvar",
@@ -4144,8 +4191,15 @@
     "promptShowDetails": "Visa detaljer för {{name}}",
     "promptHideDetails": "Dölj detaljer för {{name}}",
     "promptUseAverage": "Använd genomsnitt ({{value}})",
+    "promptPointsLeft": "Points left: {{left}} of {{budget}}",
+    "promptScore": "Score",
+    "promptBonus": "Bonus",
+    "promptTotal": "Total",
+    "promptScoreUp": "Raise {{name}}",
+    "promptScoreDown": "Lower {{name}}",
     "promptPending": "Val att göra:",
     "promptDismiss": "Avfärda {{name}}",
+    "promptChooseNow": "Välj {{name}} nu",
     "overrideValue": "Ange {{label}}",
     "overriddenValue": "{{label}}: {{value}}, angivet av dig",
     "overrideHint": "Beräknat. Klicka för att ange ett eget värde.",
@@ -4201,6 +4255,8 @@
     "gmEditing": "En spelares rollperson - du kan redigera den som spelledare",
     "gmCanEdit": "Låt spelledaren redigera",
     "gmCanEditHelp": "Låter kampanjens spelledare också redigera formuläret. Andra spelare kan fortfarande bara läsa det. Stängs av om rollpersonen flyttas till en annan kampanj.",
+    "gmEditsAllHelp": "Kampanjens SL redigerar alla formulär vid bordet: SL slog på det i kampanjen.",
+    "partyConflict": "Någon vid bordet ändrade gruppens värden under tiden: formuläret visar nu deras. Gör om ändringen om den fortfarande behövs.",
     "sortCampaign": "Kampanj",
     "yourCharacters": "Dina rollpersoner",
     "partyMembers": "Gruppmedlemmar",
@@ -4216,6 +4272,8 @@
     "giveToPlayer": "Ge till spelare…",
     "giveToPlayerHelp": "Lämna över den här rollpersonen till en spelare vid ditt bord. Du kan fortsätta redigera den tills de stänger av det.",
     "confirmGive": "Ge {{name}} till {{player}}? Rollpersonen blir deras. Du kan fortsätta redigera den tills de stänger av det.",
+    "outOfSource": "utanför källorna",
+    "outOfSourceHint": "Från en bok som kampanjen inte tillåter: stannar och räknas, men erbjuds inte längre.",
     "installForEveryone": "Installera för alla",
     "updateForEveryone": "Uppdatera för alla till v{{version}}",
     "installedForEveryone": "Installerat för alla",
@@ -4456,6 +4514,7 @@
     "readOnly": "Endast läsning (rekommenderas)",
     "readOnlyHint": "Den kan läsa allt ditt konto kan läsa och ändra ingenting.",
     "customise": "Anpassa",
+    "writeHint": "Med \"Läsa och skriva\" kan appen lägga till wikisidor, bokmärken och taggar. Den kan inte redigera eller ta bort något.",
     "cannotApprove": "Du kan inte tillåta detta, eftersom API-nycklar inte är aktiverade för ditt konto. Du kan ändå neka, så att appen slutar vänta.",
     "eitherWay": "Oavsett svar skickas du till {{host}}.",
     "denyGoesTo": "Neka skickar dig till {{host}}.",
@@ -5068,7 +5127,14 @@
       "pickField": "Välj ett värde...",
       "computed": "beräknat",
       "add": "Lägg till",
-      "includeInactive": "Visa även pensionerade och döda rollpersoner"
+      "includeInactive": "Visa även pensionerade och döda rollpersoner",
+      "shared": "Gruppens mynt",
+      "sharedEdited": "Senast ändrat: {{who}}",
+      "sharedHistory": "Historik",
+      "sharedMagicItems": "Gruppens magiska föremål",
+      "sharedList": "Grupp: {{name}}",
+      "sharedListEmpty": "Inget än.",
+      "attuned": "stämd"
     },
     "resets": {
       "label": "Töms",
@@ -5124,7 +5190,33 @@
       "sourceUnreadable": "En av mallkatalogerna kunde inte läsas."
     }
   },
+  "wikiNotes": {
+    "title": "Anteckningar",
+    "titleCount": "Anteckningar ({{count}})",
+    "text": "Anteckningstext",
+    "placeholder": "Skriv en anteckning om den här sidan…",
+    "visibility": "Vem kan läsa den",
+    "vis": {
+      "party": "Gruppen",
+      "gm": "Jag och SL",
+      "self": "Bara jag"
+    },
+    "add": "Lägg till anteckning",
+    "edit": "Redigera anteckning",
+    "delete": "Ta bort anteckning",
+    "deleteConfirm": "Ta bort den här anteckningen?",
+    "hide": "Dölj för gruppen",
+    "unhide": "Visa för gruppen",
+    "hiddenByGm": "Dold för gruppen",
+    "you": "Du",
+    "unknownAuthor": "Tidigare medlem",
+    "showMine": "Bara mina",
+    "showAll": "Alla anteckningar",
+    "loadFailed": "Anteckningarna kunde inte laddas.",
+    "retry": "Försök igen"
+  },
   "compendium": {
+    "title": "Kompendium",
     "tab": "Kompendium",
     "booksTab": "Böcker",
     "systemSections": "Systemets delar",
@@ -5141,6 +5233,7 @@
     "searchAll": "Sök i kompendiet",
     "searchResults": "Sökresultat i kompendiet",
     "filters": "Filter",
+    "any": "Valfri",
     "filterAny": "Alla",
     "noEntries": "Inga poster matchar.",
     "pages": "Sidor",
@@ -5163,6 +5256,16 @@
     "characterSheets": "Rollformulär",
     "newCharacterOn": "Ny rollperson med {{name}}",
     "sheetNotInstalled": "Du har inte det här formuläret installerat"
+  },
+  "bestiary": {
+    "title": "Bestiarium"
+  },
+  "compendiumShortcut": {
+    "pick": "Välj ett kompendium",
+    "pickBestiary": "Välj ett bestiarium",
+    "none": "Inget synligt system har ett kompendium än. En SL länkar innehåll från systemets Redigera-sida.",
+    "noneBestiary": "Inget bestiarium än. Ett bestiarium är ett system bara för SL, länkat till ett monsterformulär.",
+    "notFound": "Posten finns inte i något kompendium du kan se."
   },
   "media": {
     "shelf": {

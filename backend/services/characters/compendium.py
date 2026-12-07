@@ -58,6 +58,7 @@ __all__ = [
     "find_entry",
     "search",
     "systems_with_packs",
+    "systems_with_links",
 ]
 
 #: Results one search returns, across every content type.
@@ -209,6 +210,23 @@ def systems_with_packs(db: Session) -> dict[str, list[str]]:
     for row in db.query(SystemContentPack).order_by(SystemContentPack.created_at).all():
         linked.setdefault(row.game_system_id, []).append(row.pack_id)
     return linked
+
+
+def systems_with_links(db: Session) -> list[str]:
+    """Ids of the systems linked to any pack or sheet, packs' first.
+
+    A system linked only to a sheet still has a compendium: the readable
+    ruleset entries of that sheet.
+    """
+    ids = list(systems_with_packs(db))
+    for (system_id,) in (
+        db.query(SystemCharacterSheet.game_system_id)
+        .order_by(SystemCharacterSheet.created_at)
+        .all()
+    ):
+        if system_id not in ids:
+            ids.append(system_id)
+    return ids
 
 
 # --- building one reader's compendium ---------------------------------------
@@ -651,12 +669,11 @@ def browse(
             db, comp.pack_rows, search, content_type=content_type
         )
         order = {row_id: index for index, row_id in enumerate(ranked)}
-        search_fields = definition.get("search_fields") or []
         rows = [
             row
             for row in rows
             if row.id in order
-            or (row.ruleset and query.matches_text(row, search, search_fields))
+            or (row.ruleset and query.matches_text(row, search, definition))
         ]
         rows.sort(key=lambda row: (order.get(row.id, len(order)), query.tie_break(row)))
     else:
@@ -768,7 +785,7 @@ def search(
             if key in seen:
                 continue
             definition = _row_definition(comp, hit, {})
-            if query.matches_text(hit, text, definition.get("search_fields") or []):
+            if query.matches_text(hit, text, definition):
                 seen.add(key)
                 owners = [
                     other for other in comps if hit.schema_id in other.schema_ids

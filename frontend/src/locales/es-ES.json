@@ -9,6 +9,8 @@
   "nav": {
     "library": "Biblioteca",
     "armory": "Armería",
+    "compendium": "Compendio",
+    "bestiary": "Bestiario",
     "maps": "Mapas",
     "tokens": "Fichas",
     "search": "Buscar",
@@ -1524,6 +1526,7 @@
       "viewModeTokens": "Fichas",
       "viewModeAudio": "Audio",
       "viewModeModels": "Models",
+      "viewModeCompendium": "Compendio",
       "recentLimit": "Libros abiertos recientemente",
       "recentLimitHint": "Cuántos libros abiertos recientemente recordar (0–{{max}}). Establécelo en 0 para ocultar la sección."
     },
@@ -1582,6 +1585,7 @@
       "description": "Oculta secciones de la barra lateral y de la navegación móvil para todos los usuarios.",
       "hideLibrary": "Ocultar biblioteca",
       "hideArmory": "Ocultar armería",
+      "hideCompendium": "Ocultar compendio",
       "hideMaps": "Ocultar mapas",
       "hideTokens": "Ocultar fichas",
       "hideCampaigns": "Ocultar campañas",
@@ -2336,6 +2340,11 @@
       "system": "Sistema",
       "gmCampaignType": "Campaña de DJ",
       "personalCampaignType": "Campaña personal",
+      "houseRules": "Reglas de la casa",
+      "houseRulesOn": "activadas",
+      "houseRulesOff": "desactivadas",
+      "gmEditsAll": "El DJ edita todas las hojas",
+      "gmEditsAllHelp": "El DJ de la campaña puede editar todas las hojas de personaje de esta mesa, elija lo que elija cada jugador.",
       "members": "Miembros",
       "invite": "Invitar",
       "noMembers": "Aún no hay miembros. Invita a jugadores arriba.",
@@ -2372,7 +2381,21 @@
     "leaveHint": "Quitarte de esta campaña. El DJ conserva la campaña y sus notas.",
     "leaveConfirm": "¿Salir de \"{{name}}\"? Perderás el acceso a sus recursos, wiki y horario. El DJ puede volver a invitarte.",
     "actionsMenu": "Acciones de campaña",
-    "openGmScreen": "Pantalla del DJ"
+    "openGmScreen": "Pantalla del DJ",
+    "sources": {
+      "label": "Fuentes",
+      "every": "todos los libros",
+      "restricted": "limitadas",
+      "edit": "Cambiar",
+      "title": "Fuentes de esta mesa",
+      "hint": "A los personajes de esta campaña solo se les ofrecen los libros marcados, una lista por tipo de entrada. Un libro importado después queda fuera hasta que lo marques. Los conjuntos de reglas propios de la campaña siempre cuentan, y lo que ya está en una hoja se queda.",
+      "none": "Ninguna hoja instalada indica de dónde vienen sus entradas.",
+      "all": "Todas",
+      "clear": "Ninguna",
+      "noSource": "sin fuente",
+      "admitAll": "Admitir todos los libros",
+      "saveFailed": "No se pudieron guardar las fuentes."
+    }
   },
   "campaignEditor": {
     "titleNew": "Nueva campaña",
@@ -3030,7 +3053,29 @@
     "shareReadFor": "Acceso de lectura para {{name}}",
     "shareWriteFor": "Acceso de escritura para {{name}}",
     "shareReadLocked": "La lectura se incluye con el acceso de escritura",
-    "importFolderEmpty": "Esa carpeta no contiene archivos Markdown."
+    "importFolderEmpty": "Esa carpeta no contiene archivos Markdown.",
+    "saveHint": "Guardar y cerrar. Ctrl+S guarda y te deja seguir escribiendo.",
+    "leaveConfirm": "¿Salir sin guardar? Se conserva un borrador en este navegador.",
+    "discardConfirm": "¿Descartar esta edición? También se deshace lo guardado automáticamente desde que empezaste.",
+    "saveStatus": {
+      "saved": "Guardado",
+      "unsaved": "Cambios sin guardar",
+      "draft": "Borrador conservado en este navegador. Guarda para actualizar la página.",
+      "failed": "No se ha guardado",
+      "conflict": "Esta página se cambió en otro lugar. Guarda para reemplazar esa versión por la tuya.",
+      "shared": "Otras personas pueden ver esta página ahora. Guarda para mostrarles tus cambios."
+    },
+    "draft": {
+      "heading": "Cambios sin guardar en «{{title}}»",
+      "savedAt": "Conservado en este navegador desde {{date}}.",
+      "outdated": "La página se ha guardado después, así que restaurarlo reemplaza texto más reciente.",
+      "text": "Texto sin guardar",
+      "discard": "Descartar borrador",
+      "restore": "Restaurar borrador",
+      "review": "Revisar",
+      "newPage": "Tienes una página nueva sin guardar.",
+      "thisPage": "Tienes cambios sin guardar en esta página."
+    }
   },
   "wikiMap": {
     "newMapPage": "Nueva página de mapa",
@@ -4026,6 +4071,7 @@
     "moveRowUp": "Subir fila",
     "moveRowDown": "Bajar fila",
     "listEmpty": "Aún no hay nada.",
+    "orderHandle": "Arrastra para reordenar",
     "browseCatalog": "Explorar el catálogo",
     "searchCatalog": "Buscar en el catálogo",
     "filters": "Filtros",
@@ -4131,8 +4177,9 @@
     "promptConfirm": "Confirmar",
     "promptBack": "Atrás",
     "promptNext": "Siguiente",
-    "promptSkipPage": "Omitir, elegir más tarde",
-    "promptPageOf": "Página {{page}} de {{pages}}",
+    "promptSkipPage": "Omitir, elegir después",
+    "promptPageSkipped": "Omitida: queda entre las elecciones pendientes.",
+    "promptPageOf": "{{current}} de {{total}}",
     "promptTooMany_one": "{{count}} de más: desmarca una",
     "promptTooMany_other": "{{count}} de más: desmarca algunas",
     "promptPatterns": "Reparte {{patterns}} · queda {{count}} punto",
@@ -4144,8 +4191,15 @@
     "promptShowDetails": "Mostrar detalles de {{name}}",
     "promptHideDetails": "Ocultar detalles de {{name}}",
     "promptUseAverage": "Usar la media ({{value}})",
+    "promptPointsLeft": "Points left: {{left}} of {{budget}}",
+    "promptScore": "Score",
+    "promptBonus": "Bonus",
+    "promptTotal": "Total",
+    "promptScoreUp": "Raise {{name}}",
+    "promptScoreDown": "Lower {{name}}",
     "promptPending": "Elecciones pendientes:",
     "promptDismiss": "Descartar {{name}}",
+    "promptChooseNow": "Elegir {{name}} ahora",
     "overrideValue": "Fijar {{label}}",
     "overriddenValue": "{{label}}: {{value}}, fijado por ti",
     "overrideHint": "Calculado. Haz clic para fijar tu propio valor.",
@@ -4201,6 +4255,8 @@
     "gmEditing": "Personaje de un jugador - puedes editarlo como DJ",
     "gmCanEdit": "Permitir que el DJ edite",
     "gmCanEditHelp": "Permite que el DJ de esta campaña también edite la hoja. Los demás jugadores solo pueden leerla. Se desactiva si el personaje pasa a otra campaña.",
+    "gmEditsAllHelp": "El DJ de esta campaña edita todas las hojas de la mesa: lo activó en la campaña.",
+    "partyConflict": "Alguien de la mesa cambió mientras tanto los valores del grupo: la hoja muestra ahora los suyos. Repite el cambio si aún hace falta.",
     "sortCampaign": "Campaña",
     "yourCharacters": "Tus personajes",
     "partyMembers": "Miembros del grupo",
@@ -4216,6 +4272,8 @@
     "giveToPlayer": "Dar a un jugador…",
     "giveToPlayerHelp": "Entrega este personaje a un jugador de tu mesa. Puedes seguir editándolo hasta que lo desactive.",
     "confirmGive": "¿Dar {{name}} a {{player}}? Pasará a ser su personaje. Puedes seguir editándolo hasta que lo desactive.",
+    "outOfSource": "fuera de fuente",
+    "outOfSourceHint": "De un libro que esta campaña no admite: se queda y cuenta, pero ya no se ofrece.",
     "installForEveryone": "Instalar para todos",
     "updateForEveryone": "Actualizar para todos a v{{version}}",
     "installedForEveryone": "Instalada para todos",
@@ -4456,6 +4514,7 @@
     "readOnly": "Solo lectura (recomendado)",
     "readOnlyHint": "Puede leer todo lo que tu cuenta puede leer y no cambiar nada.",
     "customise": "Personalizar",
+    "writeHint": "Con «Lectura y escritura», la aplicación puede añadir páginas de wiki, marcadores y etiquetas. No puede editar ni eliminar nada.",
     "cannotApprove": "No puedes permitirlo, porque las claves de API no están activadas para tu cuenta. Aun así puedes denegarlo para que la aplicación deje de esperar.",
     "eitherWay": "Cualquier respuesta te envía a {{host}}.",
     "denyGoesTo": "Denegar te envía a {{host}}.",
@@ -5068,7 +5127,14 @@
       "pickField": "Elige un valor...",
       "computed": "calculado",
       "add": "Añadir",
-      "includeInactive": "Mostrar también personajes retirados y muertos"
+      "includeInactive": "Mostrar también personajes retirados y muertos",
+      "shared": "Monedas del grupo",
+      "sharedEdited": "Último cambio: {{who}}",
+      "sharedHistory": "Historial",
+      "sharedMagicItems": "Objetos mágicos del grupo",
+      "sharedList": "Grupo: {{name}}",
+      "sharedListEmpty": "Nada todavía.",
+      "attuned": "vinculado"
     },
     "resets": {
       "label": "Se vacía",
@@ -5124,7 +5190,33 @@
       "sourceUnreadable": "No se pudo leer uno de los catálogos de plantillas."
     }
   },
+  "wikiNotes": {
+    "title": "Notas",
+    "titleCount": "Notas ({{count}})",
+    "text": "Texto de la nota",
+    "placeholder": "Escribe una nota sobre esta página…",
+    "visibility": "Quién puede leerla",
+    "vis": {
+      "party": "El grupo",
+      "gm": "Yo y el DJ",
+      "self": "Solo yo"
+    },
+    "add": "Añadir nota",
+    "edit": "Editar nota",
+    "delete": "Eliminar nota",
+    "deleteConfirm": "¿Eliminar esta nota?",
+    "hide": "Ocultar al grupo",
+    "unhide": "Mostrar al grupo",
+    "hiddenByGm": "Oculta al grupo",
+    "you": "Tú",
+    "unknownAuthor": "Antiguo miembro",
+    "showMine": "Solo las mías",
+    "showAll": "Todas las notas",
+    "loadFailed": "No se pudieron cargar las notas.",
+    "retry": "Reintentar"
+  },
   "compendium": {
+    "title": "Compendio",
     "tab": "Compendio",
     "booksTab": "Libros",
     "systemSections": "Secciones del sistema",
@@ -5141,6 +5233,7 @@
     "searchAll": "Buscar en el compendio",
     "searchResults": "Resultados de búsqueda del compendio",
     "filters": "Filtros",
+    "any": "Cualquiera",
     "filterAny": "Cualquiera",
     "noEntries": "Ninguna entrada coincide.",
     "pages": "Páginas",
@@ -5163,6 +5256,16 @@
     "characterSheets": "Hojas de personaje",
     "newCharacterOn": "Personaje nuevo con {{name}}",
     "sheetNotInstalled": "No tienes esta hoja instalada"
+  },
+  "bestiary": {
+    "title": "Bestiario"
+  },
+  "compendiumShortcut": {
+    "pick": "Elige un compendio",
+    "pickBestiary": "Elige un bestiario",
+    "none": "Ningún sistema visible tiene compendio todavía. Un DJ vincula contenido desde la página Editar del sistema.",
+    "noneBestiary": "Aún no hay bestiario. Un bestiario es un sistema solo para DJ vinculado a una hoja de monstruos.",
+    "notFound": "Esta entrada no está en ningún compendio que puedas ver."
   },
   "media": {
     "shelf": {

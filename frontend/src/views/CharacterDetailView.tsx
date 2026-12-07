@@ -17,16 +17,19 @@ import Spinner from '../components/Spinner'
 import CharacterSheet from '../components/characters/CharacterSheet'
 import ChoiceDialog from '../components/characters/ChoiceDialog'
 import PromptDialog from '../components/characters/PromptDialog'
-import type { BrowseEntries, PromptOutcome } from '../components/characters/PromptDialog'
+import type { BrowseEntries } from '../components/characters/PromptDialog'
 import {
   findPrompt,
+  PendingChoices,
   pendingPrompts,
   planPrompt,
   listPick,
   planGrants,
+  promptRecord,
   PromptLauncher,
   sheetContext,
   startPrompt,
+  visibleAnswers,
   visibleSteps,
   withPending,
   withoutPending,
@@ -34,7 +37,13 @@ import {
 } from '../components/characters/sheetPrompts'
 import type { Answers, PromptRequest } from '../components/characters/sheetPrompts'
 import AllValuesDialog from '../components/characters/AllValuesDialog'
-import { planPick, applyChoice, type PickChoice } from '../components/characters/onPick'
+import {
+  planPick,
+  planListChange,
+  rowSource,
+  applyChoice,
+  type PickChoice,
+} from '../components/characters/onPick'
 import { OVERRIDES_KEY } from '../components/characters/expressions'
 import { actionPrompts, planAction } from '../components/characters/sheetActions'
 import type { ActionStep } from '../components/characters/sheetActions'
@@ -45,6 +54,7 @@ import { CharacterMediaContext } from '../components/characters/characterMedia'
 import type { CharacterMedia, PortraitPatch } from '../components/characters/characterMedia'
 import CharacterPlacement from '../components/characters/CharacterPlacement'
 import GmEditAccess from '../components/characters/GmEditAccess'
+import { campaignFields, partyFields, pick } from '../components/characters/party'
 import GiveToPlayer from '../components/characters/GiveToPlayer'
 import { iconBtn, ghostBtn, card } from '../components/characters/characterStyles'
 import type { SheetDocument } from '../components/characters/LayoutRenderer'
@@ -55,16 +65,6 @@ type Values = Record<string, unknown>
 type Choice = PickChoice
 // A picked entry's own properties, or a freeform entry's values.
 type Entry = Record<string, unknown> | null | undefined
-// A prompt confirmed in the chain the one on screen belongs to, kept so Back
-// can take it back: the request, how it was answered, and the sheet and the
-// queue as they stood before it.
-interface ConfirmedPrompt {
-  request: PromptRequest
-  answers: Answers
-  skipped: string[]
-  before: Values
-  rest: PromptRequest[]
-}
 
 // Edits are saved on a short debounce rather than on a Save button: a sheet is
 // filled in field by field over a session, and losing a column of scores to a
@@ -83,6 +83,16 @@ const TYPED_FIELDS = new Set(['text', 'number', 'textarea'])
  * longer installed must still open — it renders read-only from stored data
  * rather than 404ing.
  */
+// A prompt confirmed in a chain: what Back needs to ask it again.
+type ChainStep = {
+  request: PromptRequest
+  answers: Answers
+  skipped: string[]
+  // The sheet before it was confirmed, and the queue it was at the head of.
+  data: Values
+  queue: PromptRequest[]
+}
+
 export default function CharacterDetailView() {
   const { characterId = '' } = useParams()
   const navigate = useNavigate()
@@ -101,8 +111,12 @@ export default function CharacterDetailView() {
   // The sheet's prompts waiting to be shown, after any choice: a level's hit
   // points and feat, a background's ability increases.
   const [prompts, setPrompts] = useState<PromptRequest[]>([])
-  // The prompts confirmed since the queue was last empty, latest last.
-  const [chain, setChain] = useState<ConfirmedPrompt[]>([])
+  // The prompts confirmed one after another while the queue still had one to
+  // show: each with the sheet as it stood before it, so Back can put the sheet
+  // back and ask it again. Let go once the queue is empty.
+  const [chain, setChain] = useState<ChainStep[]>([])
+  const confirmingRef = useRef(false)
+  const [settled, setSettled] = useState(0)
   // The characters of the prompts still being confirmed - their picks and
   // grants waiting on the catalog. The next prompt waits for them, so it
   // reads, and Back takes back, the sheet as the one before left it.
@@ -110,6 +124,8 @@ export default function CharacterDetailView() {
   // The prompt the player last confirmed, put off or went back from: a second
   // click before the next one shows does nothing.
   const handledRef = useRef<PromptRequest | null>(null)
+  // Bumped when Back opens a prompt again, so its dialog starts afresh.
+  const [reopened, setReopened] = useState(0)
   // Entries the player just picked, overlaid on the resolved ones until the
   // next save brings them back from the server. Without it a derived value -
   // "a wizard casts spells" - would lag the pick by a round trip.
@@ -152,6 +168,14 @@ export default function CharacterDetailView() {
   }, [characterId])
   // The character the sheet and queues were last loaded for.
   const loadedIdRef = useRef(characterId)
+  // The party's shared values as the server last gave them, sent with an edit
+  // so one made over a stale value is refused rather than overwriting what
+  // someone else wrote (Nickramone fork).
+  const partySeenRef = useRef<Values>({})
+  const partyNamesRef = useRef<string[]>([])
+  useEffect(() => {
+    partyNamesRef.current = partyFields(document?.fields as never)
+  }, [document])
 
   useEffect(() => {
     let cancelled = false
@@ -167,13 +191,13 @@ export default function CharacterDetailView() {
         setDocument(null)
         setChoices([])
         setPrompts([])
-        setChain([])
       }
       try {
         const loaded = await charactersApi.get(characterId)
         if (cancelled) return
         setCharacter(loaded)
         setData(loaded.data || {})
+        partySeenRef.current = { ...(loaded.data || {}) }
 
         if (!loaded.schema_missing) {
           const schema = await charactersApi.getSchema(loaded.schema_ref)
@@ -234,10 +258,24 @@ export default function CharacterDetailView() {
     if (!Object.keys(payload).length && !unset.length) return
     setSaving(true)
     try {
+      const seen = pick(
+        partySeenRef.current,
+        partyNamesRef.current.filter((name) => name in payload)
+      )
       const updated = await charactersApi.update(characterId, {
         data: payload,
         ...(unset.length ? { unset } : {}),
+        ...(Object.keys(seen).length ? { party_seen: seen } : {}),
       })
+      partySeenRef.current = { ...(updated.data || {}) }
+      // A shared value someone changed meanwhile was not written: the sheet
+      // takes the party's value, and drops an edit still waiting on the stale one.
+      const conflicts = updated.party_conflicts || []
+      if (conflicts.length) {
+        const pending = { ...pendingRef.current }
+        for (const name of conflicts) delete pending[name]
+        pendingRef.current = pending
+      }
       // The server is the authority on both coercion and computed values, so
       // take its version of the data back rather than keeping the local guess -
       // except for edits made since this save went out, which it has not seen
@@ -248,15 +286,51 @@ export default function CharacterDetailView() {
       setCharacter(updated)
       setData(next)
       setSavedAt(Date.now())
-      setError('')
+      setError(conflicts.length ? t('characters.partyConflict') : '')
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setSaving(false)
     }
-  }, [characterId])
+  }, [characterId, t])
 
   const flush = useCallback(() => enqueue(save), [enqueue, save])
+
+  // Back to the sheet - another tab, another app - the values the campaign
+  // decides are read again, so the party's purse shows what the others wrote
+  // meanwhile. An edit still waiting to save keeps its value on screen.
+  const lastRefreshRef = useRef(0)
+  useEffect(() => {
+    const names = campaignFields(document?.fields as never)
+    if (!names.length) return
+    const refresh = () => {
+      if (window.document.visibilityState === 'hidden') return
+      const now = Date.now()
+      if (now - lastRefreshRef.current < 3000) return
+      lastRefreshRef.current = now
+      void enqueue(async () => {
+        if (liveIdRef.current !== characterId) return
+        try {
+          const fresh = await charactersApi.get(characterId)
+          if (liveIdRef.current !== characterId) return
+          const derived = pick(fresh.data, names)
+          partySeenRef.current = { ...partySeenRef.current, ...derived }
+          for (const name of Object.keys(pendingRef.current)) delete derived[name]
+          if (!Object.keys(derived).length) return
+          dataRef.current = { ...dataRef.current, ...derived }
+          setData((prev) => ({ ...prev, ...derived }))
+        } catch {
+          // A failed refresh leaves the sheet as it was; the next one retries.
+        }
+      })
+    }
+    window.addEventListener('focus', refresh)
+    window.document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [document, characterId, enqueue])
 
   const schedule = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
@@ -280,8 +354,8 @@ export default function CharacterDetailView() {
   // reference only when the content is really installed.
   const lookup = useCallback(
     async (ids: string[]) =>
-      (await contentApi.resolve(character?.schema_ref || '', ids))?.entries || {},
-    [character?.schema_ref]
+      (await contentApi.resolve(character?.schema_ref || '', ids, character?.id))?.entries || {},
+    [character?.schema_ref, character?.id]
   )
 
   // The field's `on_change`: writes and prompts that follow a change, read
@@ -308,6 +382,7 @@ export default function CharacterDetailView() {
 
   const onChange = useCallback(
     async (name: string, value: unknown, meta?: unknown) => {
+      const before = dataRef.current
       const definition = document?.fields?.[name]
       const followUp = definition?.on_change
       // `on_change` follows a change the player makes by hand. A write the
@@ -341,6 +416,76 @@ export default function CharacterDetailView() {
         runFollowUp(name)
       }
 
+      // A pick made inside a list row - a magic weapon's base - brings its
+      // entry along, so formulas reading it work before the save resolves it.
+      const rowPicks =
+        meta && typeof meta === 'object' && 'picked' in meta
+          ? (meta as { picked?: Record<string, Entry> }).picked
+          : undefined
+      if (rowPicks && Object.keys(rowPicks).length) {
+        setPickedEntries((prev) => ({ ...prev, ...rowPicks }))
+      }
+
+      if (definition?.type === 'content_list') {
+        if (!Array.isArray(definition.on_pick) || !definition.on_pick.length) return
+        // Each row gained is a pick, each row lost takes its grants back.
+        const entry =
+          meta && typeof meta === 'object' && 'entry' in meta
+            ? ((meta as { entry: Entry }).entry ?? null)
+            : null
+        const last = Array.isArray(value) ? (value[value.length - 1] as { _ref?: string }) : null
+        const known: Record<string, Values> = {}
+        if (entry && last?._ref) {
+          known[last._ref] = entry
+          const ref = last._ref
+          setPickedEntries((prev) => ({ ...prev, [ref]: entry }))
+        }
+        try {
+          const plan = await planListChange({
+            document: document ?? {},
+            data: before,
+            field: name,
+            value,
+            known,
+            lookup,
+            fetchEntry: async (id) => {
+              const resolved: Record<string, { missing?: boolean; data?: Values; name?: string }> =
+                await lookup([id])
+              const found = resolved[id]
+              return found && !found.missing ? { ...(found.data || {}), name: found.name } : null
+            },
+          })
+          // A row gone takes its prompts with it, answered or put off.
+          let dropped: Values = {}
+          for (const lost of plan.removed) {
+            const row = { prompt: '', source: name, ref: lost }
+            dropped = {
+              ...dropped,
+              ...withoutPending({ ...dataRef.current, ...dropped }, row, true),
+            }
+          }
+          if (Object.keys(plan.patch).length || Object.keys(dropped).length) {
+            applyPatch({ ...(plan.patch as Values), ...dropped })
+          }
+          if (plan.choices.length) setChoices((prev) => [...prev, ...plan.choices])
+          if (plan.prompts.length || plan.removed.length) {
+            const gone = new Set(plan.removed)
+            const opened = plan.prompts.map(({ prompt, ref: rowRef, entry: row }) => ({
+              prompt,
+              source: name,
+              ref: rowRef,
+              row,
+            }))
+            setPrompts((prev) => [
+              ...prev.filter((item) => item.source !== name || !gone.has(item.ref || '')),
+              ...opened,
+            ])
+          }
+        } catch (e) {
+          setError((e as Error).message)
+        }
+        return
+      }
       if (definition?.type !== 'content_ref') return
 
       // The picked entry's own properties: from the browser that picked it,
@@ -408,12 +553,6 @@ export default function CharacterDetailView() {
     },
     [applyPatch, characterId, document, lookup, runFollowUp, character?.entries]
   )
-  // The sheet's change handler. onChange never rejects - a follow-up that
-  // fails lands in `error` - so the sheet need not wait on it.
-  const onSheetChange = useCallback(
-    (name: string, value: unknown, meta?: unknown) => void onChange(name, value, meta),
-    [onChange]
-  )
 
   // Hand a field back to its `default_from` value.
   const onReset = useCallback(
@@ -429,36 +568,6 @@ export default function CharacterDetailView() {
       schedule()
     },
     [schedule]
-  )
-
-  // Put the sheet back as it was: what changed since set back, what was added
-  // since handed back to nothing. Saved like any edit.
-  const restoreData = useCallback(
-    (before: Values) => {
-      const now = dataRef.current
-      const patch: Values = {}
-      const gone: string[] = []
-      for (const name of new Set([...Object.keys(now), ...Object.keys(before)])) {
-        if (!(name in before)) gone.push(name)
-        else if (JSON.stringify(before[name]) !== JSON.stringify(now[name])) {
-          patch[name] = before[name]
-        }
-      }
-      if (Object.keys(patch).length) applyPatch(patch)
-      if (!gone.length) return
-      const next = { ...dataRef.current }
-      const pending = { ...pendingRef.current }
-      for (const name of gone) {
-        delete next[name]
-        delete pending[name]
-        unsetRef.current.add(name)
-      }
-      dataRef.current = next
-      pendingRef.current = pending
-      setData(next)
-      schedule()
-    },
-    [applyPatch, schedule]
   )
 
   // Overrule a computed value, or with `undefined` return it to its formula.
@@ -539,21 +648,23 @@ export default function CharacterDetailView() {
     }
   }, [currentPrompt, currentDefinition, promptSheet])
 
-  // A chain ends once nothing is left to ask: a prompt opened after that is
-  // the start of another, and Back from it has nothing to take back.
-  useEffect(() => {
-    if (!settling && !prompts.length && !choices.length && chain.length) setChain([])
-  }, [settling, prompts.length, choices.length, chain.length])
-
   const browseEntries = useCallback<BrowseEntries>(
     (contentType, filters, page, pageSize) =>
       contentApi.browse(character?.schema_ref || '', contentType, {
         filters,
         page,
         page_size: pageSize,
+        character_id: character?.id,
       }),
-    [character?.schema_ref]
+    [character?.schema_ref, character?.id]
   )
+
+  // Where what a prompt adds is recorded: under the pick that opened it,
+  // one row of a content_list being a pick of its own.
+  const grantSource = (request: PromptRequest) =>
+    request.source && request.ref && document?.fields?.[request.source]?.type === 'content_list'
+      ? rowSource(request.source, request.ref)
+      : request.source
 
   // Taken once per prompt shown: answered, put off or gone back from.
   const takePrompt = (): PromptRequest | undefined => {
@@ -563,64 +674,80 @@ export default function CharacterDetailView() {
     return request
   }
 
-  const confirmPrompt = (answers: Answers, outcome?: PromptOutcome) => {
-    if (!takePrompt()) return
+  const confirmPrompt = async (answers: Answers, skipped: string[] = [], later: string[] = []) => {
+    const request = takePrompt()
+    const definition = findPrompt(document, request?.prompt)
+    setPrompts((prev) => prev.slice(1))
+    if (!request || !definition) return
+    confirmingRef.current = true
     const confirmedFor = characterId
     setSettlingFor((prev) => [...prev, confirmedFor])
-    void confirmPromptNow(answers, outcome).finally(() =>
+    const step: ChainStep = { request, answers, skipped, data: dataRef.current, queue: prompts }
+    setChain((prev) => [...prev, step])
+    try {
+      await applyConfirmed(request, definition, answers, later)
+    } finally {
+      confirmingRef.current = false
+      setSettled((n) => n + 1)
       setSettlingFor((prev) => {
         const index = prev.indexOf(confirmedFor)
         return index < 0 ? prev : prev.filter((_, i) => i !== index)
       })
-    )
+    }
   }
 
-  const confirmPromptNow = async (answers: Answers, outcome?: PromptOutcome) => {
-    const request = prompts[0]
-    const definition = findPrompt(document, request?.prompt)
-    setPrompts((prev) => prev.slice(1))
-    if (!request || !definition) return
-    // Kept so Back from the prompt after it can take it back.
-    const asked: PromptRequest = {
-      prompt: request.prompt,
-      source: request.source,
-      ref: request.ref,
-      row: request.row,
+  const applyConfirmed = async (
+    request: PromptRequest,
+    definition: NonNullable<ReturnType<typeof findPrompt>>,
+    answers: Answers,
+    later: string[]
+  ) => {
+    // A prompt keeping a record - a level gained - keeps what it adds there,
+    // and so do the prompts it opens next.
+    const record = promptRecord(definition, request, promptSheet)
+    // A `campaign` step moves the character first, so the prompts this one
+    // opens read the new campaign's house rules and rulesets.
+    if (owned) {
+      const shown = visibleAnswers(definition, promptSheet, answers, request.row)
+      const step = (definition.steps || []).find(
+        (item) => item?.type === 'campaign' && typeof shown[item.key] === 'string'
+      )
+      const wanted = step ? String(shown[step.key]) : undefined
+      if (wanted !== undefined && wanted !== (character?.campaign_id || '')) {
+        try {
+          const id = character?.id || characterId
+          onCampaignChanged(await enqueue(() => charactersApi.update(id, { campaign_id: wanted })))
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err))
+        }
+      }
     }
-    // Built here, not in the updater, which React runs later - once this
-    // prompt's writes are already in `dataRef`.
-    const confirmed: ConfirmedPrompt = {
-      request: asked,
-      answers,
-      skipped: outcome?.skipped || [],
-      before: dataRef.current,
-      rest: prompts.slice(1),
-    }
-    setChain((prev) => [...prev, confirmed])
     const plan = planPrompt(definition, {
       document,
       data: dataRef.current,
       context: promptSheet,
       answers,
       row: request.row,
-      source: request.source,
+      ...(record ? { record } : { source: grantSource(request) }),
     })
     // The plain writes land at once, before anything waits on the catalog, so
-    // a change the player makes meanwhile is not overwritten by them. A page
-    // skipped leaves its `later` prompt among the choices to make, opened
-    // from the same pick, so what it adds is recorded where this prompt's is.
-    const patch: Values = { ...plan.patch, ...withoutPending(dataRef.current, request) }
-    for (const later of outcome?.later || []) {
-      if (!findPrompt(document, later)) continue
-      Object.assign(
-        patch,
-        withPending(
-          { ...dataRef.current, ...patch },
-          { prompt: later, source: request.source, ref: request.ref }
-        )
-      )
+    // a change the player makes meanwhile is not overwritten by them.
+    applyPatch({ ...plan.patch, ...withoutPending(dataRef.current, request) })
+    // The pages skipped wait among the choices to make, as the prompts the
+    // sheet names for them, adding to the same record when they are chosen.
+    // Without a record, with the source and ref of the prompt skipped in, so
+    // what it adds is recorded under the same pick.
+    for (const prompt of later) {
+      const kept = record
+        ? { prompt, record }
+        : {
+            prompt,
+            ...(request.source ? { source: request.source } : {}),
+            ...(request.ref ? { ref: request.ref } : {}),
+          }
+      const patch = withPending(dataRef.current, kept)
+      if (Object.keys(patch).length) applyPatch(patch)
     }
-    applyPatch(patch)
     // Each content_ref pick goes the way a pick by hand goes, so its own
     // on_pick runs - a feat's prompt joining the queue after this one. A
     // content_list's row added or taken out is made against the list as the
@@ -654,8 +781,48 @@ export default function CharacterDetailView() {
       if (Object.keys(granted).length) applyPatch(granted)
     }
     if (plan.prompts.length) {
-      setPrompts((prev) => [...prev, ...plan.prompts.map((prompt) => ({ prompt }))])
+      setPrompts((prev) => [
+        ...prev,
+        ...plan.prompts.map((prompt) => (record ? { prompt, record } : { prompt })),
+      ])
     }
+  }
+
+  // The chain ends when nothing is left to ask: Back reaches no further.
+  useEffect(() => {
+    if (!confirmingRef.current && !prompts.length && !choices.length) {
+      setChain((prev) => (prev.length ? [] : prev))
+    }
+  }, [prompts, choices, settled])
+
+  // The sheet put back as it was: what differs set again, what was not there
+  // handed back to its automatic value.
+  const restoreData = (before: Values) => {
+    const now = dataRef.current
+    const patch: Values = {}
+    const gone: string[] = []
+    for (const key of new Set([...Object.keys(now), ...Object.keys(before)])) {
+      if (!(key in before)) gone.push(key)
+      else if (JSON.stringify(now[key]) !== JSON.stringify(before[key])) patch[key] = before[key]
+    }
+    if (Object.keys(patch).length) applyPatch(patch)
+    for (const key of gone) onReset(key)
+  }
+
+  // Back from a prompt's first page: the prompt confirmed before it is taken
+  // back - the sheet as it stood, the queue as it was - and asked again on its
+  // last page, with its answers.
+  const backPrompt = () => {
+    const step = chain[chain.length - 1]
+    if (!step || readOnly || !takePrompt()) return
+    setChain((prev) => prev.slice(0, -1))
+    restoreData(step.data)
+    setChoices([])
+    setPrompts([
+      { ...step.request, resume: { answers: step.answers, skipped: step.skipped } },
+      ...step.queue.slice(1),
+    ])
+    setReopened((n) => n + 1)
   }
 
   // Put off: kept under «Choices to make» only when a pick opened it. A prompt
@@ -664,9 +831,6 @@ export default function CharacterDetailView() {
     const request = takePrompt()
     if (!request) return
     setPrompts((prev) => prev.slice(1))
-    // Put off, it breaks the chain: Back from the next prompt does not reach
-    // past it.
-    setChain([])
     // A prompt with `on_skip` is not kept for later: putting it aside makes
     // those writes instead - the box that opened it, unticked.
     const onSkip = findPrompt(document, request?.prompt)?.on_skip
@@ -686,22 +850,6 @@ export default function CharacterDetailView() {
       const patch = withPending(dataRef.current, request)
       if (Object.keys(patch).length) applyPatch(patch)
     }
-  }
-
-  // Back from a paged prompt's first page: the prompt confirmed before it is
-  // taken back - the sheet and the queue as they were - and opened again on
-  // its last page, with its answers. It has finished being confirmed: the
-  // prompt after it shows only then.
-  const backPrompt = () => {
-    const entry = chain[chain.length - 1]
-    if (!entry || !takePrompt()) return
-    restoreData(entry.before)
-    setChoices([])
-    setChain((prev) => prev.slice(0, -1))
-    setPrompts([
-      { ...entry.request, answers: entry.answers, skipped: entry.skipped, atEnd: true },
-      ...entry.rest,
-    ])
   }
 
   // A prompt put off, opened again: with the entry its pick read, fetched anew.
@@ -730,6 +878,26 @@ export default function CharacterDetailView() {
         : null,
     [character, readOnly, onPortraitChanged, onImageChanged]
   )
+
+  // A new campaign changes what the campaign decides - the house rules
+  // switch and the rulesets the sheet's entries come from - and nothing else:
+  // the values the player has on screen stay, an edit may still be saving.
+  const onCampaignChanged = (updated: Character) => {
+    const fields = (document?.fields || {}) as Record<string, { from_campaign?: unknown }>
+    const derived: Values = {}
+    for (const [name, definition] of Object.entries(fields)) {
+      if (definition?.from_campaign && updated.data && name in updated.data) {
+        derived[name] = (updated.data as Values)[name]
+      }
+    }
+    if (Object.keys(derived).length) {
+      partySeenRef.current = { ...partySeenRef.current, ...derived }
+      dataRef.current = { ...dataRef.current, ...derived }
+      setData((prev) => ({ ...prev, ...derived }))
+    }
+    setCharacter((prev) => (prev ? { ...prev, entries: updated.entries ?? prev.entries } : prev))
+    onPlacementChanged(updated)
+  }
 
   // Placement and edit access change only these; the sheet's values stay as
   // they are on screen, where an edit may still be waiting to save.
@@ -880,7 +1048,7 @@ export default function CharacterDetailView() {
                 // Where the character is played stays the player's, even when
                 // they have let the GM edit the sheet itself.
                 readOnly={!owned}
-                onChanged={onPlacementChanged}
+                onChanged={onCampaignChanged}
                 onError={setError}
               />
               <GmEditAccess
@@ -1010,18 +1178,32 @@ export default function CharacterDetailView() {
 
         {document ? (
           <PromptLauncher.Provider value={readOnly ? null : openPrompt}>
-            <CharacterSheet
-              document={document}
-              data={data}
-              // A party member may read another player's sheet but not edit it; the
-              // server refuses the write, so the controls should not be offered.
-              readOnly={readOnly}
-              onChange={onSheetChange}
-              onReset={onReset}
-              onOverride={onOverride}
-              entries={{ ...(character.entries || {}), ...pickedEntries }}
-              schemaId={character.schema_ref}
-            />
+            {/* The choices put off, marked again beside the pick that opened each. */}
+            <PendingChoices.Provider
+              value={
+                readOnly
+                  ? null
+                  : {
+                      pending: pendingPrompts(data),
+                      label: (request) =>
+                        findPrompt(document, request.prompt)?.label || request.prompt,
+                      reopen: (request) => void reopenPrompt(request),
+                    }
+              }
+            >
+              <CharacterSheet
+                document={document}
+                data={data}
+                // A party member may read another player's sheet but not edit it; the
+                // server refuses the write, so the controls should not be offered.
+                readOnly={readOnly}
+                onChange={onChange}
+                onReset={onReset}
+                onOverride={onOverride}
+                entries={{ ...(character.entries || {}), ...pickedEntries }}
+                schemaId={character.schema_ref}
+              />
+            </PendingChoices.Provider>
           </PromptLauncher.Provider>
         ) : (
           <RawCharacterData data={data} />
@@ -1033,7 +1215,7 @@ export default function CharacterDetailView() {
             data={data}
             entries={{ ...(character.entries || {}), ...pickedEntries }}
             schemaId={character.schema_ref}
-            onChange={onSheetChange}
+            onChange={onChange}
             onReset={onReset}
             onOverride={onOverride}
             readOnly={readOnly}
@@ -1057,26 +1239,24 @@ export default function CharacterDetailView() {
 
         {currentPrompt && currentDefinition ? (
           <PromptDialog
-            // Keyed so the next prompt starts with no answers, and one taken
-            // back starts again with its own.
-            key={`${currentPrompt.prompt}:${currentPrompt.source || ''}:${prompts.length}:${chain.length}`}
+            // Keyed so the next prompt starts with no answers.
+            key={`${currentPrompt.prompt}:${currentPrompt.source || ''}:${prompts.length}:${reopened}`}
             prompt={currentDefinition}
             document={document}
             data={dataRef.current}
             context={promptSheet}
             row={currentPrompt.row}
+            campaignId={character?.campaign_id || ''}
             sourceLabel={
               currentPrompt.source
                 ? document?.fields?.[currentPrompt.source]?.label || currentPrompt.source
                 : undefined
             }
             browse={browseEntries}
-            initialAnswers={currentPrompt.answers}
-            initialSkipped={currentPrompt.skipped}
-            startAtEnd={currentPrompt.atEnd}
-            onConfirm={confirmPrompt}
+            onConfirm={(answers, skipped, later) => void confirmPrompt(answers, skipped, later)}
             onSkip={skipPrompt}
-            onBack={chain.length && !readOnly ? backPrompt : undefined}
+            onBack={chain.length ? backPrompt : undefined}
+            resume={currentPrompt.resume}
           />
         ) : null}
 

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from ...models.dialect import is_postgres
 from .. import pg_search
+from .search_text import searched_values
 
 #: `{name}` placeholders in a content type's compact_display template.
 _DISPLAY_TOKENS = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
@@ -41,7 +42,7 @@ class CatalogRow:
 
     __slots__ = ("id", "entry_id", "source", "name", "data", "content_type",
                  "ruleset", "owner_name", "row_id", "ruleset_id", "ruleset_name",
-                 "schema_id", "origin")
+                 "ruleset_campaign_id", "schema_id", "origin")
 
     def __init__(
         self,
@@ -57,6 +58,7 @@ class CatalogRow:
         row_id: Optional[str] = None,
         ruleset_id: Optional[str] = None,
         ruleset_name: str = "",
+        ruleset_campaign_id: Optional[str] = None,
         schema_id: str = "",
         origin: str = "",
     ) -> None:
@@ -71,6 +73,7 @@ class CatalogRow:
         self.row_id = row_id
         self.ruleset_id = ruleset_id
         self.ruleset_name = ruleset_name
+        self.ruleset_campaign_id = ruleset_campaign_id
         self.schema_id = schema_id
         self.origin = origin
 
@@ -173,20 +176,22 @@ def _fts_entry_ids(
     return [row[0] for row in db.execute(text(sql), params).fetchall()]
 
 
-def matches_filters(data: dict, filters: dict[str, str]) -> bool:
+def matches_filters(data: dict, filters: dict[str, Any]) -> bool:
     """Whether an entry satisfies every requested filter.
 
     Comparison is by text, case-insensitively: a filter value arrives from a
     query string, so `level=3` must match the number 3, and a list-valued field
-    matches when any of its items does.
+    matches when any of its items does. A filter given several values - the
+    same `filter[field]` repeated - matches any one of them: a sheet's picker
+    for a base weapon asks for melee and ranged weapons at once.
     """
     for field, wanted in filters.items():
         value = data.get(field)
-        target = str(wanted).strip().lower()
-        if isinstance(value, list):
-            if not any(_as_text(item).strip().lower() == target for item in value):
-                return False
-        elif _as_text(value).strip().lower() != target:
+        targets = {
+            str(item).strip().lower() for item in (wanted if isinstance(wanted, list) else [wanted])
+        }
+        have = value if isinstance(value, list) else [value]
+        if not any(_as_text(item).strip().lower() in targets for item in have):
             return False
     return True
 
@@ -220,7 +225,7 @@ def build_facets(entries: Sequence[Any], filter_fields: list[str]) -> dict:
 def narrowed_facets(
     entries: Sequence[Any],
     filter_fields: list[str],
-    filters: dict[str, str],
+    filters: dict[str, Any],
     depends: dict[str, str],
 ) -> dict:
     """Each field's facet, narrowed by every other active filter but not by itself.
@@ -247,17 +252,23 @@ def narrowed_facets(
             facets[field] = list(whole[field])
 
         chosen = filters.get(field)
-        if not chosen:
-            continue
-        wanted = chosen.strip().lower()
-        if any(option["value"].lower() == wanted for option in facets.get(field, [])):
-            continue
-        # Echo the stored casing, so `filter[class]=barbarian` selects "Barbarian".
-        stored = next(
-            (option["value"] for option in whole.get(field, []) if option["value"].lower() == wanted),
-            chosen,
-        )
-        facets.setdefault(field, []).append({"value": stored, "count": 0})
+        # A filter given several values (`filter[f]=a&filter[f]=b`) keeps each.
+        for one in chosen if isinstance(chosen, list) else [chosen]:
+            if not one:
+                continue
+            wanted = str(one).strip().lower()
+            if any(option["value"].lower() == wanted for option in facets.get(field, [])):
+                continue
+            # Echo the stored casing, so `filter[class]=barbarian` selects "Barbarian".
+            stored = next(
+                (
+                    option["value"]
+                    for option in whole.get(field, [])
+                    if option["value"].lower() == wanted
+                ),
+                one,
+            )
+            facets.setdefault(field, []).append({"value": stored, "count": 0})
     return facets
 
 
@@ -348,7 +359,7 @@ def serialize_entry(entry: Any, type_definition: dict) -> dict:
     }
 
 
-def matches_text(entry: Any, query: str, search_fields: list[str]) -> bool:
+def matches_text(entry: Any, query: str, content_type: dict) -> bool:
     """Whether an entry matches a search, for rows the FTS index does not cover.
 
     Homebrew changes on every edit and the visible set is per user and small, so
@@ -356,9 +367,11 @@ def matches_text(entry: Any, query: str, search_fields: list[str]) -> bool:
     a prefix somewhere in the searchable text, which is what the FTS query does.
     """
     data = entry.data if isinstance(entry.data, dict) else {}
-    values = [data.get(field) for field in search_fields] if search_fields else list(data.values())
+    values = searched_values(data, content_type)
     haystack = " ".join(
         _as_text(value) for value in [entry.name, *values] if value is not None
     ).lower()
+    # Split like the query is, so a word in brackets or asterisks is still found.
+    words = re.findall(r"[\w']+", haystack)
     terms = [term.lower() for term in re.findall(r"[\w']+", query) if term]
-    return all(any(word.startswith(term) for word in haystack.split()) for term in terms)
+    return all(any(word.startswith(term) for word in words) for term in terms)

@@ -35,6 +35,8 @@ from .campaigns import (
 from .db import init_db
 from .gm_screen import GmScreenPanel
 from .wiki_maps import WikiMapPin
+from .wiki_annotations import WikiAnnotation
+from .campaign_party import CampaignPartyLog, CampaignPartyValue
 from .duplicates import DuplicateDismissal, DuplicateGroup
 from .factions import Faction, book_factions
 from .leagues import League, LeagueGame, LeagueMember, LeagueResource, LeagueResourceShare
@@ -148,6 +150,9 @@ __all__ = [
     "WikiTemplate",
     "GmScreenPanel",
     "WikiMapPin",
+    "WikiAnnotation",
+    "CampaignPartyValue",
+    "CampaignPartyLog",
     "WikiPageLink",
     "CampaignCategory",
     "CampaignSchedule",

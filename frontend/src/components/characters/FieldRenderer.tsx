@@ -10,6 +10,8 @@ import MultiSelectField from './MultiSelectField'
 import ContentRefField from './ContentRefField'
 import ContentListField from './ContentListField'
 import ImageField from './ImageField'
+import TextMarkdown from '../TextMarkdown'
+import { isMarkdownField } from './markdownField'
 import type { ContentTypeDefinition } from './ContentEntryDetail'
 
 /** One option of a select or multiselect: a bare value, or a value with its label. */
@@ -25,6 +27,8 @@ export interface FieldDefinition {
   placeholder?: string
   options?: Option[]
   content_type?: string
+  // A textarea's value is drawn as Markdown where it is read, not edited.
+  format?: string
   // A definition carries more than this renderer reads - columns, on_pick,
   // per-entry fields - which the delegated renderers use.
   [key: string]: unknown
@@ -48,6 +52,9 @@ interface Props {
   overridden?: boolean
   variant?: string
   derivedValue?: unknown
+  // The character as formulas read it. Only a content list uses it, for its
+  // per-entry fields' conditions.
+  context?: Record<string, unknown>
 }
 
 /**
@@ -90,6 +97,7 @@ export default function FieldRenderer({
   // The value as the sheet reads it. Only a list uses it: its rows with their
   // `default_from` cells worked out, shown in the cells the player left empty.
   derivedValue,
+  context,
 }: Props) {
   const { t } = useTranslation()
   const inputId = useId()
@@ -136,6 +144,7 @@ export default function FieldRenderer({
         onChange={onChange}
         readOnly={readOnly}
         hideLabel={hideLabel}
+        context={context}
       />
     )
   }
@@ -148,9 +157,11 @@ export default function FieldRenderer({
         entries={entries}
         schemaId={schemaId}
         typeDefinition={(contentTypes[contentType] || {}) as ContentTypeDefinition}
+        contentTypes={contentTypes}
         onChange={onChange}
         readOnly={readOnly}
         hideLabel={hideLabel}
+        context={context}
       />
     )
   }
@@ -393,5 +404,8 @@ function formatDisplay(type: string, value: unknown, definition: FieldDefinition
     if (match !== undefined) return typeof match === 'object' ? match.label || match.value : match
   }
   if (value === null || value === undefined || value === '') return '—'
+  if (isMarkdownField(definition)) {
+    return <TextMarkdown className="gc-markdown" text={String(value)} />
+  }
   return String(value)
 }

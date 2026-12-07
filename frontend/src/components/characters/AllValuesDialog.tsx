@@ -30,7 +30,7 @@ interface Props {
   data?: Record<string, unknown>
   entries?: Record<string, unknown>
   schemaId?: string
-  onChange?: (name: string, value: unknown, meta?: unknown) => void
+  onChange?: (name: string, value: unknown, meta?: unknown) => void | Promise<void>
   onReset?: (name: string) => void
   onOverride?: (name: string, value: unknown) => void
   readOnly?: boolean

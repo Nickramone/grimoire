@@ -28,7 +28,7 @@ refuses every request and Grimoire logs a warning at startup.
 1. **Create an API key** in Settings → Connections → API Keys. Admins can always hold keys; anyone else needs
    an admin to turn keys on for them in Settings → People. Pick the permissions for what you want
    the assistant to do (see [What it can do](#what-it-can-do)) - **Read** on Search, Books, Game
-   systems and Campaigns covers everything read-only. Once MCP is on, the dialog that shows your
+   systems, Campaigns and Characters covers everything read-only. Once MCP is on, the dialog that shows your
    new key also shows the command to connect Claude Code with it.
 2. **Add the server to your assistant.** For Claude Code:
 
@@ -57,7 +57,8 @@ own Grimoire account instead, through OAuth 2.1:
    is Claude. If that isn't the site you expect, choose **Deny**: both buttons send you to that
    site, but Deny gives it nothing.
 3. Access is **Read only** unless you choose **Customize**, which opens the same permission picker
-   as an API key's. Choose **Allow**, and the app calls `/mcp` as you with that access, exactly as
+   as an API key's. **Read and write** there only lets the app add things: no MCP tool edits or
+   deletes anything. Choose **Allow**, and the app calls `/mcp` as you with that access, exactly as
    an API key with those permissions would.
 
 Each approval is listed under **Connected apps** in Settings → Connections → API Keys, with the
@@ -124,6 +125,8 @@ The assistant decides when to call these.
 | `read_wiki_page`     | Campaigns: Read     | One wiki page                                                                                                   |
 | `search_campaign_wiki` | Campaigns: Read   | The wiki pages that mention a name or phrase                                                                    |
 | `create_wiki_page`   | Campaigns: Write    | Adds a new wiki page, private to you. Never changes existing pages                                              |
+| `list_characters`    | Characters: Read    | Your characters and those in your campaigns, optionally one campaign's                                          |
+| `get_character`      | Characters: Read    | One character's sheet: its values, what the sheet calculates from them, and its warnings                        |
 | `add_bookmark`       | Personal: Write     | Bookmarks a page in your own bookmark list                                                                      |
 | `tag_books`          | Books: Write, GM+   | Adds tags to books; existing tags are kept                                                                      |
 
@@ -134,6 +137,10 @@ A page an assistant writes is always private to you, and so is any page its `[[l
 To show it to your table, open it in the campaign wiki and change who can see it there. A campaign
 that is archived, or whose GM has campaign access turned off, takes no new pages.
 
+An assistant reads the character sheets you can open in the app: your own, and everyone's in a
+campaign you run or have joined. A character in no campaign stays private to its player. The values
+are worked out with your copy of the sheet; without one, the assistant gets only what is stored.
+
 ### Resources
 
 Content you attach to the conversation yourself - in Claude Code, type `@grimoire:` and pick one.
@@ -142,6 +149,7 @@ Content you attach to the conversation yourself - in Claude Code, type `@grimoir
 | -------------------------------------------------- | --------------- |
 | `grimoire://campaigns/{campaign_id}` (listed)      | Campaigns: Read |
 | `grimoire://campaigns/{campaign_id}/wiki/{page_id}` | Campaigns: Read |
+| `grimoire://characters/{character_id}`             | Characters: Read |
 | `grimoire://books/{book_id}`                       | Books: Read     |
 
 ### Prompts

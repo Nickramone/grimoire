@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
+  entryNote,
   findPrompt,
-  isAnswered,
   isComplete,
+  loadEntryOptions,
   matchesPattern,
   numberAverage,
   numberDefault,
@@ -10,6 +11,7 @@ import {
   listPick,
   planGrants,
   planPrompt,
+  promptRecord,
   startPrompt,
   stepLabel,
   stepOptions,
@@ -223,22 +225,92 @@ describe('isComplete', () => {
   })
 })
 
-describe('entries answers', () => {
-  const step: PromptStep = { key: 'spells', type: 'entries', content_type: 'spell', count: 'n' }
-  const spell = (id: string) => ({ _ref: id, name: id })
+describe('entries', () => {
+  const SPELLS: SheetPrompt = {
+    label: 'Spells',
+    steps: [{ key: 'spells', type: 'entries', content_type: 'feat', count: 'level - 1' }],
+    apply: [
+      {
+        pick: 'feats',
+        entry: 'answer.spells',
+        values: { from_level: 'level + entry.level' },
+      },
+    ],
+  }
+  const ALERT = { _ref: 'alert', _source: 'xphb', name: 'Alert', level: 1 }
+  const TOUGH = { _ref: 'tough', name: 'Tough', level: 4 }
 
-  it('needs exactly its count, or as many as the catalog offers when fewer', () => {
-    const two = [spell('a'), spell('b')]
-    expect(isAnswered(step, two, { n: 2 }, DOCUMENT, {})).toBe(true)
-    expect(isAnswered(step, two, { n: 3 }, DOCUMENT, {})).toBe(false)
-    expect(isAnswered(step, two, { n: 3 }, DOCUMENT, {}, 2)).toBe(true)
-    expect(isAnswered(step, [spell('a'), { name: 'loose' }], { n: 2 }, DOCUMENT, {})).toBe(false)
+  it('needs as many as count asks for, no more than the catalog offers', () => {
+    const complete = (answer: unknown, available?: Record<string, number>, level = 3) =>
+      isComplete(SPELLS, { level }, { spells: answer }, DOCUMENT, {}, null, available)
+    expect(complete([ALERT])).toBe(false)
+    expect(complete([ALERT, TOUGH])).toBe(true)
+    expect(complete([ALERT, { name: 'no id' }])).toBe(false)
+    expect(complete([ALERT], { spells: 1 })).toBe(true)
+    // A level with nothing to learn asks for nothing.
+    expect(complete(undefined, undefined, 1)).toBe(true)
   })
 
-  it('needs no answer when its count works out to nothing', () => {
-    expect(isAnswered(step, undefined, { n: 0 }, DOCUMENT, {})).toBe(true)
-    expect(isAnswered(step, undefined, { n: 1 }, DOCUMENT, {}, 0)).toBe(true)
-    expect(isAnswered(step, undefined, { n: 1 }, DOCUMENT, {})).toBe(false)
+  it('picks each entry in turn, its per-entry values reading it as entry', () => {
+    const plan = planPrompt(SPELLS, {
+      document: DOCUMENT,
+      data: { feats: [{ _ref: 'lucky' }] },
+      context: { level: 3 },
+      answers: { spells: [ALERT, TOUGH] },
+      source: 'klass',
+    })
+    // Each is added when its turn comes (`listPick`), to the list as it is then.
+    expect(plan.picks).toEqual([
+      {
+        field: 'feats',
+        add: { _ref: 'alert', _source: 'xphb', _per: { from_level: 4 } },
+        entry: ALERT,
+      },
+      { field: 'feats', add: { _ref: 'tough', _per: { from_level: 7 } }, entry: TOUGH },
+    ])
+    expect(plan.patch._granted).toEqual({ klass: { feats: ['alert', 'tough'] } })
+  })
+
+  it('picks only the first into a content_ref, and takes each out of a list', () => {
+    const prompt: SheetPrompt = {
+      ...SPELLS,
+      apply: [
+        { pick: 'origin', entry: 'answer.spells' },
+        { unpick: 'feats', entry: 'answer.spells' },
+      ],
+    }
+    const plan = planPrompt(prompt, {
+      document: DOCUMENT,
+      data: { feats: [{ _ref: 'alert' }, { _ref: 'lucky' }, { _ref: 'tough' }] },
+      context: { level: 3 },
+      answers: { spells: [ALERT, TOUGH] },
+    })
+    expect(plan.picks).toEqual([
+      { field: 'origin', value: { _ref: 'alert', _source: 'xphb' }, entry: ALERT },
+      { field: 'feats', remove: ALERT },
+      { field: 'feats', remove: TOUGH },
+    ])
+  })
+})
+
+describe('loadEntryOptions', () => {
+  it('reads every page and keeps what the filter lets through', async () => {
+    const pages: Record<number, { entry_id: string; name: string; data: { level: number } }[]> = {
+      1: Array.from({ length: 200 }, (_, i) => ({
+        entry_id: `f${i}`,
+        name: `F${i}`,
+        data: { level: i % 2 ? 1 : 8 },
+      })),
+      2: [{ entry_id: 'alert', name: 'Alert', data: { level: 1 } }],
+    }
+    const asked: number[] = []
+    const found = await loadEntryOptions(LEVEL_UP.steps[3], SHEET, async (page) => {
+      asked.push(page)
+      return { entries: pages[page] || [], total: 201 }
+    })
+    expect(asked).toEqual([1, 2])
+    expect(found).toHaveLength(101)
+    expect(found.at(-1)).toMatchObject({ _ref: 'alert', name: 'Alert', level: 1 })
   })
 })
 
@@ -325,6 +397,26 @@ describe('planPrompt', () => {
     expect(plan.patch._granted).toEqual({ klass: { skills: ['History', 'insight'] } })
   })
 
+  it('writes an answer onto one row of a list by its id, the entry not yet resolved', () => {
+    const prompt: SheetPrompt = {
+      label: 'Feature choice',
+      steps: [{ key: 'c', type: 'select', options: ['Colossus Slayer', 'Horde Breaker'] }],
+      apply: [
+        { each: 'feats', where: "row._ref == 'hunters-prey'", set: { from_level: 'answer.c' } },
+      ],
+    }
+    const plan = planPrompt(prompt, {
+      document: DOCUMENT,
+      data: { feats: [{ _ref: 'alert' }, { _ref: 'hunters-prey' }] },
+      context: { _entries: { alert: { name: 'Alert' } } },
+      answers: { c: 'Horde Breaker' },
+    })
+    expect(plan.patch.feats).toEqual([
+      { _ref: 'alert' },
+      { _ref: 'hunters-prey', _per: { from_level: 'Horde Breaker' } },
+    ])
+  })
+
   it('takes a row out of a list and adds one, each made when its turn comes', () => {
     const prompt: SheetPrompt = {
       label: 'Replace a feat',
@@ -357,6 +449,49 @@ describe('planPrompt', () => {
     expect(sheet.feats).toEqual([{ _ref: 'alert', _per: { from_level: 4 } }, { _ref: 'lucky' }])
   })
 
+  it('counts a step answered only while its valid_if holds, reading its own answer', () => {
+    const prompt: SheetPrompt = {
+      label: 'Point buy',
+      steps: [
+        { key: 'a', type: 'number', min: 8, max: 15 },
+        {
+          key: 'b',
+          type: 'number',
+          min: 8,
+          max: 15,
+          valid_if: '(answer.a - 8) + (answer.b - 8) <= 9',
+        },
+      ],
+      apply: [],
+    }
+    expect(isComplete(prompt, {}, { a: 12, b: 13 }, DOCUMENT, {})).toBe(true)
+    expect(isComplete(prompt, {}, { a: 15, b: 13 }, DOCUMENT, {})).toBe(false)
+  })
+
+  it('takes out the row a text names by its id, and nothing for an empty text', () => {
+    const prompt: SheetPrompt = {
+      label: 'Origin feat',
+      steps: [{ key: 'feat', type: 'entry', content_type: 'feat' }],
+      apply: [
+        { unpick: 'feats', entry: "answer.feat._ref != row.feat_id ? row.feat_id : ''" },
+        { pick: 'feats', entry: "answer.feat._ref != row.feat_id ? answer.feat : ''" },
+      ],
+    }
+    const plan = (feat: string) =>
+      planPrompt(prompt, {
+        document: DOCUMENT,
+        data: { feats: [{ _ref: 'alert' }, { _ref: 'tough' }] },
+        context: {},
+        answers: { feat: { _ref: feat, name: feat } },
+        row: { feat_id: 'alert' },
+      })
+    expect(plan('lucky').picks).toEqual([
+      { field: 'feats', remove: { _ref: 'alert', name: 'alert' } },
+      { field: 'feats', add: { _ref: 'lucky' }, entry: { _ref: 'lucky', name: 'lucky' } },
+    ])
+    expect(plan('alert').picks).toEqual([])
+  })
+
   it('asks to take out nothing when no entry was answered', () => {
     const prompt: SheetPrompt = {
       label: 'Replace a feat',
@@ -387,85 +522,6 @@ describe('planPrompt', () => {
       answers: { s: ['History'] },
     })
     expect(plan.patch).toEqual({ skills: ['History'] })
-  })
-})
-
-describe('planPrompt with an entries answer', () => {
-  const SPELLS = [
-    { _ref: 'bolt', _source: 'phb', name: 'Bolt', level: 1 },
-    { _ref: 'ward', name: 'Ward', level: 2 },
-  ]
-  const prompt = (apply: SheetPrompt['apply']): SheetPrompt => ({
-    label: 'Spells',
-    steps: [{ key: 'spells', type: 'entries', content_type: 'feat', count: 2 }],
-    apply,
-  })
-
-  it('picks each entry into a content_list, each value reading the entry picked', () => {
-    const plan = planPrompt(
-      prompt([
-        {
-          pick: 'feats',
-          entry: 'answer.spells',
-          values: { from_level: 'level + entry.level' },
-        },
-      ]),
-      {
-        document: DOCUMENT,
-        data: SHEET,
-        context: SHEET,
-        answers: { spells: SPELLS },
-        source: 'origin',
-      }
-    )
-    expect(plan.picks).toEqual([
-      {
-        field: 'feats',
-        add: { _ref: 'bolt', _source: 'phb', _per: { from_level: 4 } },
-        entry: SPELLS[0],
-      },
-      { field: 'feats', add: { _ref: 'ward', _per: { from_level: 5 } }, entry: SPELLS[1] },
-    ])
-    expect(plan.patch._granted).toEqual({ origin: { feats: ['bolt', 'ward'] } })
-  })
-
-  it('picks the first entry of a list into a content_ref', () => {
-    const plan = planPrompt(prompt([{ pick: 'origin', entry: 'answer.spells' }]), {
-      document: DOCUMENT,
-      data: SHEET,
-      context: SHEET,
-      answers: { spells: SPELLS },
-    })
-    expect(plan.picks).toEqual([
-      { field: 'origin', value: { _ref: 'bolt', _source: 'phb' }, entry: SPELLS[0] },
-    ])
-  })
-
-  it('takes each entry of a list out of a content_list', () => {
-    const plan = planPrompt(prompt([{ unpick: 'feats', entry: 'answer.spells' }]), {
-      document: DOCUMENT,
-      data: SHEET,
-      context: SHEET,
-      answers: { spells: [...SPELLS, 'not an entry'] },
-    })
-    expect(plan.picks).toEqual([
-      { field: 'feats', remove: SPELLS[0] },
-      { field: 'feats', remove: SPELLS[1] },
-    ])
-  })
-
-  it("reads a single entry step's answer as entry too", () => {
-    const plan = planPrompt(
-      {
-        label: 'Feat',
-        steps: [{ key: 'feat', type: 'entry', content_type: 'feat' }],
-        apply: [{ pick: 'feats', entry: 'answer.feat', values: { from_level: 'entry.level' } }],
-      },
-      { document: DOCUMENT, data: SHEET, context: SHEET, answers: { feat: SPELLS[1] } }
-    )
-    expect(plan.picks).toEqual([
-      { field: 'feats', add: { _ref: 'ward', _per: { from_level: 2 } }, entry: SPELLS[1] },
-    ])
   })
 })
 
@@ -613,6 +669,59 @@ describe('grant', () => {
     })
   })
 
+  it('works out per-entry values as lists beside the ids, and sets them on each entry', async () => {
+    const pack: SheetPrompt = {
+      label: 'Pack',
+      steps: [],
+      apply: [
+        {
+          grant: 'gear',
+          from: 'row.pack_ids',
+          names: 'row.pack_names',
+          values: { qty: 'row.pack_qty' },
+        },
+      ],
+    }
+    const packDocument = {
+      fields: {
+        gear: {
+          type: 'content_list',
+          content_type: 'item',
+          per_entry_fields: { qty: { type: 'number' } },
+        },
+      },
+    }
+    const plan = planPrompt(pack, {
+      document: packDocument,
+      data: {},
+      context: {},
+      answers: {},
+      row: { pack_ids: ['rations', 'oil'], pack_names: ['Rations', 'Oil'], pack_qty: '10, 2' },
+    })
+    expect(plan.grants).toEqual([
+      {
+        target: 'gear',
+        pairs: [
+          ['rations', 'Rations'],
+          ['oil', 'Oil'],
+        ],
+        carried: {},
+        lists: { qty: ['10', '2'] },
+      },
+    ])
+    const patch = await planGrants(plan.grants, {
+      document: packDocument,
+      data: {},
+      lookup: async () => ({ rations: { content_type: 'item' } }),
+    })
+    expect(patch).toEqual({
+      gear: [
+        { _ref: 'rations', _per: { qty: 10 } },
+        { _inline: true, _per: { qty: 2 }, name: 'Oil' },
+      ],
+    })
+  })
+
   it('reads the sheet once the catalog has answered, when given a way to read it', async () => {
     let data: Record<string, unknown> = { features: [] }
     const patch = await planGrants(
@@ -660,6 +769,14 @@ describe('stepLabel', () => {
     expect(stepLabel(step, { kind: 'Metamagic' })).toBe('Replace one Metamagic?')
     expect(stepLabel(step, { kind: '' })).toBe('Replace an option?')
     expect(stepLabel({ ...step, label_formula: 'missing(' }, {})).toBe('Replace an option?')
+    const pick: PromptStep = {
+      key: 'spell',
+      type: 'entry',
+      entry_note: "concat('Lv. ', entry.level)",
+    }
+    expect(entryNote(pick, { _ref: 'bless', level: 1 }, {})).toBe('Lv. 1')
+    expect(entryNote({ ...pick, entry_note: 'missing(' }, { _ref: 'bless' }, {})).toBe('')
+    expect(entryNote({ key: 'x', type: 'entry' }, { _ref: 'bless' }, {})).toBe('')
   })
 
   it('falls back to the label for anything but text that is not blank', () => {
@@ -703,6 +820,14 @@ describe('pending prompts', () => {
     expect(pendingPrompts(patch)).toHaveLength(1)
   })
 
+  it('keeps the record it adds to, and none of what Back reopens it with', () => {
+    const patch = withPending(
+      {},
+      { prompt: 'species_later', record: 'level:1', resume: { answers: {}, skipped: [] } }
+    )
+    expect(patch).toEqual({ _pending_prompts: [{ prompt: 'species_later', record: 'level:1' }] })
+  })
+
   it('forgets it once answered, and every prompt of a field picked again', () => {
     const data = {
       _pending_prompts: [
@@ -719,7 +844,119 @@ describe('pending prompts', () => {
   })
 })
 
+describe('a prompt keeping a record', () => {
+  const ALERT = { _ref: 'alert', _source: 'xphb', name: 'Alert' }
+  const TOUGH = { _ref: 'tough', name: 'Tough' }
+  const prompt: SheetPrompt = {
+    label: 'Level up',
+    record: "concat('level:', level + 1)",
+    steps: [
+      { key: 'feat', type: 'entry', content_type: 'feat' },
+      { key: 'origin', type: 'entry', content_type: 'feat' },
+      { key: 'drop', type: 'entry', content_type: 'feat' },
+    ],
+    apply: [
+      { add: 'skills', values: "'Arcana,History'" },
+      { pick: 'feats', entry: 'answer.feat' },
+      { pick: 'origin', entry: 'answer.origin' },
+      { unpick: 'feats', entry: 'answer.drop' },
+      { grant: 'skills', from: "'insight'" },
+      { grant: 'skills', from: "'History'", source: 'origin' },
+      { prompt: 'spells' },
+    ],
+  }
+
+  it('works out its key when it opens, or keeps the one the prompt before it kept', () => {
+    expect(promptRecord(prompt, { prompt: 'level_up' }, SHEET)).toBe('level:4')
+    expect(promptRecord(prompt, { prompt: 'x', record: 'level:2' }, SHEET)).toBe('level:2')
+    expect(promptRecord(LEVEL_UP, { prompt: 'level_up' }, SHEET)).toBe('')
+    expect(promptRecord({ ...prompt, record: 'missing(' }, undefined, SHEET)).toBe('')
+  })
+
+  it('keeps what it adds in the record, in place of the pick that opened it', () => {
+    const plan = planPrompt(prompt, {
+      document: DOCUMENT,
+      data: {
+        skills: ['Arcana'],
+        feats: [{ _ref: 'tough', _per: { from_level: 1 } }],
+        _records: { 'level:3': { granted: { skills: ['insight'] } } },
+      },
+      context: SHEET,
+      answers: { feat: ALERT, origin: ALERT, drop: TOUGH },
+      record: 'level:4',
+    })
+    expect(plan.patch).toEqual({
+      skills: ['Arcana', 'History'],
+      _records: {
+        'level:3': { granted: { skills: ['insight'] } },
+        'level:4': {
+          granted: { skills: ['History'], feats: ['alert'], origin: ['alert'] },
+        },
+      },
+    })
+    expect(plan.patch).not.toHaveProperty('_granted')
+    // The row taken out is kept in the record when its turn comes (listPick).
+    expect(plan.picks).toContainEqual(
+      expect.objectContaining({ field: 'feats', remove: TOUGH, record: 'level:4' })
+    )
+    // A grant naming its own source stays that pick's.
+    expect(plan.grants.map((grant) => [grant.source, grant.record])).toEqual([
+      [undefined, 'level:4'],
+      ['origin', undefined],
+    ])
+    expect(plan.prompts).toEqual(['spells'])
+  })
+
+  it('keeps what its grants add in the record too', async () => {
+    const patch = await planGrants(
+      [
+        {
+          target: 'skills',
+          pairs: [
+            ['insight', ''],
+            ['Arcana', ''],
+          ],
+          carried: {},
+          record: 'level:4',
+        },
+      ],
+      {
+        document: DOCUMENT,
+        data: { skills: ['Arcana'], _records: { 'level:4': { granted: { feats: ['alert'] } } } },
+      }
+    )
+    expect(patch).toEqual({
+      skills: ['Arcana', 'insight'],
+      _records: { 'level:4': { granted: { feats: ['alert'], skills: ['insight'] } } },
+    })
+  })
+})
+
 describe('listPick', () => {
+  it('keeps a row it takes out in the record, and forgets one the same record added', () => {
+    const data = {
+      feats: [{ _ref: 'tough', _per: { from_level: 1 } }, { _ref: 'alert' }],
+      _records: { 'level:4': { granted: { feats: ['alert'] } } },
+    }
+    expect(
+      listPick(data, { field: 'feats', remove: { _ref: 'tough' }, record: 'level:4' })
+    ).toEqual({
+      feats: [{ _ref: 'alert' }],
+      _records: {
+        'level:4': {
+          granted: { feats: ['alert'] },
+          dropped: { feats: [{ _ref: 'tough', _per: { from_level: 1 } }] },
+        },
+      },
+    })
+    expect(
+      listPick(data, { field: 'feats', remove: { _ref: 'alert' }, record: 'level:4' })
+    ).toEqual({
+      feats: [{ _ref: 'tough', _per: { from_level: 1 } }],
+      _records: { 'level:4': { granted: { feats: [] } } },
+    })
+  })
+
   it('takes out nothing when the entry has no row', () => {
     expect(
       listPick({ feats: [{ _ref: 'tough' }] }, { field: 'feats', remove: { _ref: 'lucky' } })

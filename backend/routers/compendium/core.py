@@ -191,15 +191,14 @@ def search_compendiums(
 ):
     """Search the compendium of every system the caller can see, for global search.
 
-    Systems with no linked pack are skipped; their compendium could still hold
-    ruleset entries, but a global search over every ruleset of every sheet is a
-    different feature from searching the shelves people set up.
+    Systems linked to nothing are skipped. A system linked only to sheets is
+    searched too: its compendium is the readable ruleset entries of those sheets.
     """
     if len(q.strip()) < 2:
         return {"results": []}
-    linked = svc.systems_with_packs(db)
+    linked = svc.systems_with_links(db)
     if system_id:
-        linked = {key: value for key, value in linked.items() if key == system_id}
+        linked = [key for key in linked if key == system_id]
     if not linked:
         return {"results": []}
 

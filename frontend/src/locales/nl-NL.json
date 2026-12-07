@@ -9,6 +9,8 @@
   "nav": {
     "library": "Bibliotheek",
     "armory": "Wapenkamer",
+    "compendium": "Compendium",
+    "bestiary": "Bestiarium",
     "maps": "Kaarten",
     "tokens": "Tokens",
     "search": "Zoeken",
@@ -1524,6 +1526,7 @@
       "viewModeTokens": "Tokens",
       "viewModeAudio": "Audio",
       "viewModeModels": "Models",
+      "viewModeCompendium": "Compendium",
       "recentLimit": "Recent geopende boeken",
       "recentLimitHint": "Hoeveel recent geopende boeken onthouden moeten worden (0–{{max}}). Stel in op 0 om de sectie te verbergen."
     },
@@ -1582,6 +1585,7 @@
       "description": "Verberg secties van de zijbalk en de mobiele navigatie voor alle gebruikers.",
       "hideLibrary": "Bibliotheek verbergen",
       "hideArmory": "Wapenkamer verbergen",
+      "hideCompendium": "Compendium verbergen",
       "hideMaps": "Kaarten verbergen",
       "hideTokens": "Tokens verbergen",
       "hideCampaigns": "Campagnes verbergen",
@@ -2336,6 +2340,11 @@
       "system": "Systeem",
       "gmCampaignType": "GM-campagne",
       "personalCampaignType": "Persoonlijke campagne",
+      "houseRules": "Huisregels",
+      "houseRulesOn": "aan",
+      "houseRulesOff": "uit",
+      "gmEditsAll": "SL bewerkt alle sheets",
+      "gmEditsAllHelp": "De SL van de campagne kan elk personagesheet aan deze tafel bewerken, wat elke speler ook koos.",
       "members": "Leden",
       "invite": "Uitnodigen",
       "noMembers": "Nog geen leden. Nodig hierboven spelers uit.",
@@ -2372,7 +2381,21 @@
     "leaveHint": "Jezelf uit deze campagne verwijderen. De SL houdt de campagne en de notities.",
     "leaveConfirm": "\"{{name}}\" verlaten? Je verliest toegang tot de bronnen, wiki en planning. De SL kan je opnieuw uitnodigen.",
     "actionsMenu": "Campagneacties",
-    "openGmScreen": "GM-scherm"
+    "openGmScreen": "GM-scherm",
+    "sources": {
+      "label": "Bronnen",
+      "every": "alle boeken",
+      "restricted": "beperkt",
+      "edit": "Wijzigen",
+      "title": "Bronnen van deze tafel",
+      "hint": "Personages in deze campagne krijgen alleen de aangevinkte boeken aangeboden, één lijst per soort item. Een later geïmporteerd boek blijft buiten tot je het aanvinkt. De eigen regelsets van de campagne tellen altijd, en wat al op een blad staat blijft.",
+      "none": "Geen geïnstalleerd blad geeft aan waar zijn items vandaan komen.",
+      "all": "Alle",
+      "clear": "Geen",
+      "noSource": "zonder bron",
+      "admitAll": "Alle boeken toelaten",
+      "saveFailed": "De bronnen konden niet worden opgeslagen."
+    }
   },
   "campaignEditor": {
     "titleNew": "Nieuwe campagne",
@@ -3030,7 +3053,29 @@
     "shareReadFor": "Leestoegang voor {{name}}",
     "shareWriteFor": "Schrijftoegang voor {{name}}",
     "shareReadLocked": "Lezen is inbegrepen bij schrijftoegang",
-    "importFolderEmpty": "Die map bevat geen Markdown-bestanden."
+    "importFolderEmpty": "Die map bevat geen Markdown-bestanden.",
+    "saveHint": "Opslaan en sluiten. Met Ctrl+S sla je op en schrijf je verder.",
+    "leaveConfirm": "Verlaten zonder op te slaan? Er blijft een concept in deze browser bewaard.",
+    "discardConfirm": "Deze bewerking verwerpen? Ook wat sinds het begin automatisch is opgeslagen, wordt ongedaan gemaakt.",
+    "saveStatus": {
+      "saved": "Opgeslagen",
+      "unsaved": "Niet-opgeslagen wijzigingen",
+      "draft": "Concept bewaard in deze browser. Sla op om de pagina bij te werken.",
+      "failed": "Niet opgeslagen",
+      "conflict": "Deze pagina is ergens anders gewijzigd. Sla op om die versie door de jouwe te vervangen.",
+      "shared": "Anderen kunnen deze pagina nu zien. Sla op om ze je wijzigingen te tonen."
+    },
+    "draft": {
+      "heading": "Niet-opgeslagen wijzigingen in \"{{title}}\"",
+      "savedAt": "Bewaard in deze browser sinds {{date}}.",
+      "outdated": "De pagina is daarna opgeslagen, dus herstellen vervangt nieuwere tekst.",
+      "text": "Niet-opgeslagen tekst",
+      "discard": "Concept verwerpen",
+      "restore": "Concept herstellen",
+      "review": "Bekijken",
+      "newPage": "Je hebt een niet-opgeslagen nieuwe pagina.",
+      "thisPage": "Je hebt niet-opgeslagen wijzigingen op deze pagina."
+    }
   },
   "wikiMap": {
     "newMapPage": "Nieuwe kaartpagina",
@@ -4026,6 +4071,7 @@
     "moveRowUp": "Rij omhoog",
     "moveRowDown": "Rij omlaag",
     "listEmpty": "Nog niets.",
+    "orderHandle": "Sleep om te herschikken",
     "browseCatalog": "Catalogus doorbladeren",
     "searchCatalog": "Zoek in de catalogus",
     "filters": "Filters",
@@ -4132,7 +4178,8 @@
     "promptBack": "Terug",
     "promptNext": "Volgende",
     "promptSkipPage": "Overslaan, later kiezen",
-    "promptPageOf": "Pagina {{page}} van {{pages}}",
+    "promptPageSkipped": "Overgeslagen: wacht bij de keuzes die nog open staan.",
+    "promptPageOf": "{{current}} van {{total}}",
     "promptTooMany_one": "{{count}} te veel: vink er een uit",
     "promptTooMany_other": "{{count}} te veel: vink er een paar uit",
     "promptPatterns": "Verdeel {{patterns}} · nog {{count}} punt",
@@ -4144,8 +4191,15 @@
     "promptShowDetails": "Details van {{name}} tonen",
     "promptHideDetails": "Details van {{name}} verbergen",
     "promptUseAverage": "Gemiddelde gebruiken ({{value}})",
+    "promptPointsLeft": "Points left: {{left}} of {{budget}}",
+    "promptScore": "Score",
+    "promptBonus": "Bonus",
+    "promptTotal": "Total",
+    "promptScoreUp": "Raise {{name}}",
+    "promptScoreDown": "Lower {{name}}",
     "promptPending": "Nog te kiezen:",
     "promptDismiss": "{{name}} negeren",
+    "promptChooseNow": "Kies {{name}} nu",
     "overrideValue": "{{label}} instellen",
     "overriddenValue": "{{label}}: {{value}}, door jou ingesteld",
     "overrideHint": "Berekend. Klik om je eigen waarde in te stellen.",
@@ -4201,6 +4255,8 @@
     "gmEditing": "Personage van een speler - je kunt het als GM bewerken",
     "gmCanEdit": "GM mag bewerken",
     "gmCanEditHelp": "Laat de GM van deze campagne het blad ook bewerken. Andere spelers kunnen het nog steeds alleen lezen. Gaat uit als het personage naar een andere campagne gaat.",
+    "gmEditsAllHelp": "De SL van deze campagne bewerkt alle sheets aan deze tafel: de SL zette het aan in de campagne.",
+    "partyConflict": "Iemand aan tafel heeft intussen de waarden van de groep gewijzigd: het sheet toont nu die van hen. Doe je wijziging opnieuw als die nog nodig is.",
     "sortCampaign": "Campagne",
     "yourCharacters": "Jouw personages",
     "partyMembers": "Groepsleden",
@@ -4216,6 +4272,8 @@
     "giveToPlayer": "Aan speler geven…",
     "giveToPlayerHelp": "Geef dit personage aan een speler aan je tafel. Je kunt het blijven bewerken tot zij dat uitzetten.",
     "confirmGive": "{{name}} aan {{player}} geven? Het wordt hun personage. Je kunt het blijven bewerken tot zij dat uitzetten.",
+    "outOfSource": "buiten de bronnen",
+    "outOfSourceHint": "Uit een boek dat deze campagne niet toelaat: blijft en telt, maar wordt niet meer aangeboden.",
     "installForEveryone": "Voor iedereen installeren",
     "updateForEveryone": "Voor iedereen bijwerken naar v{{version}}",
     "installedForEveryone": "Voor iedereen geïnstalleerd",
@@ -4456,6 +4514,7 @@
     "readOnly": "Alleen lezen (aanbevolen)",
     "readOnlyHint": "De app kan alles lezen wat je account kan lezen, en niets wijzigen.",
     "customise": "Aanpassen",
+    "writeHint": "Met 'Lezen en schrijven' kan de app wikipagina's, bladwijzers en tags toevoegen. De app kan niets bewerken of verwijderen.",
     "cannotApprove": "Je kunt dit niet toestaan, omdat API-sleutels niet zijn ingeschakeld voor je account. Je kunt het wel weigeren, zodat de app niet blijft wachten.",
     "eitherWay": "Welk antwoord je ook geeft, je gaat naar {{host}}.",
     "denyGoesTo": "Weigeren stuurt je naar {{host}}.",
@@ -5068,7 +5127,14 @@
       "pickField": "Kies een waarde...",
       "computed": "berekend",
       "add": "Toevoegen",
-      "includeInactive": "Ook gestopte en dode personages tonen"
+      "includeInactive": "Ook gestopte en dode personages tonen",
+      "shared": "Munten van de groep",
+      "sharedEdited": "Laatst gewijzigd: {{who}}",
+      "sharedHistory": "Geschiedenis",
+      "sharedMagicItems": "Magische voorwerpen van de groep",
+      "sharedList": "Groep: {{name}}",
+      "sharedListEmpty": "Nog niets.",
+      "attuned": "afgestemd"
     },
     "resets": {
       "label": "Wordt geleegd",
@@ -5124,7 +5190,33 @@
       "sourceUnreadable": "Een van de sjablooncatalogi kon niet worden gelezen."
     }
   },
+  "wikiNotes": {
+    "title": "Notities",
+    "titleCount": "Notities ({{count}})",
+    "text": "Notitietekst",
+    "placeholder": "Schrijf een notitie bij deze pagina…",
+    "visibility": "Wie kan het lezen",
+    "vis": {
+      "party": "De groep",
+      "gm": "Ik en de SL",
+      "self": "Alleen ik"
+    },
+    "add": "Notitie toevoegen",
+    "edit": "Notitie bewerken",
+    "delete": "Notitie verwijderen",
+    "deleteConfirm": "Deze notitie verwijderen?",
+    "hide": "Verbergen voor de groep",
+    "unhide": "Tonen aan de groep",
+    "hiddenByGm": "Verborgen voor de groep",
+    "you": "Jij",
+    "unknownAuthor": "Voormalig lid",
+    "showMine": "Alleen de mijne",
+    "showAll": "Alle notities",
+    "loadFailed": "De notities konden niet worden geladen.",
+    "retry": "Opnieuw proberen"
+  },
   "compendium": {
+    "title": "Compendium",
     "tab": "Compendium",
     "booksTab": "Boeken",
     "systemSections": "Onderdelen van het systeem",
@@ -5141,6 +5233,7 @@
     "searchAll": "Het compendium doorzoeken",
     "searchResults": "Zoekresultaten in het compendium",
     "filters": "Filters",
+    "any": "Alle",
     "filterAny": "Alle",
     "noEntries": "Geen items gevonden.",
     "pages": "Pagina's",
@@ -5163,6 +5256,16 @@
     "characterSheets": "Karakterbladen",
     "newCharacterOn": "Nieuw personage op {{name}}",
     "sheetNotInstalled": "Je hebt dit blad niet geïnstalleerd"
+  },
+  "bestiary": {
+    "title": "Bestiarium"
+  },
+  "compendiumShortcut": {
+    "pick": "Kies een compendium",
+    "pickBestiary": "Kies een bestiarium",
+    "none": "Nog geen zichtbaar systeem heeft een compendium. Een GM koppelt inhoud via de pagina Bewerken van het systeem.",
+    "noneBestiary": "Nog geen bestiarium. Een bestiarium is een systeem alleen voor GM's, gekoppeld aan een monsterblad.",
+    "notFound": "Dit item staat in geen enkel compendium dat je kunt zien."
   },
   "media": {
     "shelf": {

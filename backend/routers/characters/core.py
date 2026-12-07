@@ -27,8 +27,10 @@ from ...models import Character, CharacterSchema
 from ...services import characters as svc
 from ...services.catalogue_sources import shows_sources
 from ...services.characters import catalogue
+from ...services.characters import house_rules
 from ...services.characters import images as char_images
 from ...services.characters import importing
+from ...services.characters import party
 from ...services.characters.user_schemas import schema_row, server_schema_row
 from ...services.characters.sheet_values import (
     resolved_entries as _resolved_entries,
@@ -338,6 +340,9 @@ def _serialize_character(
         owners = helpers.owner_names(db, [row.user_id]) if db else {}
     campaign = campaigns.get(row.campaign_id or "")
     owned = viewer_id is None or row.user_id == viewer_id
+    gm_all = bool(campaign and campaign.owner_id != row.user_id) and party.gm_edits_all(
+        db, row.campaign_id
+    )
     payload: dict[str, Any] = {
         "id": row.id,
         "name": row.name or "",
@@ -357,6 +362,9 @@ def _serialize_character(
         # where letting the GM edit means anything.
         "campaign_has_gm": bool(campaign and campaign.owner_id != row.user_id),
         "gm_can_edit": bool(row.gm_can_edit),
+        # The campaign's GM edits every sheet at the table, whatever the
+        # player chose (Nickramone fork).
+        "gm_edits_all": gm_all,
         "status": helpers.character_status(row.status),
         "portrait_path": row.portrait_path,
         # Changes whenever the image does, so the client can put it in the
@@ -369,21 +377,28 @@ def _serialize_character(
         # Whether the viewer may edit it: their own, or one whose player let
         # the campaign's GM in and the viewer is that GM.
         "editable": owned
-        or helpers.gm_may_edit(row, campaign.owner_id if campaign else None, viewer_id or ""),
+        or helpers.gm_may_edit(
+            row, campaign.owner_id if campaign else None, viewer_id or "", gm_all
+        ),
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
     }
     if detail:
-        data = row.data if isinstance(row.data, dict) else {}
-        payload["data"] = data
         # Computed values are derived on read, never stored: a corrected formula
         # must fix every character built on it rather than leaving stale numbers.
         # The document is validated once and reused — it is the expensive part.
         document = _validated_document(schema) if schema else None
+        # A field taken from the campaign (its house rules) reads the
+        # campaign's switch, whatever the stored value says.
+        data = house_rules.with_derived(db, document, row.data, row.campaign_id, row.user_id)
+        payload["data"] = data
+        payload["house_rules"] = db is not None and house_rules.house_rules_on(db, row.campaign_id)
         # References resolve to their catalog entries so a formula reading an
         # entry's own properties has something to read.
         entries = (
-            _resolved_entries(db, document, data, row.user_id)
+            _resolved_entries(
+                db, document, data, row.user_id, house_rules.scope_for(db, row)
+            )
             if document is not None and db
             else {}
         )
@@ -564,15 +579,24 @@ def update_character(
         row.portrait_crop = None if crop == PortraitCrop().model_dump() else crop
 
     merged: Optional[dict] = None
+    party_conflicts: list[str] = []
     if data.data is not None or data.unset:
         merged = dict(row.data if isinstance(row.data, dict) else {})
         # An image's value goes with its file, through the image routes; a
         # reset here would strand the file.
         pictures = char_images.image_fields(document)
+        # The campaign decides a ``from_campaign`` field: a write to it is
+        # dropped, not stored to be ignored later.
+        derived = house_rules.derived_fields(document)
         for name in data.unset:
-            if name not in pictures:
+            if name not in pictures and name not in derived:
                 merged.pop(name, None)
-        merged.update(_coerce_all(document, data.data or {}))
+        # A shared party value is written to the campaign instead, unless
+        # someone changed it since the editor's sheet last read it.
+        party_conflicts = party.apply_writes(
+            db, document, row, data.data or {}, data.party_seen, current_user.id
+        )
+        merged.update(_coerce_all(document, house_rules.without_derived(document, data.data or {})))
 
     # The character's name and its sheet's name field are one value: editing
     # either updates the other, so the list and the sheet never disagree.
@@ -594,7 +618,9 @@ def update_character(
     db.refresh(row)
     # Rendered against the viewer's copy, the same as reading it.
     view_schema = schema if owner else _schema_for(db, current_user.id, row.schema_ref)
-    return _serialize_character(row, view_schema, detail=True, db=db, viewer_id=current_user.id)
+    payload = _serialize_character(row, view_schema, detail=True, db=db, viewer_id=current_user.id)
+    payload["party_conflicts"] = party_conflicts
+    return payload
 
 
 def delete_character(
@@ -645,6 +671,8 @@ def _coerce_all(document: dict, submitted: dict) -> dict:
         cleaned[PENDING_PROMPTS_KEY] = _coerce_pending_prompts(
             document, submitted[PENDING_PROMPTS_KEY]
         )
+    if RECORDS_KEY in submitted:
+        cleaned[RECORDS_KEY] = _coerce_records(fields, submitted[RECORDS_KEY], content_types)
     return cleaned
 
 
@@ -674,16 +702,80 @@ def _coerce_overrides(document: dict, value: Any) -> dict:
 #: The one reserved key character data may carry beside its fields.
 GRANTED_KEY = "_granted"
 _MAX_GRANTED_VALUES = 200
+#: A source key: a field name, or `field:ref` for a content-list row.
+_MAX_GRANTED_SOURCE = 300
 PENDING_PROMPTS_KEY = "_pending_prompts"
 _MAX_PENDING_PROMPTS = 20
+RECORDS_KEY = "_records"
+#: Twenty levels and then some: a record per level gained is the case.
+_MAX_RECORDS = 40
+_MAX_RECORD_KEY = 100
+_MAX_RECORD_ROWS = 50
+_RECORD_TARGETS = ("content_list", "content_ref", "multiselect")
+
+
+def _coerce_records(fields: dict, value: Any, content_types: dict) -> dict:
+    """Clean what prompts kept in their records, so an action can take it back.
+
+    Shaped `{key: {"granted": {target: [value, ...]}, "dropped": {target:
+    [row, ...]}}}` - "level 3 added the Fey Touched feat and Arcana, and took
+    Light out of spells". `granted` is a list of strings per field, as
+    `_granted` holds them: entry ids or freeform names in a content_list or a
+    content_ref, values of a multiselect. `dropped` holds content_list rows,
+    cleaned as the field's own rows are. Anything else is dropped.
+    """
+    if not isinstance(value, dict):
+        return {}
+    cleaned: dict = {}
+    for key, record in list(value.items())[:_MAX_RECORDS]:
+        if not isinstance(key, str) or not key or len(key) > _MAX_RECORD_KEY:
+            continue
+        if not isinstance(record, dict):
+            continue
+        kept: dict = {}
+        granted: dict = {}
+        granted_by_target = record.get("granted")
+        for target, values in (
+            granted_by_target if isinstance(granted_by_target, dict) else {}
+        ).items():
+            definition = fields.get(target)
+            if (
+                not isinstance(definition, dict)
+                or definition.get("type", "text") not in _RECORD_TARGETS
+                or not isinstance(values, list)
+            ):
+                continue
+            strings = [str(item)[:200] for item in values if isinstance(item, (str, int))]
+            if strings:
+                granted[target] = strings[:_MAX_GRANTED_VALUES]
+        dropped: dict = {}
+        rows_by_target = record.get("dropped")
+        for target, rows in (rows_by_target if isinstance(rows_by_target, dict) else {}).items():
+            definition = fields.get(target)
+            if (
+                not isinstance(definition, dict)
+                or definition.get("type") != "content_list"
+                or not isinstance(rows, list)
+            ):
+                continue
+            rows = svc.coerce_value(definition, rows[:_MAX_RECORD_ROWS], content_types)
+            if rows:
+                dropped[target] = rows
+        if granted:
+            kept["granted"] = granted
+        if dropped:
+            kept["dropped"] = dropped
+        if kept:
+            cleaned[key] = kept
+    return cleaned
 
 
 def _coerce_pending_prompts(document: dict, value: Any) -> list:
     """Clean the list of prompts the player put off.
 
-    Each is `{"prompt": name, "source": field, "ref": entry id}`: the sheet's
-    prompt, and - when a pick opened it - the field picked and the entry, so
-    reopening it reads the same entry. A prompt the sheet no longer declares
+    Each is `{"prompt": name, "source": field, "ref": entry id, "record": key}`:
+    the sheet's prompt, and - when a pick opened it - the field picked and the
+    entry, so reopening it reads the same entry; and the record it adds to. A prompt the sheet no longer declares
     is dropped, as is a source that is not a field.
     """
     prompts = document.get("prompts")
@@ -704,6 +796,11 @@ def _coerce_pending_prompts(document: dict, value: Any) -> list:
             ref = item.get("ref")
             if isinstance(ref, (str, int)) and not isinstance(ref, bool) and str(ref):
                 kept["ref"] = str(ref)[:200]
+        # The record it adds to - a level's, for a page of a Level up skipped -
+        # so choosing it later still keeps what it adds with that level.
+        record = item.get("record")
+        if isinstance(record, str) and record.strip():
+            kept["record"] = record.strip()[:_MAX_RECORD_KEY]
         if kept not in cleaned:
             cleaned.append(kept)
     return cleaned
@@ -717,6 +814,10 @@ def _coerce_granted(fields: dict, value: Any) -> dict:
     background take the old one's grants back off, rather than the sheet
     silently accumulating every background ever tried.
 
+    A content_list's rows are picks of their own, each recorded under
+    `"field:ref"` - "the Wizard row of classes" - so removing one row takes back
+    only what that row granted.
+
     Allowed through only because it is this narrow: source fields must carry
     `on_pick`, targets must be declared fields, and values are short strings.
     Anything else is dropped, so it is not a way to write arbitrary JSON.
@@ -725,8 +826,14 @@ def _coerce_granted(fields: dict, value: Any) -> dict:
         return {}
     cleaned: dict = {}
     for source, targets in value.items():
-        definition = fields.get(source)
+        if not isinstance(source, str) or len(source) > _MAX_GRANTED_SOURCE:
+            continue
+        field_name, row, ref = source.partition(":")
+        definition = fields.get(field_name)
         if not isinstance(definition, dict) or not definition.get("on_pick"):
+            continue
+        if (definition.get("type") == "content_list") != bool(row and ref):
+            # A list's grants belong to a row, a single pick's to the field.
             continue
         if not isinstance(targets, dict):
             continue
