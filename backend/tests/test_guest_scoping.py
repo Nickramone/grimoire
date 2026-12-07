@@ -132,6 +132,8 @@ TTRPG_GUEST_REACHABLE = {
     "/api/campaigns/{campaign_id}/guests/{member_id}/regenerate": "POST",
     "/api/campaigns/{campaign_id}/guests/{member_id}/share-template": "GET",
     "/api/campaigns/{campaign_id}/house-rules": "GET PUT",
+    # Nickramone fork: the GM's switch to edit every sheet; GET for members, PUT for the GM.
+    "/api/campaigns/{campaign_id}/gm-edits-all": "GET PUT",
     # Nickramone fork: the books a campaign admits; the GM alone, a guest gets 403.
     "/api/campaigns/{campaign_id}/sources": "GET PUT",
     "/api/campaigns/{campaign_id}/images": "POST",
