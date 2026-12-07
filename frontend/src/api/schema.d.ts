@@ -12386,7 +12386,7 @@ export interface components {
             /** Schema Id */
             schema_id: string;
             /** Systems */
-            systems?: components["schemas"]["backend__routers__content___schemas__CompendiumSystem"][];
+            systems?: components["schemas"]["CompendiumSystem"][];
         };
         /** CompendiumSearchResponse */
         CompendiumSearchResponse: {
@@ -12493,8 +12493,35 @@ export interface components {
             /** System Id */
             system_id: string;
         };
+        /**
+         * CompendiumSystem
+         * @description A library system linked to a compendium schema.
+         */
+        CompendiumSystem: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+        };
         /** CompendiumSystemRef */
         CompendiumSystemRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * CompendiumSystemSummary
+         * @description A system the caller can see that has a compendium.
+         */
+        CompendiumSystemSummary: {
+            /** Access Level */
+            access_level?: string | null;
+            /** Game Type */
+            game_type?: string | null;
             /** Id */
             id: string;
             /** Name */
@@ -21350,33 +21377,6 @@ export interface components {
         backend__routers__codex___schemas__StatusResponse: {
             /** Status */
             status: string;
-        };
-        /**
-         * CompendiumSystem
-         * @description A system the caller can see that has a compendium.
-         */
-        backend__routers__compendium__locate__CompendiumSystem: {
-            /** Access Level */
-            access_level?: string | null;
-            /** Game Type */
-            game_type?: string | null;
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-        };
-        /**
-         * CompendiumSystem
-         * @description A library system linked to a compendium schema.
-         */
-        backend__routers__content___schemas__CompendiumSystem: {
-            /** Id */
-            id: string;
-            /**
-             * Name
-             * @default
-             */
-            name?: string;
         };
         /** BookUpdate */
         backend__routers__leagues___schemas__BookUpdate: {
@@ -31636,7 +31636,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["backend__routers__compendium__locate__CompendiumSystem"][];
+                    "application/json": components["schemas"]["CompendiumSystemSummary"][];
                 };
             };
             /** @description Validation Error */

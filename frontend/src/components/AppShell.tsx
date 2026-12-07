@@ -19,7 +19,7 @@ import {
   BookReader,
   LibraryView,
   SystemDetailView,
-  CompendiumView,
+  CompendiumShortcut,
   MapsView,
   MapDetailView,
   VttEditorView,
@@ -288,12 +288,19 @@ export default function AppShell() {
                     element={<SystemDetailView />}
                   />
                   <Route path="/library/book/:bookId" element={<BookReader />} />
-                  <Route path="/compendium" element={<CompendiumView />} />
-                  <Route path="/compendium/:contentType/:entryId" element={<CompendiumView />} />
-                  <Route path="/bestiary" element={<CompendiumView key="bestiary" bestiary />} />
+                  {/* Fork: shortcuts to a system's Compendium tab, and older entry links. */}
+                  <Route path="/compendium" element={<CompendiumShortcut />} />
+                  <Route
+                    path="/compendium/:contentType/:entryId"
+                    element={<CompendiumShortcut />}
+                  />
+                  <Route
+                    path="/bestiary"
+                    element={<CompendiumShortcut key="bestiary" bestiary />}
+                  />
                   <Route
                     path="/bestiary/:contentType/:entryId"
-                    element={<CompendiumView key="bestiary" bestiary />}
+                    element={<CompendiumShortcut key="bestiary" bestiary />}
                   />
                   <Route path="/maps" element={<MapsView />} />
                   <Route path="/maps/:mapId" element={<MapDetailView />} />

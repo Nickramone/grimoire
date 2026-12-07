@@ -5277,6 +5277,13 @@
     "searchPlaceholder": "Buscar monstruos…",
     "empty": "El bestiario está vacío: importa tus monstruos como reglamento personal de un esquema que solo declare monstruos."
   },
+  "compendiumShortcut": {
+    "pick": "Elige un compendio",
+    "pickBestiary": "Elige un bestiario",
+    "none": "Ningún sistema visible tiene compendio todavía. Un DJ vincula contenido desde la página Editar del sistema.",
+    "noneBestiary": "Aún no hay bestiario. Un bestiario es un sistema solo para DJ vinculado a una hoja de monstruos.",
+    "notFound": "Esta entrada no está en ningún compendio que puedas ver."
+  },
   "media": {
     "shelf": {
       "books": "En libros",

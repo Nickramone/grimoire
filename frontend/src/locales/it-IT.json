@@ -5277,6 +5277,13 @@
     "searchPlaceholder": "Cerca mostri…",
     "empty": "Il bestiario è vuoto: importa i mostri come ruleset personale di uno schema che dichiara solo mostri."
   },
+  "compendiumShortcut": {
+    "pick": "Scegli un compendio",
+    "pickBestiary": "Scegli un bestiario",
+    "none": "Nessun sistema che puoi vedere ha ancora un compendio. Un GM collega i contenuti a un sistema dalla sua pagina Modifica.",
+    "noneBestiary": "Nessun bestiario per ora. Un bestiario è un sistema riservato ai GM collegato a una scheda di soli mostri.",
+    "notFound": "Questa voce non è in nessun compendio che puoi vedere."
+  },
   "media": {
     "shelf": {
       "books": "Nei libri",

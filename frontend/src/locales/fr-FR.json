@@ -5277,6 +5277,13 @@
     "searchPlaceholder": "Rechercher des monstres…",
     "empty": "Le bestiaire est vide : importez vos monstres comme jeu de règles personnel d'un schéma ne déclarant que des monstres."
   },
+  "compendiumShortcut": {
+    "pick": "Choisir un compendium",
+    "pickBestiary": "Choisir un bestiaire",
+    "none": "Aucun système visible n'a encore de compendium. Un MJ y lie du contenu depuis la page Modifier du système.",
+    "noneBestiary": "Pas encore de bestiaire. Un bestiaire est un système réservé aux MJ, lié à une fiche de monstres.",
+    "notFound": "Cette entrée n'est dans aucun compendium que vous pouvez voir."
+  },
   "media": {
     "shelf": {
       "books": "Dans les livres",

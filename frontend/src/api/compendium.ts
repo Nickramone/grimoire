@@ -50,6 +50,15 @@ export const compendium = {
       path: { system_id: systemId },
       query: { q },
     }),
+  // Fork: the systems the caller can see that have a compendium, for the
+  // sidebar's Compendium and Bestiary shortcuts.
+  systems: () => client.get('/compendium/systems'),
+  // Fork: the system compendium an older link opens in; the link names the
+  // entry's sheet, not a system.
+  locate: (contentType: string, entryId: string, schema?: string | null) =>
+    client.get('/compendium/locate', {
+      query: { type: contentType, id: entryId, schema: schema || undefined },
+    }),
   // Every system the caller can see, for global search.
   search: (q: string, systemId?: string | null) =>
     client.get('/compendium/search', { query: { q, system_id: systemId || undefined } }),

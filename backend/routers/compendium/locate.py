@@ -21,7 +21,7 @@ from ...services import access_control
 from ...services.characters import compendium as svc
 
 
-class CompendiumSystem(BaseModel):
+class CompendiumSystemSummary(BaseModel):
     """A system the caller can see that has a compendium."""
 
     id: str
@@ -89,7 +89,7 @@ def list_compendium_systems(
         except HTTPException:
             continue
         found.append(
-            CompendiumSystem(
+            CompendiumSystemSummary(
                 id=system.id,
                 name=system.name,
                 game_type=system.game_type,

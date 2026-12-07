@@ -5277,6 +5277,13 @@
     "searchPlaceholder": "Monsters zoeken…",
     "empty": "Het bestiarium is leeg: importeer je monsters als persoonlijke regelset van een schema met alleen monsters."
   },
+  "compendiumShortcut": {
+    "pick": "Kies een compendium",
+    "pickBestiary": "Kies een bestiarium",
+    "none": "Nog geen zichtbaar systeem heeft een compendium. Een GM koppelt inhoud via de pagina Bewerken van het systeem.",
+    "noneBestiary": "Nog geen bestiarium. Een bestiarium is een systeem alleen voor GM's, gekoppeld aan een monsterblad.",
+    "notFound": "Dit item staat in geen enkel compendium dat je kunt zien."
+  },
   "media": {
     "shelf": {
       "books": "In boeken",

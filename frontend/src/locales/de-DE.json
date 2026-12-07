@@ -5277,6 +5277,13 @@
     "searchPlaceholder": "Monster suchen…",
     "empty": "Das Bestiarium ist leer: Importiere deine Monster als persönliches Regelwerk eines Schemas, das nur Monster enthält."
   },
+  "compendiumShortcut": {
+    "pick": "Kompendium wählen",
+    "pickBestiary": "Bestiarium wählen",
+    "none": "Noch hat kein sichtbares System ein Kompendium. Ein GM verknüpft Inhalte über die Bearbeiten-Seite des Systems.",
+    "noneBestiary": "Noch kein Bestiarium. Ein Bestiarium ist ein System nur für GMs, verknüpft mit einem Monster-Bogen.",
+    "notFound": "Dieser Eintrag ist in keinem Kompendium, das du sehen kannst."
+  },
   "media": {
     "shelf": {
       "books": "In Bücher",

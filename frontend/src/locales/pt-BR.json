@@ -5277,6 +5277,13 @@
     "searchPlaceholder": "Pesquisar monstros…",
     "empty": "O bestiário está vazio: importe os seus monstros como conjunto de regras pessoal de um esquema só com monstros."
   },
+  "compendiumShortcut": {
+    "pick": "Escolha um compêndio",
+    "pickBestiary": "Escolha um bestiário",
+    "none": "Nenhum sistema visível tem compêndio ainda. Um mestre vincula conteúdo na página Editar do sistema.",
+    "noneBestiary": "Ainda não há bestiário. Um bestiário é um sistema só para mestres vinculado a uma ficha de monstros.",
+    "notFound": "Esta entrada não está em nenhum compêndio que você possa ver."
+  },
   "media": {
     "shelf": {
       "books": "Nos livros",

@@ -5277,6 +5277,13 @@
     "searchPlaceholder": "Sök monster…",
     "empty": "Bestiariet är tomt: importera dina monster som en personlig regeluppsättning för ett schema med bara monster."
   },
+  "compendiumShortcut": {
+    "pick": "Välj ett kompendium",
+    "pickBestiary": "Välj ett bestiarium",
+    "none": "Inget synligt system har ett kompendium än. En SL länkar innehåll från systemets Redigera-sida.",
+    "noneBestiary": "Inget bestiarium än. Ett bestiarium är ett system bara för SL, länkat till ett monsterformulär.",
+    "notFound": "Posten finns inte i något kompendium du kan se."
+  },
   "media": {
     "shelf": {
       "books": "I böcker",

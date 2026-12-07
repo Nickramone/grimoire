@@ -19,6 +19,7 @@ import api, { bulk as bulkApi, compendium as compendiumApi, type Schema } from '
 import SystemCompendium from '../components/compendium/SystemCompendium'
 import SystemSheetLinks from '../components/compendium/SystemSheetLinks'
 import { compendiumPath } from '../components/compendium/compendiumPaths'
+import { rememberCompendium } from '../components/compendium/lastCompendium'
 import DownloadArchiveModal from '../components/DownloadArchiveModal'
 import BulkActionBar from '../components/BulkActionBar'
 import useBulkMerge from '../hooks/useBulkMerge'
@@ -210,6 +211,14 @@ export default function SystemDetailView() {
       cancelled = true
     }
   }, [systemId])
+
+  // Fork: the sidebar's Compendium or Bestiary comes back to this tab.
+  const systemAccess = system?.id === systemId ? system?.access_level : undefined
+  useEffect(() => {
+    if (onCompendium && systemId && systemAccess !== undefined) {
+      rememberCompendium(systemId, systemAccess)
+    }
+  }, [onCompendium, systemId, systemAccess])
 
   // Load book subcategory folder tags for this system.
   useEffect(() => {

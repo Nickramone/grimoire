@@ -5277,6 +5277,13 @@
     "searchPlaceholder": "Search monsters…",
     "empty": "The bestiary is empty: import your monsters as a personal ruleset of a monsters-only schema."
   },
+  "compendiumShortcut": {
+    "pick": "Choose a compendium",
+    "pickBestiary": "Choose a bestiary",
+    "none": "No system you can see has a compendium yet. A GM links content to a system from its Edit page.",
+    "noneBestiary": "No bestiary yet. A bestiary is a GM-only system linked to a monsters sheet.",
+    "notFound": "This entry is not in any compendium you can see."
+  },
   "media": {
     "shelf": {
       "books": "In books",
