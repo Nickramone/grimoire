@@ -2,13 +2,14 @@
 from backend.config import SessionLocal
 from backend.models import GameSystem
 
-from .test_compendium import (  # noqa: F401 - fixtures
-    SHEET_ID,
-    _clean,
-    pack_root,
-    srd,
-    system,
-)
+from . import test_compendium as base
+
+# The compendium tests' fixtures, shared rather than copied.
+SHEET_ID = base.SHEET_ID
+_clean = base._clean
+pack_root = base.pack_root
+srd = base.srd
+system = base.system
 
 URL = "/api/compendium/locate"
 
