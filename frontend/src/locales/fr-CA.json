@@ -485,8 +485,7 @@
         "code": "Code produit de l'éditeur (SKU)"
       }
     },
-    "compendium": "Compendium",
-    "compendiumAll": "Tout afficher dans le Compendium"
+    "compendium": "Compendium"
   },
   "favorites": {
     "title": "Favoris",
@@ -2767,9 +2766,6 @@
     "parentSystemPlaceholder": "e.g. Dungeons & Dragons",
     "edition": "Édition",
     "editionPlaceholder": "e.g. 5e, Red, 2020",
-    "compendiumSchema": "Compendium",
-    "compendiumNone": "None",
-    "compendiumHint": "This sheet's entries follow this system's filter in the search and the Compendium.",
     "licensePlaceholder": "e.g. OGL 1.0a",
     "createParentSystem": "Créer le système parent « {{name}} »",
     "fetchMetadata": "Récupérer les métadonnées",
@@ -5221,14 +5217,6 @@
   },
   "compendium": {
     "title": "Compendium",
-    "subtitle_one": "{{count}} entrée dans le compendium",
-    "subtitle_other": "{{count}} entrées dans le compendium",
-    "subtitleFiltered_one": "{{count}} sur {{total}} entrées",
-    "subtitleFiltered_other": "{{count}} sur {{total}} entrées",
-    "searchPlaceholder": "Rechercher sorts, objets, dons…",
-    "edition": "Édition",
-    "categories": "Catégories",
-    "all": "Toutes",
     "tab": "Compendium",
     "booksTab": "Livres",
     "systemSections": "Sections du système",
@@ -5236,7 +5224,6 @@
     "fromRuleset": "de {{name}}",
     "entryFailed": "Cette entrée n'a pas pu être chargée.",
     "loadFailed": "Le compendium n'a pas pu être chargé.",
-    "rulesLoadFailed": "Impossible de charger le compendium.",
     "backTo": "Retour à {{label}}",
     "entryCount": "{{count}} entrée",
     "entryCount_other": "{{count}} entrées",
@@ -5256,8 +5243,6 @@
     "types": "Types de contenu",
     "pickType": "Choisissez un type de contenu à parcourir, ou cherchez dans tous à la fois.",
     "empty": "Le compendium de ce système est encore vide.",
-    "rulesEmpty": "Le compendium est vide : importez un jeu de règles pour le remplir.",
-    "noMatches": "Aucune entrée ne correspond.",
     "emptyEditor": "Le compendium de ce système est encore vide. Liez-lui un pack de contenu depuis Modifier.",
     "notInstalled": "non installé",
     "linksHeading": "Compendium",
@@ -5273,9 +5258,7 @@
     "sheetNotInstalled": "Vous n'avez pas installé cette fiche"
   },
   "bestiary": {
-    "title": "Bestiaire",
-    "searchPlaceholder": "Rechercher des monstres…",
-    "empty": "Le bestiaire est vide : importez vos monstres comme jeu de règles personnel d'un schéma ne déclarant que des monstres."
+    "title": "Bestiaire"
   },
   "compendiumShortcut": {
     "pick": "Choisir un compendium",

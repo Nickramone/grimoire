@@ -485,8 +485,7 @@
         "code": "Código de produto da editora (SKU)"
       }
     },
-    "compendium": "Compêndio",
-    "compendiumAll": "Mostrar tudo no Compêndio"
+    "compendium": "Compêndio"
   },
   "favorites": {
     "title": "Favoritos",
@@ -2767,9 +2766,6 @@
     "parentSystemPlaceholder": "e.g. Dungeons & Dragons",
     "edition": "Edição",
     "editionPlaceholder": "e.g. 5e, Red, 2020",
-    "compendiumSchema": "Compendium",
-    "compendiumNone": "None",
-    "compendiumHint": "This sheet's entries follow this system's filter in the search and the Compendium.",
     "licensePlaceholder": "e.g. OGL 1.0a",
     "createParentSystem": "Criar sistema principal \"{{name}}\"",
     "fetchMetadata": "Obter metadados",
@@ -5221,14 +5217,6 @@
   },
   "compendium": {
     "title": "Compêndio",
-    "subtitle_one": "{{count}} entrada no compêndio",
-    "subtitle_other": "{{count}} entradas no compêndio",
-    "subtitleFiltered_one": "A mostrar {{count}} de {{total}} entradas",
-    "subtitleFiltered_other": "A mostrar {{count}} de {{total}} entradas",
-    "searchPlaceholder": "Pesquisar magias, itens, talentos…",
-    "edition": "Edição",
-    "categories": "Categorias",
-    "all": "Todas",
     "tab": "Compêndio",
     "booksTab": "Livros",
     "systemSections": "Secções do sistema",
@@ -5236,7 +5224,6 @@
     "fromRuleset": "de {{name}}",
     "entryFailed": "Não foi possível carregar esta entrada.",
     "loadFailed": "Não foi possível carregar o compêndio.",
-    "rulesLoadFailed": "Não foi possível carregar o compêndio.",
     "backTo": "Voltar a {{label}}",
     "entryCount": "{{count}} entrada",
     "entryCount_other": "{{count}} entradas",
@@ -5256,8 +5243,6 @@
     "types": "Tipos de conteúdo",
     "pickType": "Escolha um tipo de conteúdo para o explorar, ou pesquise em todos de uma vez.",
     "empty": "O compêndio deste sistema ainda está vazio.",
-    "rulesEmpty": "O compêndio está vazio: importe um conjunto de regras para o preencher.",
-    "noMatches": "Nenhuma entrada corresponde.",
     "emptyEditor": "O compêndio deste sistema ainda está vazio. Associe-lhe um pacote de conteúdo em Editar.",
     "notInstalled": "não instalado",
     "linksHeading": "Compêndio",
@@ -5273,9 +5258,7 @@
     "sheetNotInstalled": "Não tem esta ficha instalada"
   },
   "bestiary": {
-    "title": "Bestiário",
-    "searchPlaceholder": "Pesquisar monstros…",
-    "empty": "O bestiário está vazio: importe os seus monstros como conjunto de regras pessoal de um esquema só com monstros."
+    "title": "Bestiário"
   },
   "compendiumShortcut": {
     "pick": "Escolha um compêndio",

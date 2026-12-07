@@ -485,8 +485,7 @@
         "code": "Codice prodotto dell'editore (SKU)"
       }
     },
-    "compendium": "Compendio",
-    "compendiumAll": "Mostra tutto nel Compendio"
+    "compendium": "Compendio"
   },
   "favorites": {
     "title": "Preferiti",
@@ -2767,9 +2766,6 @@
     "parentSystemPlaceholder": "es. Dungeons & Dragons",
     "edition": "Edizione",
     "editionPlaceholder": "es. 5e, Red, 2020",
-    "compendiumSchema": "Compendio",
-    "compendiumNone": "Nessuno",
-    "compendiumHint": "Le voci di questa scheda seguono il filtro di questo sistema nella ricerca e nel Compendio.",
     "licensePlaceholder": "es. OGL 1.0a",
     "createParentSystem": "Crea il sistema padre \"{{name}}\"",
     "fetchMetadata": "Recupera metadati",
@@ -5221,14 +5217,6 @@
   },
   "compendium": {
     "title": "Compendio",
-    "subtitle_one": "{{count}} voce nel compendio",
-    "subtitle_other": "{{count}} voci nel compendio",
-    "subtitleFiltered_one": "{{count}} di {{total}} voci",
-    "subtitleFiltered_other": "{{count}} di {{total}} voci",
-    "searchPlaceholder": "Cerca incantesimi, oggetti, talenti…",
-    "edition": "Edizione",
-    "categories": "Categorie",
-    "all": "Tutte",
     "tab": "Compendio",
     "booksTab": "Libri",
     "systemSections": "Sezioni del sistema",
@@ -5236,7 +5224,6 @@
     "fromRuleset": "da {{name}}",
     "entryFailed": "Impossibile caricare questa voce.",
     "loadFailed": "Impossibile caricare il compendio.",
-    "rulesLoadFailed": "Impossibile caricare il compendio.",
     "backTo": "Torna a {{label}}",
     "entryCount": "{{count}} voce",
     "entryCount_other": "{{count}} voci",
@@ -5256,8 +5243,6 @@
     "types": "Tipi di contenuto",
     "pickType": "Scegli un tipo di contenuto da sfogliare, o cerca in tutti insieme.",
     "empty": "Il compendio di questo sistema è ancora vuoto.",
-    "rulesEmpty": "Il compendio è vuoto: importa un ruleset per riempirlo.",
-    "noMatches": "Nessuna voce corrisponde.",
     "emptyEditor": "Il compendio di questo sistema è ancora vuoto. Collega un pacchetto di contenuti da Modifica.",
     "notInstalled": "non installato",
     "linksHeading": "Compendio",
@@ -5273,9 +5258,7 @@
     "sheetNotInstalled": "Non hai installato questa scheda"
   },
   "bestiary": {
-    "title": "Bestiario",
-    "searchPlaceholder": "Cerca mostri…",
-    "empty": "Il bestiario è vuoto: importa i mostri come ruleset personale di uno schema che dichiara solo mostri."
+    "title": "Bestiario"
   },
   "compendiumShortcut": {
     "pick": "Scegli un compendio",

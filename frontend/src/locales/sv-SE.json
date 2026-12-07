@@ -485,8 +485,7 @@
         "code": "Förlagets produktkod (SKU)"
       }
     },
-    "compendium": "Kompendium",
-    "compendiumAll": "Visa alla i kompendiet"
+    "compendium": "Kompendium"
   },
   "favorites": {
     "title": "Favoriter",
@@ -2767,9 +2766,6 @@
     "parentSystemPlaceholder": "t.ex. Dungeons & Dragons",
     "edition": "Utgåva",
     "editionPlaceholder": "t.ex. 5e, Red, 2020",
-    "compendiumSchema": "Compendium",
-    "compendiumNone": "None",
-    "compendiumHint": "This sheet's entries follow this system's filter in the search and the Compendium.",
     "licensePlaceholder": "t.ex. OGL 1.0a",
     "createParentSystem": "Skapa ett övergripande system \"{{name}}\"",
     "fetchMetadata": "Hämta metadata",
@@ -5221,14 +5217,6 @@
   },
   "compendium": {
     "title": "Kompendium",
-    "subtitle_one": "{{count}} post i kompendiet",
-    "subtitle_other": "{{count}} poster i kompendiet",
-    "subtitleFiltered_one": "Visar {{count}} av {{total}} poster",
-    "subtitleFiltered_other": "Visar {{count}} av {{total}} poster",
-    "searchPlaceholder": "Sök besvärjelser, föremål, feats…",
-    "edition": "Utgåva",
-    "categories": "Kategorier",
-    "all": "Alla",
     "tab": "Kompendium",
     "booksTab": "Böcker",
     "systemSections": "Systemets delar",
@@ -5236,7 +5224,6 @@
     "fromRuleset": "från {{name}}",
     "entryFailed": "Posten kunde inte läsas in.",
     "loadFailed": "Kompendiet kunde inte läsas in.",
-    "rulesLoadFailed": "Kunde inte läsa in kompendiet.",
     "backTo": "Tillbaka till {{label}}",
     "entryCount": "{{count}} post",
     "entryCount_other": "{{count}} poster",
@@ -5256,8 +5243,6 @@
     "types": "Innehållstyper",
     "pickType": "Välj en innehållstyp att bläddra i, eller sök i alla på en gång.",
     "empty": "Systemets kompendium är tomt än så länge.",
-    "rulesEmpty": "Kompendiet är tomt: importera en regeluppsättning för att fylla det.",
-    "noMatches": "Inga poster matchar.",
     "emptyEditor": "Systemets kompendium är tomt än så länge. Länka ett innehållspaket till det under Redigera.",
     "notInstalled": "inte installerat",
     "linksHeading": "Kompendium",
@@ -5273,9 +5258,7 @@
     "sheetNotInstalled": "Du har inte det här formuläret installerat"
   },
   "bestiary": {
-    "title": "Bestiarium",
-    "searchPlaceholder": "Sök monster…",
-    "empty": "Bestiariet är tomt: importera dina monster som en personlig regeluppsättning för ett schema med bara monster."
+    "title": "Bestiarium"
   },
   "compendiumShortcut": {
     "pick": "Välj ett kompendium",

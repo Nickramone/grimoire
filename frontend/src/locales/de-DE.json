@@ -485,8 +485,7 @@
         "code": "Produktcode des Verlags (SKU)"
       }
     },
-    "compendium": "Kompendium",
-    "compendiumAll": "Alle im Kompendium anzeigen"
+    "compendium": "Kompendium"
   },
   "favorites": {
     "title": "Favoriten",
@@ -2767,9 +2766,6 @@
     "parentSystemPlaceholder": "e.g. Dungeons & Dragons",
     "edition": "Edition",
     "editionPlaceholder": "e.g. 5e, Red, 2020",
-    "compendiumSchema": "Compendium",
-    "compendiumNone": "None",
-    "compendiumHint": "This sheet's entries follow this system's filter in the search and the Compendium.",
     "licensePlaceholder": "e.g. OGL 1.0a",
     "createParentSystem": "Übergeordnetes System „{{name}}\" erstellen",
     "fetchMetadata": "Metadaten abrufen",
@@ -5221,14 +5217,6 @@
   },
   "compendium": {
     "title": "Kompendium",
-    "subtitle_one": "{{count}} Eintrag im Kompendium",
-    "subtitle_other": "{{count}} Einträge im Kompendium",
-    "subtitleFiltered_one": "{{count}} von {{total}} Einträgen",
-    "subtitleFiltered_other": "{{count}} von {{total}} Einträgen",
-    "searchPlaceholder": "Zauber, Gegenstände, Talente suchen…",
-    "edition": "Edition",
-    "categories": "Kategorien",
-    "all": "Alle",
     "tab": "Kompendium",
     "booksTab": "Bücher",
     "systemSections": "Bereiche des Systems",
@@ -5236,7 +5224,6 @@
     "fromRuleset": "aus {{name}}",
     "entryFailed": "Dieser Eintrag konnte nicht geladen werden.",
     "loadFailed": "Das Kompendium konnte nicht geladen werden.",
-    "rulesLoadFailed": "Das Kompendium konnte nicht geladen werden.",
     "backTo": "Zurück zu {{label}}",
     "entryCount": "{{count}} Eintrag",
     "entryCount_other": "{{count}} Einträge",
@@ -5256,8 +5243,6 @@
     "types": "Inhaltstypen",
     "pickType": "Wähle einen Inhaltstyp zum Durchblättern, oder durchsuche alle auf einmal.",
     "empty": "Im Kompendium dieses Systems ist noch nichts.",
-    "rulesEmpty": "Das Kompendium ist leer: Importiere ein Regelwerk, um es zu füllen.",
-    "noMatches": "Keine passenden Einträge.",
     "emptyEditor": "Im Kompendium dieses Systems ist noch nichts. Verknüpfe unter Bearbeiten ein Inhaltspaket.",
     "notInstalled": "nicht installiert",
     "linksHeading": "Kompendium",
@@ -5273,9 +5258,7 @@
     "sheetNotInstalled": "Du hast diesen Bogen nicht installiert"
   },
   "bestiary": {
-    "title": "Bestiarium",
-    "searchPlaceholder": "Monster suchen…",
-    "empty": "Das Bestiarium ist leer: Importiere deine Monster als persönliches Regelwerk eines Schemas, das nur Monster enthält."
+    "title": "Bestiarium"
   },
   "compendiumShortcut": {
     "pick": "Kompendium wählen",

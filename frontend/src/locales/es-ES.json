@@ -485,8 +485,7 @@
         "code": "Código de producto de la editorial (SKU)"
       }
     },
-    "compendium": "Compendio",
-    "compendiumAll": "Ver todo en el Compendio"
+    "compendium": "Compendio"
   },
   "favorites": {
     "title": "Favoritos",
@@ -2767,9 +2766,6 @@
     "parentSystemPlaceholder": "e.g. Dungeons & Dragons",
     "edition": "Edición",
     "editionPlaceholder": "e.g. 5e, Red, 2020",
-    "compendiumSchema": "Compendium",
-    "compendiumNone": "None",
-    "compendiumHint": "This sheet's entries follow this system's filter in the search and the Compendium.",
     "licensePlaceholder": "e.g. OGL 1.0a",
     "createParentSystem": "Crear sistema padre «{{name}}»",
     "fetchMetadata": "Obtener metadatos",
@@ -5221,14 +5217,6 @@
   },
   "compendium": {
     "title": "Compendio",
-    "subtitle_one": "{{count}} entrada en el compendio",
-    "subtitle_other": "{{count}} entradas en el compendio",
-    "subtitleFiltered_one": "Mostrando {{count}} de {{total}} entradas",
-    "subtitleFiltered_other": "Mostrando {{count}} de {{total}} entradas",
-    "searchPlaceholder": "Buscar conjuros, objetos, dotes…",
-    "edition": "Edición",
-    "categories": "Categorías",
-    "all": "Todas",
     "tab": "Compendio",
     "booksTab": "Libros",
     "systemSections": "Secciones del sistema",
@@ -5236,7 +5224,6 @@
     "fromRuleset": "de {{name}}",
     "entryFailed": "No se pudo cargar esta entrada.",
     "loadFailed": "No se pudo cargar el compendio.",
-    "rulesLoadFailed": "No se pudo cargar el compendio.",
     "backTo": "Volver a {{label}}",
     "entryCount": "{{count}} entrada",
     "entryCount_other": "{{count}} entradas",
@@ -5256,8 +5243,6 @@
     "types": "Tipos de contenido",
     "pickType": "Elige un tipo de contenido para explorarlo, o busca en todos a la vez.",
     "empty": "El compendio de este sistema aún está vacío.",
-    "rulesEmpty": "El compendio está vacío: importa un conjunto de reglas para llenarlo.",
-    "noMatches": "Ninguna entrada coincide.",
     "emptyEditor": "El compendio de este sistema aún está vacío. Vincúlale un paquete de contenido desde Editar.",
     "notInstalled": "no instalado",
     "linksHeading": "Compendio",
@@ -5273,9 +5258,7 @@
     "sheetNotInstalled": "No tienes esta hoja instalada"
   },
   "bestiary": {
-    "title": "Bestiario",
-    "searchPlaceholder": "Buscar monstruos…",
-    "empty": "El bestiario está vacío: importa tus monstruos como reglamento personal de un esquema que solo declare monstruos."
+    "title": "Bestiario"
   },
   "compendiumShortcut": {
     "pick": "Elige un compendio",
