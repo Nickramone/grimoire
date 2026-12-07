@@ -195,7 +195,12 @@ def test_a_grant_step_reads_formulas_and_records_under_a_pick():
         {"grant": "feats", "from": "'a'", "carry": {"level": "len(feats)"}},
     ],
 )
-def test_a_grant_may_not_read_a_field_its_prompt_picks(grant):
+def test_a_grant_may_not_read_a_field_its_prompt_picks(grant, monkeypatch):
+    # The fork turns the check off (REFUSE_GRANTS_READING_PICKS); upstream's
+    # behaviour is still tested with it on.
+    monkeypatch.setattr(
+        "backend.services.characters.schema.REFUSE_GRANTS_READING_PICKS", True
+    )
     # Worked out as the prompt opened, it would read the entry being replaced.
     prompts = {
         "level_up": {

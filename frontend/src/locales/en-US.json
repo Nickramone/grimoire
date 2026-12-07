@@ -4139,6 +4139,8 @@
     "promptPageOf": "{{current}} of {{total}}",
     "chooseConfirm": "Add",
     "promptConfirm": "Confirm",
+    "promptTooMany_one": "{{count}} too many: untick one",
+    "promptTooMany_other": "{{count}} too many: untick some",
     "promptPatterns": "Spread {{patterns}} · {{count}} point left",
     "promptPatterns_other": "Spread {{patterns}} · {{count}} points left",
     "promptLess": "One less for {{name}}",

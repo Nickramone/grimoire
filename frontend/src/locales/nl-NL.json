@@ -4139,6 +4139,8 @@
     "promptPageOf": "{{current}} van {{total}}",
     "chooseConfirm": "Toevoegen",
     "promptConfirm": "Bevestigen",
+    "promptTooMany_one": "{{count}} te veel: vink er een uit",
+    "promptTooMany_other": "{{count}} te veel: vink er een paar uit",
     "promptPatterns": "Verdeel {{patterns}} · nog {{count}} punt",
     "promptPatterns_other": "Verdeel {{patterns}} · nog {{count}} punten",
     "promptLess": "Eén minder voor {{name}}",

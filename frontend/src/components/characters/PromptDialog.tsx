@@ -68,15 +68,17 @@ export default function PromptDialog({
   resume,
 }: PromptDialogProps) {
   const { t } = useTranslation()
-  // Numbers start from their worked-out default, which counts as an answer.
+  // Numbers start from their worked-out default, which counts as an answer. A
+  // prompt opened again keeps its answers, and a number it lacks - on a page
+  // skipped before - starts from its default too.
   const [answers, setAnswers] = useState<Answers>(() => {
-    if (resume) return { ...resume.answers }
-    const start: Answers = {}
+    const start: Answers = { ...(resume?.answers || {}) }
     for (const step of prompt.steps || []) {
-      if (step?.type === 'campaign') start[step.key] = campaignId || ''
-      if (step?.type === 'scores')
+      if (!step || step.key in start) continue
+      if (step.type === 'campaign') start[step.key] = campaignId || ''
+      if (step.type === 'scores')
         start[step.key] = scoresStart(step, promptContext(context, start, row))
-      if (step?.type !== 'number') continue
+      if (step.type !== 'number') continue
       const value = numberDefault(step, promptContext(context, start, row))
       if (value !== undefined) start[step.key] = value
     }

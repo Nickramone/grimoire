@@ -230,13 +230,13 @@ def test_a_paged_prompt_is_kept():
     [
         ({"paged": "yes"}, "'paged' must be"),
         ({"pages": {"species": {"later": "missing"}}}, "unknown prompt 'missing'"),
-        ({"pages": {"species": {"later": "origin"}}}, "unknown prompt 'origin'"),
+        ({"pages": {"species": {"later": "origin"}}}, "must name another prompt"),
         ({"pages": {"species": {"label": ""}}}, "page 'species' needs a 'label'"),
         ({"pages": {"bad page": {}}}, "valid identifier"),
         ({"pages": []}, "'pages'"),
         (
             {"steps": [{"key": "focus", "type": "select", "options": ["Bless"], "page": "a b"}]},
-            "needs a 'page'",
+            "'page' must be a valid identifier",
         ),
     ],
 )

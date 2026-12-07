@@ -116,6 +116,13 @@ export default function CharacterDetailView() {
   const [chain, setChain] = useState<ChainStep[]>([])
   const confirmingRef = useRef(false)
   const [settled, setSettled] = useState(0)
+  // The characters of the prompts still being confirmed - their picks and
+  // grants waiting on the catalog. The next prompt waits for them, so it
+  // reads, and Back takes back, the sheet as the one before left it.
+  const [settlingFor, setSettlingFor] = useState<string[]>([])
+  // The prompt the player last confirmed, put off or went back from: a second
+  // click before the next one shows does nothing.
+  const handledRef = useRef<PromptRequest | null>(null)
   // Bumped when Back opens a prompt again, so its dialog starts afresh.
   const [reopened, setReopened] = useState(0)
   // Entries the player just picked, overlaid on the resolved ones until the
@@ -528,7 +535,8 @@ export default function CharacterDetailView() {
     (request: PromptRequest) => setPrompts((prev) => [...prev, request]),
     []
   )
-  const currentPrompt = choices.length ? undefined : prompts[0]
+  const settling = settlingFor.filter((id) => id === characterId).length
+  const currentPrompt = choices.length || settling ? undefined : prompts[0]
   const currentDefinition = currentPrompt ? findPrompt(document, currentPrompt.prompt) : undefined
   const entriesForSheet = useMemo(
     () => ({ ...(character?.entries || {}), ...pickedEntries }),
@@ -585,12 +593,22 @@ export default function CharacterDetailView() {
       ? rowSource(request.source, request.ref)
       : request.source
 
-  const confirmPrompt = async (answers: Answers, skipped: string[] = [], later: string[] = []) => {
+  // Taken once per prompt shown: answered, put off or gone back from.
+  const takePrompt = (): PromptRequest | undefined => {
     const request = prompts[0]
+    if (!request || handledRef.current === request) return undefined
+    handledRef.current = request
+    return request
+  }
+
+  const confirmPrompt = async (answers: Answers, skipped: string[] = [], later: string[] = []) => {
+    const request = takePrompt()
     const definition = findPrompt(document, request?.prompt)
     setPrompts((prev) => prev.slice(1))
     if (!request || !definition) return
     confirmingRef.current = true
+    const confirmedFor = characterId
+    setSettlingFor((prev) => [...prev, confirmedFor])
     const step: ChainStep = { request, answers, skipped, data: dataRef.current, queue: prompts }
     setChain((prev) => [...prev, step])
     try {
@@ -598,6 +616,10 @@ export default function CharacterDetailView() {
     } finally {
       confirmingRef.current = false
       setSettled((n) => n + 1)
+      setSettlingFor((prev) => {
+        const index = prev.indexOf(confirmedFor)
+        return index < 0 ? prev : prev.filter((_, i) => i !== index)
+      })
     }
   }
 
@@ -640,8 +662,17 @@ export default function CharacterDetailView() {
     applyPatch({ ...plan.patch, ...withoutPending(dataRef.current, request) })
     // The pages skipped wait among the choices to make, as the prompts the
     // sheet names for them, adding to the same record when they are chosen.
+    // Without a record, with the source and ref of the prompt skipped in, so
+    // what it adds is recorded under the same pick.
     for (const prompt of later) {
-      const patch = withPending(dataRef.current, record ? { prompt, record } : { prompt })
+      const kept = record
+        ? { prompt, record }
+        : {
+            prompt,
+            ...(request.source ? { source: request.source } : {}),
+            ...(request.ref ? { ref: request.ref } : {}),
+          }
+      const patch = withPending(dataRef.current, kept)
       if (Object.keys(patch).length) applyPatch(patch)
     }
     // Each content_ref pick goes the way a pick by hand goes, so its own
@@ -705,7 +736,7 @@ export default function CharacterDetailView() {
   // last page, with its answers.
   const backPrompt = () => {
     const step = chain[chain.length - 1]
-    if (!step || readOnly) return
+    if (!step || readOnly || !takePrompt()) return
     setChain((prev) => prev.slice(0, -1))
     restoreData(step.data)
     setChoices([])
@@ -719,7 +750,8 @@ export default function CharacterDetailView() {
   // Put off: kept under «Choices to make» only when a pick opened it. A prompt
   // a button opened is opened again by pressing the button, so it is let go.
   const skipPrompt = () => {
-    const request = prompts[0]
+    const request = takePrompt()
+    if (!request) return
     setPrompts((prev) => prev.slice(1))
     // A prompt with `on_skip` is not kept for later: putting it aside makes
     // those writes instead - the box that opened it, unticked.

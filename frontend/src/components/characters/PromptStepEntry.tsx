@@ -75,10 +75,12 @@ export default function EntryStep({
     return catalog.filter((entry) => passes(entry, own))
   }, [catalog, passes, context, step.key, value])
 
+  // A catalog that could not be read offers nothing, which is not the same as
+  // offering fewer than asked: the step then waits for its whole count.
   useEffect(() => {
-    if (entries !== null) onAvailable?.(entries.length)
+    if (entries !== null && !failed) onAvailable?.(entries.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries?.length])
+  }, [entries?.length, failed])
 
   // A choice the filter no longer lets through - its prerequisite unticked, an
   // earlier answer changed - is let go without a word.
@@ -91,7 +93,9 @@ export default function EntryStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries])
 
-  const wanted = multiple ? Math.min(stepCount(step, context), entries?.length ?? Infinity) : 1
+  const wanted = multiple
+    ? Math.min(stepCount(step, context), failed ? Infinity : (entries?.length ?? Infinity))
+    : 1
   const remaining = Math.max(0, wanted - picked.length)
 
   const shown = useMemo(() => {

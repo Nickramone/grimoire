@@ -4139,6 +4139,8 @@
     "promptPageOf": "{{current}} di {{total}}",
     "chooseConfirm": "Aggiungi",
     "promptConfirm": "Conferma",
+    "promptTooMany_one": "{{count}} di troppo: deselezionane una",
+    "promptTooMany_other": "{{count}} di troppo: deselezionane alcune",
     "promptPatterns": "Distribuisci {{patterns}} · resta {{count}} punto",
     "promptPatterns_other": "Distribuisci {{patterns}} · restano {{count}} punti",
     "promptLess": "Uno in meno a {{name}}",

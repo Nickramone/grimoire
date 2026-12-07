@@ -4139,6 +4139,8 @@
     "promptPageOf": "{{current}} von {{total}}",
     "chooseConfirm": "Hinzufügen",
     "promptConfirm": "Bestätigen",
+    "promptTooMany_one": "{{count}} zu viel: eine Auswahl entfernen",
+    "promptTooMany_other": "{{count}} zu viel: einige Auswahlen entfernen",
     "promptPatterns": "Verteilen {{patterns}} · noch {{count}} Punkt",
     "promptPatterns_other": "Verteilen {{patterns}} · noch {{count}} Punkte",
     "promptLess": "Einen weniger für {{name}}",
