@@ -739,8 +739,9 @@ def _validate_grant_values(
 
 
 #: Buttons a sheet may declare, and the steps one press may take. A rest resets
-#: a few dozen counters at most; the caps only stop a hostile payload.
-MAX_ACTIONS = 30
+#: a few dozen counters at most; a sheet with a pair of buttons per value (−/+,
+#: reset) needs dozens of actions. The caps only stop a hostile payload.
+MAX_ACTIONS = 60
 MAX_ACTION_STEPS = 50
 MAX_ACTION_LABEL = 80
 MAX_ACTION_CONFIRM = 300
